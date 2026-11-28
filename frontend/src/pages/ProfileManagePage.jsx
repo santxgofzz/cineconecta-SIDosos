@@ -1,5 +1,5 @@
 import { useEffect, useId, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { ArrowLeft, Save, UserCheck, UserPlus, UserX } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { Navbar } from '../components/Navbar';
@@ -11,6 +11,12 @@ function ProfileEditorRow({ profile, ageRatings, avatarOptions, onSave, onToggle
   const [maxAgeRating, setMaxAgeRating] = useState(String(profile.maxAgeRating));
   const [avatarUrl, setAvatarUrl] = useState(profile.avatarUrl);
   const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    setName(profile.name);
+    setMaxAgeRating(String(profile.maxAgeRating));
+    setAvatarUrl(profile.avatarUrl);
+  }, [profile.name, profile.maxAgeRating, profile.avatarUrl]);
 
   const handleUpdate = async (e) => {
     e.preventDefault();
@@ -105,9 +111,18 @@ function ProfileEditorRow({ profile, ageRatings, avatarOptions, onSave, onToggle
 }
 
 export function ProfileManagePage() {
-  const { loading, account, profiles, ageRatings, avatarOptions, createProfile, updateProfile, toggleProfileActive } =
-    useAuth();
-  const navigate = useNavigate();
+  const {
+    account,
+    profiles,
+    activeSubscription,
+    activePlan,
+    ageRatings,
+    avatarOptions,
+    refreshSession,
+    createProfile,
+    updateProfile,
+    toggleProfileActive,
+  } = useAuth();
 
   const newNameId = useId();
   const newAgeId = useId();
@@ -119,14 +134,13 @@ export function ProfileManagePage() {
   const [creating, setCreating] = useState(false);
 
   useEffect(() => {
-    if (!loading && !account) {
-      navigate('/login', { replace: true });
-    }
-  }, [loading, account, navigate]);
+    refreshSession();
+  }, [refreshSession]);
 
-  if (loading || !account) return null;
+  if (!account) return null;
 
   const activeCount = profiles.filter((p) => p.active).length;
+  const maxProfiles = activePlan?.maxProfiles ?? 0;
 
   const handleCreate = async (e) => {
     e.preventDefault();
@@ -178,10 +192,18 @@ export function ProfileManagePage() {
           <div>
             <h1>Administrar perfiles</h1>
             <p className="cc-profiles-sub">
-              Plan <strong>{account.planName}</strong> · Cupo utilizado:{' '}
-              <strong>
-                {activeCount} / {account.maxProfiles} perfiles activos
-              </strong>
+              {activeSubscription ? (
+                <>
+                  Plan <strong>{activeSubscription.planName}</strong> · Cupo utilizado:{' '}
+                  <strong>
+                    {activeCount} / {maxProfiles} perfiles activos
+                  </strong>
+                </>
+              ) : (
+                <>
+                  Sin suscripción vigente · <Link to="/plans">Contratar un plan</Link> para crear o reactivar perfiles.
+                </>
+              )}
             </p>
           </div>
           <Link to="/profiles" className="cc-btn cc-btn-ghost">

@@ -10,7 +10,7 @@
 **Estado:** aplicación modular implementada con persistencia políglota (Oracle + MongoDB). Quedan pendientes las evidencias finales sobre Oracle real (`04_indexes.sql`, `05_benchmark.sql`, `BillingOracleIntegrationTest`), la actualización visual de `docs/modelos/diagrama-mongo.png` / `modelo-relacional.pdf` y completar `docs/ia/uso-de-ia.md`.
 Stack: Java 21, Spring Boot 3.5.16, Spring MVC/Thymeleaf, Spring Security,
 Spring Data JPA + JDBC (Oracle) y Spring Data MongoDB (más cliente React + Vite
-en `frontend/` para registro, login y gestión de perfiles).
+en `frontend/` para autenticación, contratación de planes, perfiles, catálogo, Mi lista, Continuar viendo y reproducción simulada).
 
 ## Qué tiene hoy?
 
@@ -19,7 +19,7 @@ en `frontend/` para registro, login y gestión de perfiles).
 - `database/mongodb/runtime/`: scripts idempotentes para crear/verificar la BD real `cineconecta` (`01_playback_activity.js` .. `08_seed_movies_dataset.js`).
 - `database/oracle/`: esquema relacional (`01_schema.sql`), restricciones (`02_constraints.sql`), datos sintéticos (`03_seed.sql`), permisos mínimos (`07_least_privilege_grants.sql`), reglas de facturación (`subscriptions/`) e informe SQL (`06_report_ingresos_y_suscripciones_por_plan.sql`).
 - `src/`: módulos `account`, `profile`, `subscription`, `catalog`, `watchlist`, `playback`, `admin`, `report`, `integration` y su suite de pruebas en `src/test/`.
-- `frontend/`: interfaz React + Vite para inicio, login, registro y administración/selección de perfiles consumiendo la API de Spring Boot.
+- `frontend/`: interfaz React + Vite completa (inicio, registro/login en Oracle, planes, perfiles, catálogo, `/mi-lista`, Continuar viendo, historial y reproductor simulado). Ver guía compartida en [`docs/despliegue-compartido.md`](docs/despliegue-compartido.md).
 
 ## Primeros pasos
 
