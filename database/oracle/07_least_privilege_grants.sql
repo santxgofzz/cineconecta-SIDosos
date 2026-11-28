@@ -6,6 +6,9 @@
 -- - La aplicación no ejecuta DDL (CREATE/ALTER/DROP) ni DELETE en producción.
 -- - Las bajas lógicas de perfiles se realizan actualizando isActive a 'I'.
 -- - El bloqueo pesimista (SELECT ... FOR UPDATE) sobre ACCOUNTS solo requiere SELECT/UPDATE.
+-- - En servidores universitarios como ESTUD donde los usuarios ya existen y el dueño no tiene
+--   CREATE USER, omitir CREATE USER y GRANT CREATE SESSION, ejecutar solo los GRANT sobre
+--   tablas/secuencias hacia cada usuario del equipo y definir ORACLE_SCHEMA=<CINECONECTA_OWNER>.
 
 -- CREATE USER CINECONECTA_APP IDENTIFIED BY "<definir_clave_por_entorno>";
 GRANT CREATE SESSION TO CINECONECTA_APP;
