@@ -48,3 +48,12 @@ la revisión del monitor.
   actualizados contra una instancia real de Oracle (`ddl-auto: validate` y
   `BillingOracleIntegrationTest` con `RUN_ORACLE_IT=true`) y la exportación
   definitiva de los archivos visuales (`diagrama-mongo.png` y `modelo-relacional.pdf`).
+- **Integración React completa y entorno compartido (`shared`):** se conectó React
+  (`frontend/`) directamente a todas las APIs REST de Spring Boot con cookies `HttpOnly`,
+  CSRF (`GET /api/auth/csrf`) y CORS; se reemplazó el modo demo/mock local por sesiones
+  reales en Oracle `ESTUD` (`ORACLE_SCHEMA` con permisos mínimos para los integrantes
+  del equipo) y MongoDB Atlas; se añadieron rutas protegidas (`/plans`, `/profiles`,
+  `/mi-lista`, `/profiles/:profileId/catalog`, detalle, actividad y reproductor
+  simulado con guardado periódico cada 5 s); y se corrigió en `application.yml` el
+  mapeo `hibernate.type.preferred_instant_jdbc_type=TIMESTAMP` en UTC tras detectar en
+  vivo el error `ORA-18716` al autenticar cuentas contra Oracle.
