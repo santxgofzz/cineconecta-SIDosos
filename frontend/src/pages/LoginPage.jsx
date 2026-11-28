@@ -4,7 +4,7 @@ import { Eye, EyeOff } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 
 export function LoginPage() {
-  const { login, isDemoMode } = useAuth();
+  const { login, justLoggedOut: authLoggedOut } = useAuth();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
 
@@ -23,7 +23,7 @@ export function LoginPage() {
   const [submitting, setSubmitting] = useState(false);
 
   const justRegistered = searchParams.get('registered') === '1';
-  const justLoggedOut = searchParams.get('logout') === '1';
+  const justLoggedOut = searchParams.get('logout') === '1' || authLoggedOut;
 
   const emailTrimmed = email.trim();
   const emailInvalid = (touched.email || submitted) && (!emailTrimmed || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(emailTrimmed));
@@ -40,19 +40,17 @@ export function LoginPage() {
 
     setSubmitting(true);
     try {
-      await login({ email: emailTrimmed, password });
-      navigate('/profiles');
+      const state = await login({ email: emailTrimmed, password });
+      if (state.activeSubscription) {
+        navigate('/profiles', { replace: true });
+      } else {
+        navigate('/plans', { replace: true });
+      }
     } catch (err) {
       setServerError(err.message || 'No se pudo iniciar sesión.');
     } finally {
       setSubmitting(false);
     }
-  };
-
-  const fillDemoAccount = () => {
-    setEmail('familia@ejemplo.invalid');
-    setPassword('SemillaLocal2026!');
-    setServerError('');
   };
 
   return (
@@ -165,17 +163,6 @@ export function LoginPage() {
             {submitting ? 'Ingresando…' : 'Iniciar sesión'}
           </button>
         </form>
-
-        {isDemoMode && (
-          <div className="cc-demo-box">
-            <p className="cc-demo-text">
-              Modo demo local activo (sin Oracle). Usa la cuenta semilla <code>familia@ejemplo.invalid</code>:
-            </p>
-            <button type="button" className="cc-btn cc-btn-ghost cc-btn-full" onClick={fillDemoAccount}>
-              Rellenar cuenta demo
-            </button>
-          </div>
-        )}
 
         <p className="cc-auth-footer">
           ¿Primera vez en CineConecta? <Link to="/register">Crear cuenta</Link>

@@ -1,14 +1,3 @@
-import moviesDataset from './moviesDataset.json';
-
-export const LOCAL_COVER_MAP = {
-  'CNT-001': { heroImage: '/images/hero-viento.jpg', cardImage: '/images/poster-viento.jpg' },
-  'CNT-002': { heroImage: '/images/poster-mar.jpg', cardImage: '/images/poster-mar.jpg' },
-  'CNT-003': { heroImage: '/images/poster-semillas.jpg', cardImage: '/images/poster-semillas.jpg' },
-  'CNT-004': { heroImage: '/images/poster-ciudad.jpg', cardImage: '/images/poster-ciudad.jpg' },
-  'CNT-007': { heroImage: '/images/poster-agua.jpg', cardImage: '/images/poster-agua.jpg' },
-  'CNT-008': { heroImage: '/images/poster-codigo.jpg', cardImage: '/images/poster-codigo.jpg' },
-};
-
 export const ORIGINAL_ITEMS = [
   {
     id: 'CNT-001',
@@ -106,53 +95,12 @@ export const ORIGINAL_ITEMS = [
   },
 ];
 
-/**
- * Catálogo completo publicado en cineconecta.contents:
- * 48 películas/documentales reales de loadMovieDetailsDataset.js + 6 originales CNT-*.
- */
-export const CATALOG_ITEMS = [...moviesDataset, ...ORIGINAL_ITEMS];
-
-export function mapBackendCatalogItem(item) {
-  const known = CATALOG_ITEMS.find((c) => c.id === item.id);
-  const localCovers = LOCAL_COVER_MAP[item.id];
-  const hasRealCover = item.coverUrl && !item.coverUrl.includes('example.org');
-  const typeMap = { movie: 'Película', series: 'Serie', documentary: 'Documental' };
-
-  return {
-    id: item.id,
-    title: item.title,
-    type: item.type,
-    typeLabel: typeMap[item.type] || item.type,
-    year: item.releaseYear ?? known?.year ?? 2024,
-    ageRating: item.ageRating ?? known?.ageRating ?? 0,
-    durationLabel: known?.durationLabel ?? 'Disponible en CineConecta',
-    genres: item.genres?.length ? item.genres : known?.genres ?? [],
-    director: known?.director,
-    imdbRating: known?.imdbRating,
-    featured: known?.featured ?? false,
-    isOriginal: known?.isOriginal ?? item.id.startsWith('CNT-'),
-    heroImage: hasRealCover ? item.coverUrl : localCovers?.heroImage || '/images/hero-viento.jpg',
-    cardImage: hasRealCover ? item.coverUrl : localCovers?.cardImage || '/images/poster-viento.jpg',
-    synopsis: known?.synopsis ?? 'Título publicado en el catálogo de CineConecta.',
-  };
-}
-
 export const CATEGORY_TILES = [
-  { key: 'all', label: 'Todo CineConecta', sub: '54 títulos publicados', image: '/images/hero-viento.jpg' },
-  {
-    key: 'movie',
-    label: 'Películas',
-    sub: 'Cine y estrenos',
-    image: moviesDataset[0]?.cardImage || '/images/poster-ciudad.jpg',
-  },
+  { key: 'all', label: 'Todo CineConecta', sub: 'Catálogo completo', image: '/images/hero-viento.jpg' },
+  { key: 'movie', label: 'Películas', sub: 'Cine y estrenos', image: '/images/poster-ciudad.jpg' },
   { key: 'series', label: 'Series', sub: 'Temporadas y episodios', image: '/images/poster-codigo.jpg' },
   { key: 'documentary', label: 'Documentales', sub: 'Ciencia y sociedad', image: '/images/poster-semillas.jpg' },
-  {
-    key: 'kids',
-    label: 'Infantil 7+',
-    sub: 'Apto para niños',
-    image: moviesDataset.find((m) => m.ageRating <= 7)?.cardImage || '/images/poster-mar.jpg',
-  },
+  { key: 'kids', label: 'Infantil 7+', sub: 'Apto para niños', image: '/images/poster-mar.jpg' },
 ];
 
 export const SUBSCRIPTION_PLANS = [

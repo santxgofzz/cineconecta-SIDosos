@@ -1,8 +1,10 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
-import { Check, Plus, Search, X } from 'lucide-react';
-import { CATALOG_ITEMS, CATEGORY_TILES, SUBSCRIPTION_PLANS, mapBackendCatalogItem } from '../data/catalogPreview';
+import { Link, useNavigate } from 'react-router-dom';
+import { Check, Play, Plus, Search, X } from 'lucide-react';
+import { ORIGINAL_ITEMS, CATEGORY_TILES, SUBSCRIPTION_PLANS } from '../data/catalogPreview';
 import { useAuth } from '../context/AuthContext';
+import { addToMyList, getMyList, removeFromMyList, searchCatalog } from '../services/cineconectaApi';
+import { applyCoverFallback, resolveCoverUrl } from '../utils/covers';
 import { Navbar } from '../components/Navbar';
 import { HeroBanner } from '../components/HeroBanner';
 import { CategoryTiles } from '../components/CategoryTiles';
@@ -10,60 +12,99 @@ import { ContentCarousel } from '../components/ContentCarousel';
 import { PlansSection } from '../components/PlansSection';
 import { Footer } from '../components/Footer';
 
+function formatCop(value) {
+  return new Intl.NumberFormat('es-CO', {
+    style: 'currency',
+    currency: 'COP',
+    maximumFractionDigits: 0,
+  }).format(Number(value || 0));
+}
+
+function mapBackendItem(item) {
+  const typeMap = { movie: 'Película', series: 'Serie', documentary: 'Documental' };
+  const ref = ORIGINAL_ITEMS.find((o) => o.id === item.id);
+  return {
+    id: item.id,
+    title: item.title,
+    type: item.type,
+    typeLabel: typeMap[item.type] || item.type,
+    year: item.releaseYear,
+    ageRating: item.ageRating,
+    durationLabel: ref?.durationLabel || `${item.releaseYear}`,
+    genres: item.genres || [],
+    director: ref?.director,
+    featured: ref?.featured ?? false,
+    isOriginal: item.id.startsWith('CNT-'),
+    heroImage: resolveCoverUrl(item.id, item.coverUrl, true),
+    cardImage: resolveCoverUrl(item.id, item.coverUrl, false),
+    synopsis: ref?.synopsis || 'Título publicado en el catálogo de CineConecta.',
+  };
+}
+
 export function HomePage() {
-  const { activeProfile, account, isDemoMode } = useAuth();
+  const { account, activeProfile, activeSubscription, plans: oraclePlans } = useAuth();
+  const navigate = useNavigate();
   const searchId = useId();
 
   const [heroIndex, setHeroIndex] = useState(0);
   const [activeCategory, setActiveCategory] = useState('all');
   const [searchQuery, setSearchQuery] = useState('');
-  const [myListIds, setMyListIds] = useState(['MV-tt0076759', 'CNT-001', 'CNT-002']);
-  const [backendItems, setBackendItems] = useState(null);
+  const [myListIds, setMyListIds] = useState([]);
+  const [realItems, setRealItems] = useState([]);
+  const [catalogError, setCatalogError] = useState('');
   const [detailItem, setDetailItem] = useState(null);
   const [toast, setToast] = useState('');
+  const [busyList, setBusyList] = useState(false);
   const dialogRef = useRef(null);
 
+  const hasAuthorizedProfile = Boolean(account && activeProfile && activeSubscription);
+
   useEffect(() => {
-    if (isDemoMode || !activeProfile) {
-      setBackendItems(null);
+    if (!hasAuthorizedProfile) {
+      setRealItems([]);
+      setMyListIds([]);
+      setCatalogError('');
       return;
     }
 
-    const controller = new AbortController();
-    fetch(`/api/profiles/${activeProfile.profileId}/catalog?size=100`, {
-      credentials: 'include',
-      headers: { Accept: 'application/json' },
-      signal: controller.signal,
-    })
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data) => {
-        if (data?.items) {
-          setBackendItems(data.items.map(mapBackendCatalogItem));
-        }
+    let cancelled = false;
+    Promise.all([
+      searchCatalog(activeProfile.profileId, { size: 60, page: 0 }),
+      getMyList(activeProfile.profileId).catch(() => []),
+    ])
+      .then(([catalogRes, listRes]) => {
+        if (cancelled) return;
+        setRealItems((catalogRes?.items || []).map(mapBackendItem));
+        setMyListIds((listRes || []).map((entry) => entry.contentId));
+        setCatalogError('');
       })
-      .catch(() => {
-        // Si no hay conexión con el backend real, se mantiene la semilla exacta de MongoDB
+      .catch((err) => {
+        if (cancelled) return;
+        setRealItems([]);
+        setCatalogError(err.message || 'No se pudo cargar el catálogo desde MongoDB.');
       });
 
-    return () => controller.abort();
-  }, [isDemoMode, activeProfile]);
+    return () => {
+      cancelled = true;
+    };
+  }, [hasAuthorizedProfile, activeProfile]);
 
-  const maxAge = activeProfile ? activeProfile.maxAgeRating : 18;
-
-  const allowedCatalog = useMemo(() => {
-    const source = backendItems ?? CATALOG_ITEMS;
-    return source.filter((item) => item.ageRating <= maxAge);
-  }, [backendItems, maxAge]);
+  const displayCatalog = useMemo(() => {
+    if (hasAuthorizedProfile) {
+      return realItems;
+    }
+    return ORIGINAL_ITEMS;
+  }, [hasAuthorizedProfile, realItems]);
 
   const featuredItems = useMemo(() => {
-    const featured = allowedCatalog.filter((item) => item.featured);
-    return featured.length > 0 ? featured : allowedCatalog.slice(0, 3);
-  }, [allowedCatalog]);
+    const featured = displayCatalog.filter((item) => item.featured);
+    return featured.length > 0 ? featured : displayCatalog.slice(0, 3);
+  }, [displayCatalog]);
 
   const trimmedQuery = searchQuery.trim().toLowerCase();
 
   const filteredItems = useMemo(() => {
-    return allowedCatalog.filter((item) => {
+    return displayCatalog.filter((item) => {
       const matchesCat =
         activeCategory === 'all' ||
         (activeCategory === 'kids' ? item.ageRating <= 7 : item.type === activeCategory);
@@ -71,35 +112,15 @@ export function HomePage() {
       if (!trimmedQuery) return true;
       return (
         item.title.toLowerCase().includes(trimmedQuery) ||
-        item.genres.some((g) => g.toLowerCase().includes(trimmedQuery)) ||
-        (item.director && item.director.toLowerCase().includes(trimmedQuery))
+        item.genres.some((g) => g.toLowerCase().includes(trimmedQuery))
       );
     });
-  }, [activeCategory, allowedCatalog, trimmedQuery]);
+  }, [activeCategory, displayCatalog, trimmedQuery]);
 
-  const popularMovies = useMemo(
-    () => allowedCatalog.filter((item) => !item.isOriginal && item.type === 'movie').slice(0, 18),
-    [allowedCatalog]
-  );
-
-  const actionSciFiMovies = useMemo(
-    () =>
-      allowedCatalog.filter(
-        (item) =>
-          !item.isOriginal &&
-          item.genres.some((g) => ['Action', 'Sci-Fi', 'Adventure', 'Fantasy'].includes(g))
-      ),
-    [allowedCatalog]
-  );
-
-  const docsAndSeries = useMemo(
-    () => allowedCatalog.filter((item) => item.type === 'documentary' || item.type === 'series'),
-    [allowedCatalog]
-  );
-
-  const originalItems = useMemo(
-    () => allowedCatalog.filter((item) => item.isOriginal),
-    [allowedCatalog]
+  const moviesRow = useMemo(() => displayCatalog.filter((item) => item.type === 'movie').slice(0, 18), [displayCatalog]);
+  const seriesAndDocsRow = useMemo(
+    () => displayCatalog.filter((item) => item.type === 'series' || item.type === 'documentary'),
+    [displayCatalog]
   );
 
   const carouselTitle = useMemo(() => {
@@ -109,34 +130,71 @@ export function HomePage() {
   }, [activeCategory, filteredItems.length, searchQuery, trimmedQuery]);
 
   useEffect(() => {
-    if (heroIndex >= featuredItems.length) {
-      setHeroIndex(0);
-    }
+    if (heroIndex >= featuredItems.length) setHeroIndex(0);
   }, [featuredItems.length, heroIndex]);
 
   useEffect(() => {
     const dialog = dialogRef.current;
     if (!dialog) return;
-    if (detailItem && !dialog.open) {
-      dialog.showModal();
-    } else if (!detailItem && dialog.open) {
-      dialog.close();
-    }
+    if (detailItem && !dialog.open) dialog.showModal();
+    else if (!detailItem && dialog.open) dialog.close();
   }, [detailItem]);
 
   useEffect(() => {
-    if (!toast) return;
+    if (!toast) return undefined;
     const id = setTimeout(() => setToast(''), 4200);
     return () => clearTimeout(id);
   }, [toast]);
 
-  const toggleMyList = (contentId) => {
-    setMyListIds((prev) => {
-      const exists = prev.includes(contentId);
-      setToast(exists ? 'Quitado de Mi lista.' : 'Agregado a Mi lista.');
-      return exists ? prev.filter((id) => id !== contentId) : [...prev, contentId];
-    });
+  const toggleMyList = async (contentId) => {
+    if (!hasAuthorizedProfile) {
+      navigate(account ? (activeSubscription ? '/profiles' : '/plans') : '/login');
+      return;
+    }
+    if (busyList) return;
+    setBusyList(true);
+    try {
+      if (myListIds.includes(contentId)) {
+        await removeFromMyList(activeProfile.profileId, contentId);
+        setMyListIds((prev) => prev.filter((id) => id !== contentId));
+        setToast('Quitado de Mi lista en MongoDB.');
+      } else {
+        await addToMyList(activeProfile.profileId, contentId);
+        setMyListIds((prev) => [...prev, contentId]);
+        setToast('Guardado en Mi lista en MongoDB.');
+      }
+    } catch (err) {
+      setToast(err.message || 'No se pudo actualizar Mi lista.');
+    } finally {
+      setBusyList(false);
+    }
   };
+
+  const handleCategorySelect = (key) => {
+    if (hasAuthorizedProfile && ['movie', 'series', 'documentary'].includes(key)) {
+      navigate(`/profiles/${activeProfile.profileId}/catalog?type=${key}`);
+      return;
+    }
+    setActiveCategory(key);
+  };
+
+  const displayedPlans = useMemo(() => {
+    if (oraclePlans && oraclePlans.length > 0) {
+      return oraclePlans.map((p) => ({
+        id: p.planId,
+        name: p.name,
+        priceFormatted: formatCop(p.price),
+        maxProfiles: p.maxProfiles,
+        featured: p.maxProfiles === 3,
+        features: [
+          `Hasta ${p.maxProfiles} ${p.maxProfiles === 1 ? 'perfil activo' : 'perfiles activos'}`,
+          'Catálogo real filtrado por edad',
+          'Mi lista y progreso guardado en MongoDB',
+        ],
+      }));
+    }
+    return SUBSCRIPTION_PLANS;
+  }, [oraclePlans]);
 
   const showGroupedRows = activeCategory === 'all' && !trimmedQuery;
 
@@ -145,15 +203,42 @@ export function HomePage() {
       <Navbar activeCategory={activeCategory} onSelectCategory={setActiveCategory} />
 
       <main className="cc-main">
-        {account && activeProfile && (
+        {account && (
           <div className="cc-active-banner cc-container">
-            <span>
-              Viendo como <strong>{activeProfile.name}</strong> · Clasificación máxima{' '}
-              <strong>{activeProfile.maxAgeRating}+</strong>
-            </span>
-            <Link to="/profiles" className="cc-link-inline">
-              Cambiar perfil
-            </Link>
+            {activeProfile && activeSubscription ? (
+              <>
+                <span>
+                  Viendo como <strong>{activeProfile.name}</strong> · Clasificación máxima{' '}
+                  <strong>{activeProfile.maxAgeRating}+</strong>
+                </span>
+                <div className="cc-nav-actions">
+                  <Link to={`/profiles/${activeProfile.profileId}/catalog`} className="cc-link-inline">
+                    Abrir catálogo completo
+                  </Link>
+                  <Link to="/profiles" className="cc-link-inline">
+                    Cambiar perfil
+                  </Link>
+                </div>
+              </>
+            ) : (
+              <>
+                <span>
+                  Sesión iniciada como <strong>{account.fullName}</strong> ·{' '}
+                  {activeSubscription ? 'Selecciona un perfil para ver tu catálogo real.' : 'Contrata un plan para comenzar.'}
+                </span>
+                <Link to={activeSubscription ? '/profiles' : '/plans'} className="cc-link-inline">
+                  {activeSubscription ? 'Elegir perfil' : 'Ir a planes'}
+                </Link>
+              </>
+            )}
+          </div>
+        )}
+
+        {catalogError && (
+          <div className="cc-container">
+            <p className="cc-alert cc-alert-error" role="alert">
+              {catalogError}
+            </p>
           </div>
         )}
 
@@ -164,78 +249,84 @@ export function HomePage() {
             onSelectIndex={setHeroIndex}
             inMyList={myListIds.includes(featuredItems[heroIndex]?.id)}
             onToggleMyList={toggleMyList}
-            onOpenDetail={setDetailItem}
+            onOpenDetail={(item) => {
+              if (hasAuthorizedProfile) {
+                navigate(`/profiles/${activeProfile.profileId}/catalog/${encodeURIComponent(item.id)}`);
+              } else {
+                setDetailItem(item);
+              }
+            }}
           />
         )}
 
         <CategoryTiles
           tiles={CATEGORY_TILES}
           activeCategory={activeCategory}
-          onSelectCategory={setActiveCategory}
+          onSelectCategory={handleCategorySelect}
         />
 
-        <section className="cc-search-bar cc-container" aria-label="Buscar en el catálogo">
-          <div className="cc-search-wrap">
-            <Search size={18} className="cc-search-icon" aria-hidden="true" />
-            <label htmlFor={searchId} className="visually-hidden">
-              Buscar por título, género o director
-            </label>
-            <input
-              id={searchId}
-              type="search"
-              placeholder="Buscar películas, series, documentales, género o director…"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-            />
-            {searchQuery && (
-              <button
-                type="button"
-                className="cc-search-clear"
-                aria-label="Limpiar búsqueda"
-                onClick={() => setSearchQuery('')}
-              >
-                <X size={16} aria-hidden="true" />
-              </button>
-            )}
-          </div>
-        </section>
+        {hasAuthorizedProfile && (
+          <section className="cc-search-bar cc-container" aria-label="Buscar en tu catálogo">
+            <div className="cc-search-wrap">
+              <Search size={18} className="cc-search-icon" aria-hidden="true" />
+              <label htmlFor={searchId} className="visually-hidden">
+                Buscar por título o género
+              </label>
+              <input
+                id={searchId}
+                type="search"
+                placeholder="Buscar películas, series o documentales en tu catálogo…"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+              />
+              {searchQuery && (
+                <button
+                  type="button"
+                  className="cc-search-clear"
+                  aria-label="Limpiar búsqueda"
+                  onClick={() => setSearchQuery('')}
+                >
+                  <X size={16} aria-hidden="true" />
+                </button>
+              )}
+            </div>
+          </section>
+        )}
 
         {showGroupedRows ? (
           <>
             <ContentCarousel
               id="catalogo"
-              title="Populares en CineConecta"
-              subtitle={`Películas reales cargadas en cineconecta.contents (${popularMovies.length})`}
-              items={popularMovies}
+              title={hasAuthorizedProfile ? 'Películas para tu perfil' : 'Estrenos y originales CineConecta'}
+              subtitle={
+                hasAuthorizedProfile
+                  ? `Películas publicadas desde MongoDB (${moviesRow.length})`
+                  : 'Inicia sesión y selecciona un perfil para acceder al catálogo completo, Mi lista y reproducción.'
+              }
+              items={moviesRow}
               myListIds={myListIds}
-              onOpenDetail={setDetailItem}
-              variant="portrait"
-            />
-
-            <ContentCarousel
-              id="accion-scifi"
-              title="Acción, Aventura y Ciencia Ficción"
-              items={actionSciFiMovies}
-              myListIds={myListIds}
-              onOpenDetail={setDetailItem}
+              onOpenDetail={(item) => {
+                if (hasAuthorizedProfile) {
+                  navigate(`/profiles/${activeProfile.profileId}/catalog/${encodeURIComponent(item.id)}`);
+                } else {
+                  setDetailItem(item);
+                }
+              }}
               variant="portrait"
             />
 
             <ContentCarousel
               id="docs-series"
-              title="Documentales y Series"
-              items={docsAndSeries}
+              title="Series y Documentales"
+              items={seriesAndDocsRow}
               myListIds={myListIds}
-              onOpenDetail={setDetailItem}
-              variant="portrait"
-            />
-
-            <ContentCarousel
-              id="originales"
-              title="Originales de CineConecta"
-              items={originalItems}
-              myListIds={myListIds}
-              onOpenDetail={setDetailItem}
+              onOpenDetail={(item) => {
+                if (hasAuthorizedProfile) {
+                  navigate(`/profiles/${activeProfile.profileId}/catalog/${encodeURIComponent(item.id)}`);
+                } else {
+                  setDetailItem(item);
+                }
+              }}
               variant="landscape"
             />
           </>
@@ -244,28 +335,26 @@ export function HomePage() {
             id="catalogo"
             title={carouselTitle}
             subtitle={
-              activeProfile
-                ? `Contenidos publicados visibles para ${activeProfile.name} (${maxAge}+)`
-                : 'Catálogo publicado en MongoDB (cineconecta.contents)'
+              hasAuthorizedProfile
+                ? `Contenidos visibles para ${activeProfile.name} (${activeProfile.maxAgeRating}+)`
+                : 'Vista previa — inicia sesión para acceder a todo el catálogo'
             }
             items={filteredItems}
             myListIds={myListIds}
-            onOpenDetail={setDetailItem}
-            variant={activeCategory === 'series' ? 'landscape' : 'portrait'}
+            onOpenDetail={(item) => {
+              if (hasAuthorizedProfile) {
+                navigate(`/profiles/${activeProfile.profileId}/catalog/${encodeURIComponent(item.id)}`);
+              } else {
+                setDetailItem(item);
+              }
+            }}
+            variant="portrait"
           />
         )}
 
-        {!showGroupedRows && filteredItems.length === 0 && (
-          <section className="cc-container cc-empty-search">
-            <p>No se encontraron títulos que coincidan con tu búsqueda y clasificación del perfil.</p>
-          </section>
-        )}
-
         <PlansSection
-          plans={SUBSCRIPTION_PLANS}
-          onSelectPlan={(plan) =>
-            setToast(`Plan ${plan.name} (${plan.priceFormatted}) permite hasta ${plan.maxProfiles} perfil(es).`)
-          }
+          plans={displayedPlans}
+          onSelectPlan={() => navigate(account ? '/plans' : '/register')}
         />
       </main>
 
@@ -289,10 +378,7 @@ export function HomePage() {
               referrerPolicy="no-referrer"
               width="640"
               height="360"
-              onError={(e) => {
-                e.currentTarget.onerror = null;
-                e.currentTarget.src = '/images/hero-viento.jpg';
-              }}
+              onError={(e) => applyCoverFallback(e, detailItem.id, true)}
             />
             <div className="cc-dialog-body">
               <span className="cc-eyebrow">{detailItem.typeLabel} · {detailItem.id}</span>
@@ -300,37 +386,49 @@ export function HomePage() {
               <div className="cc-hero-meta">
                 <span>{detailItem.year}</span>
                 <span className="cc-age-pill">{detailItem.ageRating}+</span>
-                <span>{detailItem.durationLabel}</span>
-                {detailItem.imdbRating ? <span>IMDb {detailItem.imdbRating}</span> : null}
                 <span>{detailItem.genres.join(' · ')}</span>
               </div>
-              {detailItem.director && (
-                <p className="cc-dialog-director">Dirección: {detailItem.director}</p>
-              )}
               <p className="cc-hero-synopsis">{detailItem.synopsis}</p>
               <div className="cc-hero-cta">
-                <button
-                  type="button"
-                  className="cc-btn cc-btn-primary"
-                  onClick={() => toggleMyList(detailItem.id)}
-                >
-                  {myListIds.includes(detailItem.id) ? (
-                    <>
-                      <Check size={18} aria-hidden="true" />
-                      <span>Quitar de Mi lista</span>
-                    </>
-                  ) : (
-                    <>
-                      <Plus size={18} aria-hidden="true" />
-                      <span>Agregar a Mi lista</span>
-                    </>
-                  )}
-                </button>
-                <button
-                  type="button"
-                  className="cc-btn cc-btn-ghost"
-                  onClick={() => setDetailItem(null)}
-                >
+                {hasAuthorizedProfile ? (
+                  <>
+                    {detailItem.type !== 'series' && (
+                      <Link
+                        to={`/profiles/${activeProfile.profileId}/player?contentId=${encodeURIComponent(detailItem.id)}`}
+                        className="cc-btn cc-btn-primary"
+                      >
+                        <Play size={18} aria-hidden="true" />
+                        <span>Reproducir</span>
+                      </Link>
+                    )}
+                    <button
+                      type="button"
+                      className="cc-btn cc-btn-ghost"
+                      disabled={busyList}
+                      onClick={() => toggleMyList(detailItem.id)}
+                    >
+                      {myListIds.includes(detailItem.id) ? (
+                        <>
+                          <Check size={18} aria-hidden="true" />
+                          <span>Quitar de Mi lista</span>
+                        </>
+                      ) : (
+                        <>
+                          <Plus size={18} aria-hidden="true" />
+                          <span>Agregar a Mi lista</span>
+                        </>
+                      )}
+                    </button>
+                  </>
+                ) : (
+                  <Link
+                    to={account ? (activeSubscription ? '/profiles' : '/plans') : '/login'}
+                    className="cc-btn cc-btn-primary"
+                  >
+                    {account ? (activeSubscription ? 'Elegir perfil para ver' : 'Contratar plan') : 'Iniciar sesión para ver'}
+                  </Link>
+                )}
+                <button type="button" className="cc-btn cc-btn-ghost" onClick={() => setDetailItem(null)}>
                   <X size={18} aria-hidden="true" />
                   <span>Cerrar</span>
                 </button>

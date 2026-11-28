@@ -1,6 +1,9 @@
-const DB_KEY = 'cineconecta_demo_db_v1';
-const SESSION_KEY = 'cineconecta_demo_session_v1';
 const AVATAR_KEY = 'cineconecta_profile_avatars_v1';
+
+export const BACKEND_BASE_URL = (import.meta.env.VITE_BACKEND_URL || '').replace(/\/$/, '');
+export const ADMIN_LOGIN_URL = BACKEND_BASE_URL
+  ? `${BACKEND_BASE_URL}/admin/login`
+  : 'http://localhost:8080/admin/login';
 
 export const AVATAR_OPTIONS = [
   { id: 'principal', label: 'Aventurero', src: '/images/avatar-principal.jpg' },
@@ -17,8 +20,14 @@ export const AGE_RATINGS = [
   { ageValue: 18, label: 'Mayores de 18 años' },
 ];
 
-function ageLabel(ageValue) {
-  return AGE_RATINGS.find((r) => r.ageValue === Number(ageValue))?.label ?? `Mayores de ${ageValue} años`;
+export class ApiClientError extends Error {
+  constructor(status, code, message, fields = null) {
+    super(message);
+    this.name = 'ApiClientError';
+    this.status = status;
+    this.code = code;
+    this.fields = fields;
+  }
 }
 
 function defaultAvatarFor(profile) {
@@ -37,351 +46,351 @@ function loadAvatarMap() {
 
 export function getProfileAvatar(profile) {
   const map = loadAvatarMap();
-  return map[String(profile.profileId)] || profile.avatarUrl || defaultAvatarFor(profile);
+  return map[String(profile.profileId)] || defaultAvatarFor(profile);
 }
 
 export function setProfileAvatar(profileId, avatarSrc) {
+  if (!avatarSrc) return;
   const map = loadAvatarMap();
   map[String(profileId)] = avatarSrc;
   localStorage.setItem(AVATAR_KEY, JSON.stringify(map));
 }
 
-function createSeedDb() {
-  return {
-    nextAccountId: 3,
-    nextProfileId: 100,
-    accounts: [
-      {
-        accountId: 1,
-        fullName: 'Cuenta Demo Familiar',
-        email: 'familia@ejemplo.invalid',
-        password: 'SemillaLocal2026!',
-        planName: 'Familiar',
-        maxProfiles: 3,
-        createdAt: '2026-09-15T10:00:00Z',
-      },
-    ],
-    profiles: [
-      {
-        profileId: 15,
-        accountId: 1,
-        name: 'Principal',
-        maxAgeRating: 18,
-        ageRatingLabel: 'Mayores de 18 años',
-        active: true,
-        stateCode: 'A',
-        avatarUrl: '/images/avatar-principal.jpg',
-      },
-      {
-        profileId: 16,
-        accountId: 1,
-        name: 'Niños',
-        maxAgeRating: 7,
-        ageRatingLabel: 'Mayores de 7 años',
-        active: true,
-        stateCode: 'A',
-        avatarUrl: '/images/avatar-ninos.jpg',
-      },
-      {
-        profileId: 17,
-        accountId: 1,
-        name: 'Invitado',
-        maxAgeRating: 12,
-        ageRatingLabel: 'Mayores de 12 años',
-        active: false,
-        stateCode: 'I',
-        avatarUrl: '/images/avatar-invitado.jpg',
-      },
-    ],
-  };
+function apiUrl(path) {
+  return `${BACKEND_BASE_URL}${path}`;
 }
 
-function loadDb() {
-  try {
-    const raw = localStorage.getItem(DB_KEY);
-    if (raw) return JSON.parse(raw);
-  } catch {
-    // Reiniciar semilla si el almacenamiento local está dañado
+let cachedCsrf = null;
+
+export function clearCsrfCache() {
+  cachedCsrf = null;
+}
+
+export async function fetchCsrfToken(force = false) {
+  if (!force && cachedCsrf?.token) {
+    return cachedCsrf;
   }
-  const seed = createSeedDb();
-  localStorage.setItem(DB_KEY, JSON.stringify(seed));
-  return seed;
-}
-
-function saveDb(db) {
-  localStorage.setItem(DB_KEY, JSON.stringify(db));
-}
-
-function getDemoSessionAccountId() {
-  const raw = localStorage.getItem(SESSION_KEY);
-  return raw ? Number(raw) : null;
-}
-
-async function tryRealJson(url, options = {}) {
+  let res;
   try {
-    const res = await fetch(url, {
+    res = await fetch(apiUrl('/api/auth/csrf'), {
+      method: 'GET',
       credentials: 'include',
-      headers: { Accept: 'application/json', ...(options.headers || {}) },
-      ...options,
+      headers: { Accept: 'application/json' },
     });
-    const contentType = res.headers.get('content-type') || '';
-    if (res.status >= 500 && !contentType.includes('application/json')) {
-      return { unreachable: true };
-    }
-    if (res.redirected && res.url.includes('/login')) {
-      return { unreachable: false, unauthenticated: true };
-    }
-    if (!res.ok) {
-      const errBody = contentType.includes('application/json') ? await res.json().catch(() => null) : null;
-      return { unreachable: false, error: errBody?.message || `Error ${res.status}` };
-    }
-    if (res.status === 204) {
-      return { unreachable: false, data: null };
-    }
-    const data = contentType.includes('application/json') ? await res.json() : null;
-    return { unreachable: false, data };
   } catch {
-    return { unreachable: true };
+    throw new ApiClientError(
+      503,
+      'SERVICE_UNAVAILABLE',
+      'No se pudo conectar con el servidor CineConecta. Verifica que el backend esté activo.'
+    );
+  }
+  if (!res.ok) {
+    throw new ApiClientError(
+      res.status,
+      'CSRF_UNAVAILABLE',
+      'No se pudo obtener el token de seguridad CSRF del servidor.'
+    );
+  }
+  const data = await res.json();
+  cachedCsrf = data;
+  return data;
+}
+
+function friendlyMessageFor(status, code, serverMessage) {
+  if (serverMessage) return serverMessage;
+  if (status === 401) return 'Tu sesión expiró o no has iniciado sesión.';
+  if (status === 403) {
+    if (code === 'SUBSCRIPTION_REQUIRED') return 'Tu cuenta no tiene una suscripción vigente.';
+    if (code === 'AGE_RATING_EXCEEDED') return 'Este contenido supera la clasificación de edad permitida para tu perfil.';
+    return 'No tienes permiso para realizar esta operación.';
+  }
+  if (status === 503) return 'Una base de datos no está disponible temporalmente. Intenta de nuevo en unos momentos.';
+  return `Error del servidor (${status}).`;
+}
+
+async function apiRequest(path, options = {}, retryCsrf = true) {
+  const method = (options.method || 'GET').toUpperCase();
+  const isMutation = !['GET', 'HEAD', 'OPTIONS'].includes(method);
+  const headers = {
+    Accept: 'application/json',
+    ...(options.headers || {}),
+  };
+
+  if (isMutation) {
+    const csrf = await fetchCsrfToken();
+    headers[csrf.headerName || 'X-CSRF-TOKEN'] = csrf.token;
+  }
+
+  let res;
+  try {
+    res = await fetch(apiUrl(path), {
+      ...options,
+      method,
+      credentials: 'include',
+      headers,
+    });
+  } catch {
+    throw new ApiClientError(
+      503,
+      'SERVICE_UNAVAILABLE',
+      'No se pudo conectar con el backend CineConecta. Verifica la conexión o el servidor.'
+    );
+  }
+
+  const contentType = res.headers.get('content-type') || '';
+  const body = contentType.includes('application/json') ? await res.json().catch(() => null) : null;
+
+  // Si el token CSRF rotó (por ejemplo tras login/logout en otra pestaña), refrescar y reintentar una vez.
+  if (res.status === 403 && isMutation && retryCsrf && body?.code === 'ACCESS_DENIED') {
+    clearCsrfCache();
+    return apiRequest(path, options, false);
+  }
+
+  if (res.redirected && res.url.includes('/login')) {
+    throw new ApiClientError(401, 'UNAUTHENTICATED', 'Tu sesión no está activa. Inicia sesión nuevamente.');
+  }
+
+  if (!res.ok) {
+    const code = body?.code || (res.status === 503 ? 'SERVICE_UNAVAILABLE' : `HTTP_${res.status}`);
+    const message = friendlyMessageFor(res.status, code, body?.message);
+    throw new ApiClientError(res.status, code, message, body?.fields || null);
+  }
+
+  if (res.status === 204) {
+    return null;
+  }
+  return body;
+}
+
+// --- Autenticación y sesión real (Oracle) ---
+
+export async function registerAccount({ fullName, email, password }) {
+  return apiRequest('/api/auth/register', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      fullName: fullName.trim(),
+      email: email.trim().toLowerCase(),
+      password,
+    }),
+  });
+}
+
+export async function loginAccount({ email, password }) {
+  const csrf = await fetchCsrfToken(true);
+  const form = new URLSearchParams();
+  form.set('username', email.trim().toLowerCase());
+  form.set('password', password);
+  form.set(csrf.parameterName || '_csrf', csrf.token);
+
+  let res;
+  try {
+    res = await fetch(apiUrl('/login'), {
+      method: 'POST',
+      credentials: 'include',
+      headers: {
+        Accept: 'application/json',
+        'Content-Type': 'application/x-www-form-urlencoded',
+        [csrf.headerName || 'X-CSRF-TOKEN']: csrf.token,
+      },
+      body: form.toString(),
+    });
+  } catch {
+    throw new ApiClientError(
+      503,
+      'SERVICE_UNAVAILABLE',
+      'No se pudo conectar con el servidor para iniciar sesión.'
+    );
+  }
+
+  if (res.status === 401) {
+    const err = await res.json().catch(() => null);
+    throw new ApiClientError(401, 'INVALID_CREDENTIALS', err?.message || 'Correo o contraseña incorrectos.');
+  }
+  if (!res.ok && res.status !== 204) {
+    const err = await res.json().catch(() => null);
+    throw new ApiClientError(res.status, err?.code || 'LOGIN_FAILED', err?.message || 'No se pudo iniciar sesión.');
+  }
+
+  // Spring Security rota el token CSRF al autenticar.
+  clearCsrfCache();
+  await fetchCsrfToken(true);
+  return getSessionState();
+}
+
+export async function logoutAccount() {
+  try {
+    await apiRequest('/logout', { method: 'POST' });
+  } catch {
+    // Si la sesión ya había expirado en el servidor, igual limpiamos estado local.
+  } finally {
+    clearCsrfCache();
   }
 }
 
 export async function getSessionState() {
-  const demoId = getDemoSessionAccountId();
-  if (demoId != null) {
-    const db = loadDb();
-    const acc = db.accounts.find((a) => a.accountId === demoId);
-    if (acc) {
+  let account;
+  try {
+    account = await apiRequest('/api/accounts/me');
+  } catch (err) {
+    if (err instanceof ApiClientError && err.status === 401) {
       return {
-        isDemoMode: true,
-        account: {
-          accountId: acc.accountId,
-          fullName: acc.fullName,
-          email: acc.email,
-          planName: acc.planName,
-          maxProfiles: acc.maxProfiles,
-        },
-        profiles: db.profiles
-          .filter((p) => p.accountId === acc.accountId)
-          .map((p) => ({ ...p, avatarUrl: getProfileAvatar(p) })),
+        account: null,
+        profiles: [],
+        plans: [],
+        subscriptionHistory: [],
+        activeSubscription: null,
+        activePlan: null,
       };
     }
+    throw err;
   }
 
-  const realAcc = await tryRealJson('/api/accounts/me');
-  if (!realAcc.unreachable && !realAcc.unauthenticated && realAcc.data) {
-    const realProfiles = await tryRealJson('/api/profiles');
-    return {
-      isDemoMode: false,
-      account: { ...realAcc.data, planName: 'Suscripción activa', maxProfiles: 5 },
-      profiles: (realProfiles.data || []).map((p) => ({ ...p, avatarUrl: getProfileAvatar(p) })),
-    };
-  }
+  const [profilesRaw, historyRaw, plansRaw] = await Promise.all([
+    apiRequest('/api/profiles'),
+    apiRequest('/api/subscriptions/history'),
+    apiRequest('/api/subscriptions/plans'),
+  ]);
 
-  return { isDemoMode: true, account: null, profiles: [] };
+  const plans = plansRaw || [];
+  const subscriptionHistory = historyRaw || [];
+  const activeSubscription = subscriptionHistory.find((s) => s.active) || null;
+  const activePlan = activeSubscription
+    ? plans.find((p) => p.planId === activeSubscription.planId) || null
+    : null;
+  const profiles = (profilesRaw || []).map((p) => ({
+    ...p,
+    avatarUrl: getProfileAvatar(p),
+  }));
+
+  return {
+    account,
+    profiles,
+    plans,
+    subscriptionHistory,
+    activeSubscription,
+    activePlan,
+  };
 }
 
-export async function registerAccount({ fullName, email, password }) {
-  const cleanName = fullName.trim();
-  const cleanEmail = email.trim().toLowerCase();
+// --- Suscripciones y planes (Oracle) ---
 
-  // Intentar backend real primero si estuviera levantado (con cookie CSRF si existe)
-  const csrfCookie = document.cookie
-    .split('; ')
-    .find((c) => c.startsWith('XSRF-TOKEN='))
-    ?.split('=')[1];
+export async function getPlans() {
+  return apiRequest('/api/subscriptions/plans');
+}
 
-  if (csrfCookie) {
-    const real = await tryRealJson('/api/auth/register', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'X-XSRF-TOKEN': decodeURIComponent(csrfCookie),
-      },
-      body: JSON.stringify({ fullName: cleanName, email: cleanEmail, password }),
-    });
-    if (!real.unreachable) {
-      if (real.error) throw new Error(real.error);
-      return { isDemoMode: false, account: real.data };
-    }
-  }
+export async function getSubscriptionHistory() {
+  return apiRequest('/api/subscriptions/history');
+}
 
-  const db = loadDb();
-  if (db.accounts.some((a) => a.email.toLowerCase() === cleanEmail)) {
-    throw new Error('Ya existe una cuenta registrada con ese correo.');
-  }
-  const newAcc = {
-    accountId: db.nextAccountId++,
-    fullName: cleanName,
-    email: cleanEmail,
-    password,
-    planName: 'Familiar',
-    maxProfiles: 3,
-    createdAt: new Date().toISOString(),
-  };
-  db.accounts.push(newAcc);
-  db.profiles.push({
-    profileId: db.nextProfileId++,
-    accountId: newAcc.accountId,
-    name: cleanName.split(' ')[0] || 'Principal',
-    maxAgeRating: 18,
-    ageRatingLabel: ageLabel(18),
-    active: true,
-    stateCode: 'A',
-    avatarUrl: '/images/avatar-principal.jpg',
+export async function purchasePlan({ planId, approvePayment }) {
+  return apiRequest('/api/subscriptions/purchase', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ planId: Number(planId), approvePayment: Boolean(approvePayment) }),
   });
-  saveDb(db);
-  return { isDemoMode: true, account: newAcc };
 }
 
-export async function loginAccount({ email, password }) {
-  const cleanEmail = email.trim().toLowerCase();
-  const db = loadDb();
-  const demoMatch = db.accounts.find((a) => a.email.toLowerCase() === cleanEmail);
+// --- Perfiles (Oracle) ---
 
-  if (demoMatch) {
-    if (demoMatch.password !== password) {
-      throw new Error('Correo o contraseña incorrectos.');
-    }
-    localStorage.setItem(SESSION_KEY, String(demoMatch.accountId));
-    return getSessionState();
-  }
-
-  // Fallback a Spring Security si estuviera levantado
-  try {
-    const form = new URLSearchParams({ username: cleanEmail, password });
-    const res = await fetch('/login', {
-      method: 'POST',
-      credentials: 'include',
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-      body: form,
-    });
-    if (res.ok) {
-      localStorage.removeItem(SESSION_KEY);
-      return getSessionState();
-    }
-  } catch {
-    // Backend no levantado
-  }
-
-  throw new Error('Correo o contraseña incorrectos.');
+export async function getProfiles() {
+  const rows = await apiRequest('/api/profiles');
+  return (rows || []).map((p) => ({ ...p, avatarUrl: getProfileAvatar(p) }));
 }
 
-export async function logoutAccount() {
-  localStorage.removeItem(SESSION_KEY);
-  try {
-    await fetch('/logout', { method: 'POST', credentials: 'include' });
-  } catch {
-    // Ignorar si estamos en modo demo
-  }
+export async function getProfile(profileId) {
+  const row = await apiRequest(`/api/profiles/${profileId}`);
+  return { ...row, avatarUrl: getProfileAvatar(row) };
 }
 
-export async function createProfile(accountId, { name, maxAgeRating, avatarUrl }, isDemoMode) {
-  if (!isDemoMode) {
-    const real = await tryRealJson('/api/profiles', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ name: name.trim(), maxAgeRating: Number(maxAgeRating) }),
-    });
-    if (!real.unreachable) {
-      if (real.error) throw new Error(real.error);
-      if (avatarUrl) setProfileAvatar(real.data.profileId, avatarUrl);
-      return { ...real.data, avatarUrl: avatarUrl || getProfileAvatar(real.data) };
-    }
-  }
-
-  const db = loadDb();
-  const acc = db.accounts.find((a) => a.accountId === accountId);
-  if (!acc) throw new Error('Cuenta no encontrada.');
-  const cleanName = name.trim();
-  const rating = Number(maxAgeRating);
-  const activeCount = db.profiles.filter((p) => p.accountId === accountId && p.active).length;
-
-  if (activeCount >= acc.maxProfiles) {
-    throw new Error(`Se alcanzó el máximo de ${acc.maxProfiles} perfiles activos permitidos por tu plan ${acc.planName}.`);
-  }
-  if (db.profiles.some((p) => p.accountId === accountId && p.name.toLowerCase() === cleanName.toLowerCase())) {
-    throw new Error('Ya existe un perfil con ese nombre en tu cuenta.');
-  }
-
-  const created = {
-    profileId: db.nextProfileId++,
-    accountId,
-    name: cleanName,
-    maxAgeRating: rating,
-    ageRatingLabel: ageLabel(rating),
-    active: true,
-    stateCode: 'A',
-    avatarUrl: avatarUrl || (rating <= 7 ? '/images/avatar-ninos.jpg' : '/images/avatar-principal.jpg'),
-  };
-  db.profiles.push(created);
-  saveDb(db);
-  setProfileAvatar(created.profileId, created.avatarUrl);
-  return created;
+export async function createProfile({ name, maxAgeRating, avatarUrl }) {
+  const created = await apiRequest('/api/profiles', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ name: name.trim(), maxAgeRating: Number(maxAgeRating) }),
+  });
+  if (avatarUrl) setProfileAvatar(created.profileId, avatarUrl);
+  return { ...created, avatarUrl: getProfileAvatar(created) };
 }
 
-export async function updateProfile(accountId, profileId, { name, maxAgeRating, avatarUrl }, isDemoMode) {
-  if (!isDemoMode) {
-    const real = await tryRealJson(`/api/profiles/${profileId}`, {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ name: name.trim(), maxAgeRating: Number(maxAgeRating) }),
-    });
-    if (!real.unreachable) {
-      if (real.error) throw new Error(real.error);
-      if (avatarUrl) setProfileAvatar(profileId, avatarUrl);
-      return { ...real.data, avatarUrl: avatarUrl || getProfileAvatar(real.data) };
-    }
-  }
-
-  const db = loadDb();
-  const profile = db.profiles.find((p) => p.profileId === profileId && p.accountId === accountId);
-  if (!profile) throw new Error('El perfil no pertenece a tu cuenta.');
-  const cleanName = name.trim();
-  const rating = Number(maxAgeRating);
-
-  if (
-    db.profiles.some(
-      (p) => p.accountId === accountId && p.profileId !== profileId && p.name.toLowerCase() === cleanName.toLowerCase()
-    )
-  ) {
-    throw new Error('Ya existe otro perfil con ese nombre en tu cuenta.');
-  }
-
-  profile.name = cleanName;
-  profile.maxAgeRating = rating;
-  profile.ageRatingLabel = ageLabel(rating);
-  if (avatarUrl) {
-    profile.avatarUrl = avatarUrl;
-    setProfileAvatar(profileId, avatarUrl);
-  }
-  saveDb(db);
-  return { ...profile };
+export async function updateProfile(profileId, { name, maxAgeRating, avatarUrl }) {
+  const updated = await apiRequest(`/api/profiles/${profileId}`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ name: name.trim(), maxAgeRating: Number(maxAgeRating) }),
+  });
+  if (avatarUrl) setProfileAvatar(profileId, avatarUrl);
+  return { ...updated, avatarUrl: getProfileAvatar(updated) };
 }
 
-export async function toggleProfileActive(accountId, profileId, activate, isDemoMode) {
+export async function toggleProfileActive(profileId, activate) {
   const action = activate ? 'reactivate' : 'deactivate';
-  if (!isDemoMode) {
-    const real = await tryRealJson(`/api/profiles/${profileId}/${action}`, { method: 'POST' });
-    if (!real.unreachable) {
-      if (real.error) throw new Error(real.error);
-      return { ...real.data, avatarUrl: getProfileAvatar(real.data) };
-    }
-  }
+  const updated = await apiRequest(`/api/profiles/${profileId}/${action}`, { method: 'POST' });
+  return { ...updated, avatarUrl: getProfileAvatar(updated) };
+}
 
-  const db = loadDb();
-  const acc = db.accounts.find((a) => a.accountId === accountId);
-  const profile = db.profiles.find((p) => p.profileId === profileId && p.accountId === accountId);
-  if (!profile || !acc) throw new Error('El perfil no pertenece a tu cuenta.');
+// --- Catálogo publicado (MongoDB + autorización Oracle) ---
 
-  if (activate && !profile.active) {
-    const activeCount = db.profiles.filter((p) => p.accountId === accountId && p.active).length;
-    if (activeCount >= acc.maxProfiles) {
-      throw new Error(`No puedes reactivar: tu plan ${acc.planName} permite máximo ${acc.maxProfiles} perfiles activos.`);
-    }
-  }
+export async function searchCatalog(profileId, filters = {}) {
+  const params = new URLSearchParams();
+  if (filters.q) params.set('q', filters.q.trim());
+  if (filters.type) params.set('type', filters.type);
+  if (filters.genre) params.set('genre', filters.genre.trim());
+  if (filters.language) params.set('language', filters.language.trim());
+  if (filters.year) params.set('year', String(filters.year));
+  params.set('page', String(filters.page ?? 0));
+  params.set('size', String(filters.size ?? 12));
+  return apiRequest(`/api/profiles/${profileId}/catalog?${params.toString()}`);
+}
 
-  profile.active = activate;
-  profile.stateCode = activate ? 'A' : 'I';
-  saveDb(db);
-  return { ...profile };
+export async function getCatalogDetail(profileId, contentId) {
+  return apiRequest(`/api/profiles/${profileId}/catalog/${encodeURIComponent(contentId)}`);
+}
+
+// --- Mi lista (MongoDB + validación perfil Oracle) ---
+
+export async function getMyList(profileId) {
+  return apiRequest(`/api/profiles/${profileId}/my-list`);
+}
+
+export async function addToMyList(profileId, contentId) {
+  return apiRequest(`/api/profiles/${profileId}/my-list/${encodeURIComponent(contentId)}`, {
+    method: 'PUT',
+  });
+}
+
+export async function removeFromMyList(profileId, contentId) {
+  return apiRequest(`/api/profiles/${profileId}/my-list/${encodeURIComponent(contentId)}`, {
+    method: 'DELETE',
+  });
+}
+
+// --- Continuar viendo, historial y reproducción simulada (MongoDB + Oracle) ---
+
+export async function getContinueWatching(profileId, limit = 12) {
+  return apiRequest(`/api/profiles/${profileId}/continue-watching?limit=${limit}`);
+}
+
+export async function getViewingHistory(profileId, page = 0, size = 20) {
+  return apiRequest(`/api/profiles/${profileId}/history?page=${page}&size=${size}`);
+}
+
+export async function startPlaybackSession(profileId, { contentId, episodeId = null }) {
+  return apiRequest(`/api/profiles/${profileId}/playback/sessions`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ contentId, episodeId }),
+  });
+}
+
+export async function getPlaybackSession(profileId, sessionId) {
+  return apiRequest(`/api/profiles/${profileId}/playback/sessions/${encodeURIComponent(sessionId)}`);
+}
+
+export async function sendPlaybackEvent(profileId, sessionId, event) {
+  return apiRequest(`/api/profiles/${profileId}/playback/sessions/${encodeURIComponent(sessionId)}/events`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(event),
+  });
 }
