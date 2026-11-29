@@ -34,7 +34,7 @@
     _id: text, type: { enum: ["movie", "series", "documentary"] },
     title: text, synopsis: string, releaseYear: { bsonType: "int", minimum: 1888, maximum: 2100 },
     genres: array(text, 1), countries: array(text, 1), audioLanguages: array(text, 1),
-    subtitleLanguages: array(text), ageRating: { bsonType: "int", minimum: 0, maximum: 18 },
+    subtitleLanguages: array(text), ageRating: { bsonType: "int", enum: [0, 7, 12, 15, 18].map(Int32) },
     coverUrl: text, status: { enum: ["draft", "published", "retired"] },
     createdAt: date, updatedAt: date, durationSeconds: positive, director: text,
     cast: array(castMember), seasons: array(season, 1), topics: array(text, 1),

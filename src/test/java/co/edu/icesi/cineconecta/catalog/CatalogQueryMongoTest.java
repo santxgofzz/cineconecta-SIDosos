@@ -14,6 +14,7 @@ import org.springframework.http.HttpStatus;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.util.List;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -30,6 +31,8 @@ class CatalogQueryMongoTest {
         var clock = Clock.fixed(Instant.parse("2026-02-01T12:00:00Z"), ZoneOffset.UTC);
         var oracle = mock(AccountDataGateway.class);
         when(oracle.findProfile(31)).thenReturn(Optional.of(new ProfileAccess(31, 7, 12, true)));
+        when(oracle.findProfile(32)).thenReturn(Optional.of(new ProfileAccess(32, 7, 0, true)));
+        when(oracle.findProfile(33)).thenReturn(Optional.of(new ProfileAccess(33, 7, 18, true)));
         when(oracle.findActiveSubscriptionId(7, clock.instant())).thenReturn(Optional.of(17L));
         try (var client = MongoClients.create(uri)) {
             var mongo = new MongoTemplate(client, new ConnectionString(uri).getDatabase());
@@ -62,6 +65,16 @@ class CatalogQueryMongoTest {
             assertThat(detail.seasons().getFirst().episodes()).extracting(CatalogService.Episode::id)
                     .containsExactly("EP-002-01", "EP-002-02");
             assertThat(detail.seasons().getFirst().episodes().getFirst().synopsis()).isNotBlank();
+
+            var unfiltered = new CatalogFilters(null, null, null, null, null, 0, 100);
+            assertThat(catalog.search(7, 32, unfiltered).items()).extracting(CatalogService.Item::id)
+                    .containsExactly("CNT-003");
+            for (String restricted : List.of("CNT-001", "CNT-002", "CNT-007")) {
+                assertThatThrownBy(() -> catalog.detail(7, 32, restricted))
+                        .isInstanceOfSatisfying(ApiException.class,
+                                error -> assertThat(error.status()).isEqualTo(HttpStatus.NOT_FOUND));
+                assertThat(catalog.detail(7, 33, restricted).content().id()).isEqualTo(restricted);
+            }
         }
     }
 }

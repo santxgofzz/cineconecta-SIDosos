@@ -41,6 +41,11 @@ class AdminCatalogServiceTest {
         assertInvalid(input("unknown", 100, null, null, null), "tipo de contenido");
     }
 
+    @Test
+    void rejectsAnAgeRatingOutsideTheOracleClassificationTable() {
+        assertInvalid(input("movie", 100, List.of(), null, null, 13), "ageRating");
+    }
+
     private static void assertInvalid(CatalogInput input, String expectedMessage) {
         var repo = mock(ContentRepository.class);
         var mongo = mock(MongoTemplate.class);
@@ -59,8 +64,13 @@ class AdminCatalogServiceTest {
 
     private static CatalogInput input(String type, Integer duration, List<CatalogInput.CastMember> cast,
                                       List<CatalogInput.Season> seasons, List<String> topics) {
+        return input(type, duration, cast, seasons, topics, 12);
+    }
+
+    private static CatalogInput input(String type, Integer duration, List<CatalogInput.CastMember> cast,
+                                      List<CatalogInput.Season> seasons, List<String> topics, int ageRating) {
         return new CatalogInput(type, "Título", "Sinopsis", 2020, List.of("Drama"), List.of("CO"),
-                List.of("es"), List.of(), 12, "https://example.org/cover.jpg", duration,
+                List.of("es"), List.of(), ageRating, "https://example.org/cover.jpg", duration,
                 duration == null ? null : "Director", cast, seasons, topics, null, null);
     }
 }

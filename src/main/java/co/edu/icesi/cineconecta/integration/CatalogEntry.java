@@ -29,7 +29,7 @@ public record CatalogEntry(@MongoId(FieldType.STRING) String id, String type, St
 
     public boolean isSeries() { return SERIES.equals(type); }
 
-    public int ageRatingOrMax() { return ageRating == null ? Integer.MAX_VALUE : ageRating; }
+    public int ageRatingOrMax() { return ContentAgeRatings.isValid(ageRating) ? ageRating : Integer.MAX_VALUE; }
 
     public Optional<Episode> findEpisode(String episodeId) {
         if (seasons == null || episodeId == null) return Optional.empty();

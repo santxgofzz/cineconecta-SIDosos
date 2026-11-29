@@ -276,7 +276,7 @@
       "en"
     ],
     "ageRating": {
-      "$numberInt": "16"
+      "$numberInt": "18"
     },
     "coverUrl": "https://example.org/covers/cnt-006.jpg",
     "status": "draft",
@@ -353,7 +353,7 @@
       "en"
     ],
     "ageRating": {
-      "$numberInt": "13"
+      "$numberInt": "15"
     },
     "coverUrl": "https://example.org/covers/cnt-008.jpg",
     "status": "published",

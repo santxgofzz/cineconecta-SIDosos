@@ -1,7 +1,7 @@
 // CineConecta: datos sinteticos, DEMO (no son datos reales de Oracle).
 // IDs SQL de ejemplo: profileId 15, 16 y 21; subscriptionId 8, 9 y 10.
 // EJECUTAR despues de 01_crear_colecciones_validadores_indices.js.
-// Reejecutable: replaceOne por _id evita duplicar registros al correrlo de nuevo.
+// Reejecutable: inserta por _id y conserva los documentos existentes.
 (function () {
   const demo = db.getSiblingDB("cineconecta_modelo_demo");
   const datasets = {
@@ -283,7 +283,7 @@
         "en"
       ],
       "ageRating": {
-        "$numberInt": "16"
+        "$numberInt": "18"
       },
       "coverUrl": "https://example.org/covers/cnt-006.jpg",
       "status": "draft",
@@ -360,7 +360,7 @@
         "en"
       ],
       "ageRating": {
-        "$numberInt": "13"
+        "$numberInt": "15"
       },
       "coverUrl": "https://example.org/covers/cnt-008.jpg",
       "status": "published",
@@ -922,7 +922,8 @@
     const collection = demo.getCollection(name);
     for (const raw of docs) {
       const doc = EJSON.deserialize(raw, {relaxed:false});
-      collection.replaceOne({_id:doc._id}, doc, {upsert:true});
+      const { _id, ...fields } = doc;
+      collection.updateOne({ _id }, { $setOnInsert: fields }, { upsert: true });
     }
     print(name + ": " + collection.countDocuments({}) + " documentos en la base de prueba");
   }

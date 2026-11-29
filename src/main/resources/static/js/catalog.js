@@ -89,7 +89,9 @@ function initEditor(form) {
         if (input.hasAttribute("data-list")) {
             return input.value.split(",").map(value => value.trim()).filter(Boolean);
         }
-        if (input.type === "number") return input.value ? Number(input.value) : null;
+        if (input.type === "number" || input.hasAttribute("data-number")) {
+            return input.value ? Number(input.value) : null;
+        }
         if (input.type === "hidden" && !input.value) return null;
         return input.value;
     }

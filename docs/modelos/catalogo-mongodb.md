@@ -43,7 +43,7 @@ el servicio responde con un error de disponibilidad y deniega el acceso.
 | `_id` | string | Obligatorio y estable. La API genera `CNT-<UUID>`. |
 | `type` | string | Obligatorio. `movie`, `series` o `documentary`. |
 | `title`, `synopsis`, `coverUrl` | string | Obligatorios. Título y portada no vacíos. La API exige URL HTTP(S). |
-| `releaseYear`, `ageRating` | int | Obligatorios, 1888–2100 y 0–18 respectivamente. |
+| `releaseYear`, `ageRating` | int | Año entre 1888 y 2100. Clasificación obligatoria de `DM_AGE_RATINGS` en Oracle (0, 7, 12, 15 o 18). |
 | `genres`, `countries`, `audioLanguages`, `subtitleLanguages` | array de string | Obligatorios. Subtítulos admite lista vacía. |
 | `status` | string | Obligatorio. `draft`, `published` o `retired`. |
 | `createdAt`, `updatedAt` | date | Obligatorios, en UTC. La API fija ambos al crear y avanza `updatedAt` en cada cambio. |
@@ -148,7 +148,7 @@ db.contents.findOne({_id: "CNT-002", type: "series"}, {title: 1, seasons: 1});
 // El historial conserva el contentId y, para series, episodeId.
 db.viewing_sessions.find({contentId: "CNT-002"}, {profileId: 1, episodeId: 1, subscriptionId: 1});
 // Elegir una base de medición propia y registrar tamaño, plan y contadores.
-db.contents.find({status: "published", type: "movie", ageRating: {$gte: 0, $lte: 12}})
+db.contents.find({status: "published", type: "movie", ageRating: {$in: [0, 7, 12]}})
   .sort({title: 1, _id: 1}).limit(20).explain("executionStats");
 ```
 
