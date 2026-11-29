@@ -20,7 +20,7 @@
   </section>
 
   <section>
-    <h2>Mi lista</h2>
+    <h2>Mi lista · <a th:href="@{/profiles/{profileId}/my-list(profileId=${profileId})}">Ver página completa</a></h2>
     <form class="row" id="addForm">
       <input id="addId" placeholder="ID de contenido (p. ej. CNT-001)" required>
       <button type="submit">Agregar</button>

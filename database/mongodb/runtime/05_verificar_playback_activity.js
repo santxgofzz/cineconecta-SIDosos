@@ -1,5 +1,8 @@
 (function () {
-  const target = db.getSiblingDB("cineconecta");
+  const envDb = typeof process !== "undefined" && process.env ? process.env.CINE_MONGO_TARGET_DB : null;
+  const currentDb = db.getName();
+  const targetName = envDb || (currentDb && currentDb !== "test" ? currentDb : "cineconecta");
+  const target = db.getSiblingDB(targetName);
   const pid = NumberLong(String(typeof profileId !== "undefined" ? profileId : 1));
   let fallos = 0;
   let advertencias = 0;

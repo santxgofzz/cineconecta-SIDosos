@@ -215,15 +215,15 @@ export function MyListPage() {
                 <article key={entry.contentId} className="cc-catalog-card">
                   <div className="cc-catalog-poster-link">
                     <img
-                      src={resolveCoverUrl(entry.contentId, catalogMeta?.coverUrl)}
+                      src={resolveCoverUrl(entry.contentId, entry.coverUrl || catalogMeta?.coverUrl)}
                       alt={entry.title || entry.contentId}
                       loading="lazy"
                       referrerPolicy="no-referrer"
                       className={`cc-catalog-poster ${playable ? '' : 'is-dimmed'}`}
                       onError={(e) => applyCoverFallback(e, entry.contentId)}
                     />
-                    {catalogMeta?.ageRating != null && (
-                      <span className="cc-age-pill cc-card-age">{catalogMeta.ageRating}+</span>
+                    {(entry.ageRating ?? catalogMeta?.ageRating) != null && (
+                      <span className="cc-age-pill cc-card-age">{entry.ageRating ?? catalogMeta.ageRating}+</span>
                     )}
                   </div>
 

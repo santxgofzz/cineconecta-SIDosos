@@ -1,9 +1,11 @@
 (function () {
   const name = process.env.CINE_MONGO_TARGET_DB;
   const uri = db.getMongo().getURI();
+  const localUri = /^mongodb:\/\/(?:[^/@]+@)?(?:127\.0\.0\.1|localhost):\d+\//.test(uri);
+  const atlasUri = /^mongodb(?:\+srv)?:\/\/[^/]+\.mongodb\.net\//.test(uri);
   if (!name || db.getName() !== name || !/^cineconecta(?:_test_[a-z0-9_]+)?$/.test(name)
-      || !/^mongodb:\/\/(?:[^/@]+@)?(?:127\.0\.0\.1|localhost):\d+\//.test(uri)) {
-    throw Error("La carga requiere una conexión local y la BD explícita en CINE_MONGO_TARGET_DB.");
+      || (!localUri && !atlasUri)) {
+    throw Error("Indica la BD cineconecta (o cineconecta_test_*) en la URI y en CINE_MONGO_TARGET_DB.");
   }
   for (const coll of ["my_list", "viewing_sessions", "viewing_progress"]) {
     if (!db.getCollectionInfos({ name: coll, "options.validationLevel": "strict" }).length) {
