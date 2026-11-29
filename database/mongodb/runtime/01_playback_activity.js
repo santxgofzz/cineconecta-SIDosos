@@ -9,7 +9,10 @@
 // (durationSecondsSnapshot, completedSnapshot, lastEventSeq, lastEventAt) usados por
 // el backend para reintentos idempotentes y para limitar el tiempo visto declarado.
 (function () {
-  const target = db.getSiblingDB("cineconecta");
+  const envDb = typeof process !== "undefined" && process.env ? process.env.CINE_MONGO_TARGET_DB : null;
+  const currentDb = db.getName();
+  const targetName = envDb || (currentDb && currentDb !== "test" ? currentDb : "cineconecta");
+  const target = db.getSiblingDB(targetName);
 
   const schemas = {
     my_list: {

@@ -38,8 +38,8 @@ public class MongoCatalogGateway implements CatalogGateway {
     }
 
     private static Query project(Query q) {
-        q.fields().include("type", "title", "status", "ageRating", "durationSeconds",
-                "seasons.number", "seasons.episodes.id", "seasons.episodes.number",
+        q.fields().include("type", "title", "status", "ageRating", "releaseYear", "coverUrl", "genres",
+                "durationSeconds", "seasons.number", "seasons.episodes.id", "seasons.episodes.number",
                 "seasons.episodes.title", "seasons.episodes.durationSeconds");
         return q;
     }
