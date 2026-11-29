@@ -1,0 +1,18 @@
+# Decisiones técnicas iniciales
+
+1. **Oracle guarda UTC como TIMESTAMP sin zona.** `JdbcBillingRepository.asUtcTimestamp` convierte `Instant` a `LocalDateTime` UTC antes de insertar y su lector interpreta el mismo valor como UTC. Los parámetros de ingresos deben respetar esa convención; no se cambia el almacenamiento existente.
+2. **Fechas de filtro son días civiles de Bogotá.** `desde` empieza a medianoche local inclusiva; `hasta` se convierte a medianoche local del día siguiente exclusiva. Después se transforma el instante a UTC para Mongo y a la representación UTC `TIMESTAMP` para Oracle. Esto incluye el día final incluso alrededor de medianoche.
+3. **Una fila PAYMENTS representa el pago simulado aprobado.** No hay columna `status`. El total suma pagos por `paidAt`; adquisiciones se filtran por `startsAt` y requieren `EXISTS` de pago para no contar suscripciones huérfanas ni multiplicar filas.
+4. **La integración usa subscriptionId histórico.** Mongo agrupa primero por suscripción/tipo; Oracle resuelve `SUBSCRIPTIONS` y `PLANS` por lotes. No se consulta el plan vigente de la cuenta.
+5. **Perfiles distintos se mantienen como conjuntos hasta el nivel final.** Los conteos plan/tipo se calculan como unión de IDs; el total global es unión global, no suma de las filas.
+6. **Segundos son la magnitud exacta persistida.** Minutos se presentan como `segundos / 60` con dos decimales para evitar pérdida de unidades; `hh:mm:ss` puede permanecer como dato auxiliar de lectura.
+7. **Referencias huérfanas se muestran y se cuentan.** No se descarta consumo por falta de correspondencia Oracle; la vista identifica la suscripción sin plan y advierte la inconsistencia.
+8. **Gráficas renderizadas con Thymeleaf/CSS.** No se agrega una biblioteca remota que dependa de red; barras accesibles y responsivas consumen los mismos objetos del modelo que la tabla/CSV.
+9. **Índice Oracle candidato se decidirá con el plan real.** La hipótesis inicial son índices con fecha como prefijo para las ventanas (`PAYMENTS(paidAt, subscriptionId, amount)` y `SUBSCRIPTIONS(startsAt, planId)`), en un esquema de benchmark. No se instalarán en el esquema operativo sin evidencia ni autorización.
+10. **Mongo actual ya propone un índice por fecha y suscripción.** La medición aislada compara `COLLSCAN` con índice compuesto en colección benchmark; no se quita ningún índice de `cineconecta` o Atlas.
+
+## Dependencias de otros responsables
+
+- La restricción de un pago por suscripción está en un diff local ajeno a esta rama, aunque `database/oracle/subscriptions/01_reglas_facturacion.sql` está vacío en el árbol auditado. Se documentará como pendiente de entrega de Santiago, sin editar esos archivos.
+- Playback ya guarda `subscriptionId`, `startedAt` y `watchedSeconds`; Fajardo conserva la semántica UTC y de sesión.
+- La cadena administrativa de seguridad existente se conservará; las pruebas añadirán cobertura específica de informe sin rediseñar autenticación.
