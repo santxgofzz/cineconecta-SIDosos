@@ -15,21 +15,34 @@ DECLARE
         p_ddl    IN VARCHAR2
     ) IS
         v_total NUMBER;
-        v_correctas NUMBER;
+        v_tabla VARCHAR2(128);
+        v_tipo CHAR(1);
+        v_estado VARCHAR2(8);
+        v_validada VARCHAR2(13);
     BEGIN
-        SELECT COUNT(*),
-               SUM(CASE WHEN table_name = p_tabla THEN 1 ELSE 0 END)
-          INTO v_total, v_correctas
+        SELECT COUNT(*), MAX(table_name), MAX(constraint_type),
+               MAX(status), MAX(validated)
+          INTO v_total, v_tabla, v_tipo, v_estado, v_validada
           FROM user_constraints
          WHERE constraint_name = p_nombre;
 
         IF v_total = 0 THEN
             EXECUTE IMMEDIATE p_ddl;
             DBMS_OUTPUT.PUT_LINE('creada: ' || p_nombre);
-        ELSIF v_correctas <> v_total THEN
-            RAISE_APPLICATION_ERROR(-20011, 'el nombre ' || p_nombre || ' ya lo usa otra tabla');
         ELSE
-            DBMS_OUTPUT.PUT_LINE('ya existia: ' || p_nombre);
+            IF v_total <> 1 OR v_tabla <> p_tabla OR
+               v_tipo <> CASE WHEN SUBSTR(p_nombre, 1, 3) = 'UK_' THEN 'U' ELSE 'C' END THEN
+                RAISE_APPLICATION_ERROR(-20011,
+                    'la regla ' || p_nombre || ' ya existe pero no coincide con su tabla o tipo');
+            END IF;
+            IF v_estado <> 'ENABLED' OR v_validada <> 'VALIDATED' THEN
+                -- si hay datos invalidos, oracle rechaza el cambio y no escondemos el error.
+                EXECUTE IMMEDIATE 'ALTER TABLE ' || p_tabla ||
+                    ' ENABLE VALIDATE CONSTRAINT ' || p_nombre;
+                DBMS_OUTPUT.PUT_LINE('habilitada y validada: ' || p_nombre);
+            ELSE
+                DBMS_OUTPUT.PUT_LINE('ok: ' || p_nombre);
+            END IF;
         END IF;
     END agregar_regla;
 
@@ -95,6 +108,22 @@ BEGIN
         'ALTER TABLE PAYMENTS ADD CONSTRAINT UK_CC_PAY_SUB UNIQUE (SUBSCRIPTIONS_subscriptionId)');
     agregar_regla('PAYMENTS', 'UK_CC_PAY_REFERENCE',
         'ALTER TABLE PAYMENTS ADD CONSTRAINT UK_CC_PAY_REFERENCE UNIQUE (reference)');
+
+    -- no basta con el nombre de la regla: tambien revisamos las columnas de las dos unique.
+    DECLARE
+        v_cols VARCHAR2(500);
+    BEGIN
+        SELECT LISTAGG(column_name, ',') WITHIN GROUP (ORDER BY position)
+          INTO v_cols FROM user_cons_columns WHERE constraint_name = 'UK_CC_PAY_SUB';
+        IF v_cols <> 'SUBSCRIPTIONS_SUBSCRIPTIONID' THEN
+            RAISE_APPLICATION_ERROR(-20012, 'UK_CC_PAY_SUB no apunta a la columna de suscripcion');
+        END IF;
+        SELECT LISTAGG(column_name, ',') WITHIN GROUP (ORDER BY position)
+          INTO v_cols FROM user_cons_columns WHERE constraint_name = 'UK_CC_PAY_REFERENCE';
+        IF v_cols <> 'REFERENCE' THEN
+            RAISE_APPLICATION_ERROR(-20013, 'UK_CC_PAY_REFERENCE no apunta a reference');
+        END IF;
+    END;
 
     -- estas secuencias reservan ids nuevos sin chocar con la semilla del equipo.
     crear_secuencia('CC_SUBSCRIPTIONS_SEQ', 'SUBSCRIPTIONS', 'subscriptionId');

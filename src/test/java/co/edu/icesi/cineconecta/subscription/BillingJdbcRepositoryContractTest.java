@@ -65,7 +65,7 @@ class BillingJdbcRepositoryContractTest {
         assertTrue(repositorio.lockAccount(17L));
         ArgumentCaptor<String> sql = ArgumentCaptor.forClass(String.class);
         verify(jdbc).query(sql.capture(), eq(Map.of("accountId", 17L)), any(RowMapper.class));
-        assertTrue(sql.getValue().toUpperCase().contains("FOR UPDATE WAIT 20"));
+        assertTrue(sql.getValue().toUpperCase().contains("FOR UPDATE WAIT 4"));
     }
 
     @Test
@@ -148,6 +148,16 @@ class BillingJdbcRepositoryContractTest {
         ArgumentCaptor<String> sql = ArgumentCaptor.forClass(String.class);
         verify(jdbc).queryForObject(sql.capture(), eq(Map.of("accountId", 17L)), eq(Integer.class));
         assertTrue(sql.getValue().contains("'A'"));
+    }
+
+    @Test
+    void cuentaPagosDeUnaSuscripcionSinConsultarOtras() {
+        when(jdbc.queryForObject(anyString(), eq(Map.of("subscriptionId", 120L)), eq(Integer.class)))
+                .thenReturn(1);
+        assertEquals(1, repositorio.countPaymentsForSubscription(120L));
+        ArgumentCaptor<String> consulta = ArgumentCaptor.forClass(String.class);
+        verify(jdbc).queryForObject(consulta.capture(), eq(Map.of("subscriptionId", 120L)), eq(Integer.class));
+        assertTrue(consulta.getValue().contains("SUBSCRIPTIONS_subscriptionId = :subscriptionId"));
     }
 
     @Test

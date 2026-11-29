@@ -40,6 +40,7 @@ class BillingServiceTest {
         when(repository.findPlan(3L)).thenReturn(Optional.of(BASIC));
         when(repository.nextSubscriptionId()).thenReturn(120L);
         when(repository.nextPaymentId()).thenReturn(245L);
+        lenient().when(repository.countPaymentsForSubscription(120L)).thenReturn(1);
     }
 
     @Test
@@ -57,6 +58,7 @@ class BillingServiceTest {
         verify(repository).countActiveProfiles(17L);
         verify(repository).insertSubscription(120L, 17L, 3L, receipt.startsAt(), receipt.endsAt());
         verify(repository).insertPayment(245L, 120L, BASIC.price(), receipt.paymentReference(), NOW);
+        verify(repository).countPaymentsForSubscription(120L);
     }
 
     @Test
