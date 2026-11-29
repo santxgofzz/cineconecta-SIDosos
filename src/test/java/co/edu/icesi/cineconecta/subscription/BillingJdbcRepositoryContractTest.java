@@ -65,7 +65,7 @@ class BillingJdbcRepositoryContractTest {
         assertTrue(repositorio.lockAccount(17L));
         ArgumentCaptor<String> sql = ArgumentCaptor.forClass(String.class);
         verify(jdbc).query(sql.capture(), eq(Map.of("accountId", 17L)), any(RowMapper.class));
-        assertTrue(sql.getValue().toUpperCase().contains("FOR UPDATE WAIT 20"));
+        assertTrue(sql.getValue().toUpperCase().contains("FOR UPDATE WAIT 4"));
     }
 
     @Test

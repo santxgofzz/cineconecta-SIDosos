@@ -5,6 +5,7 @@ import co.edu.icesi.cineconecta.subscription.BillingModels.Plan;
 import co.edu.icesi.cineconecta.subscription.BillingModels.PurchaseReceipt;
 import co.edu.icesi.cineconecta.subscription.BillingModels.PurchaseRequest;
 import co.edu.icesi.cineconecta.subscription.BillingModels.SubscriptionHistory;
+import org.springframework.dao.PessimisticLockingFailureException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -52,8 +53,14 @@ public class BillingService {
         }
 
         // bloquear la cuenta serializa las compras que usan este servicio para el mismo titular.
-        if (!repository.lockAccount(accountId)) {
-            throw ApiException.notFound("ACCOUNT_NOT_FOUND", "La cuenta autenticada no existe.");
+        // el tiempo de espera del bloqueo es finito, no dejamos compras colgadas.
+        try {
+            if (!repository.lockAccount(accountId)) {
+                throw ApiException.notFound("ACCOUNT_NOT_FOUND", "La cuenta autenticada no existe.");
+            }
+        } catch (PessimisticLockingFailureException ex) {
+            throw ApiException.conflict("PURCHASE_BUSY",
+                    "Hay otra operacion en curso para esta cuenta. Intenta de nuevo.");
         }
         Plan plan = repository.findPlan(request.planId()).orElseThrow(() ->
                 ApiException.notFound("PLAN_NOT_FOUND", "El plan seleccionado no existe."));
