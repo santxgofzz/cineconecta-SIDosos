@@ -3,6 +3,7 @@ package co.edu.icesi.cineconecta.catalog;
 import co.edu.icesi.cineconecta.common.error.ApiException;
 import co.edu.icesi.cineconecta.common.error.ErrorCodes;
 import co.edu.icesi.cineconecta.integration.AccountDataGateway;
+import co.edu.icesi.cineconecta.integration.ContentAgeRatings;
 import co.edu.icesi.cineconecta.integration.ProfileGuard;
 import co.edu.icesi.cineconecta.persistence.mongo.document.ContentDocument;
 import org.bson.BsonType;
@@ -103,7 +104,7 @@ public class CatalogService {
             throw ApiException.unavailable(ErrorCodes.ORACLE_UNAVAILABLE,
                     "No se pudo verificar la suscripción.", ex);
         }
-        return Math.min(profile.maxAgeRating(), 18);
+        return profile.maxAgeRating();
     }
 
     private static Query filtered(int maxAge, CatalogFilters filters) {
@@ -133,7 +134,7 @@ public class CatalogService {
             type.is(selectedType);
         }
         return Query.query(Criteria.where("status").is("published")
-                .and("ageRating").type(BsonType.INT32.getValue()).gte(0).lte(maxAge)
+                .and("ageRating").type(BsonType.INT32.getValue()).in(ContentAgeRatings.VALUES).lte(maxAge)
                 .andOperator(type,
                         Criteria.where("ageRating").not().type(JsonSchemaObject.Type.ARRAY),
                         Criteria.where("status").not().type(JsonSchemaObject.Type.ARRAY),

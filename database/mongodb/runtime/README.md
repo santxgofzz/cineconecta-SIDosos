@@ -79,6 +79,19 @@ duplicados, se detiene antes de modificar los validadores. Haz la migración
 sin otros escritores activos. La cuenta habitual de la aplicación solo
 necesita permisos para sus operaciones de datos.
 
+El validador de `contents` admite las clasificaciones de Oracle 0, 7, 12, 15 y 18.
+Identifica valores anteriores con esta consulta de solo lectura. Revisa cada
+título con el equipo y corrige su clasificación antes de aplicar el validador.
+
+```javascript
+db.contents.find(
+  { $nor: [{ $jsonSchema: { required: ["ageRating"], properties: {
+    ageRating: { bsonType: "int", enum: [0, 7, 12, 15, 18].map(Int32) }
+  } } }] },
+  { title: 1, ageRating: 1 }
+)
+```
+
 Ejemplo desde la raíz del repositorio para verificar en una base local nueva.
 Usa la URI de `cineconecta` y el mismo nombre en `CINE_MONGO_TARGET_DB` para
 instalar los validadores en la base de la aplicación.

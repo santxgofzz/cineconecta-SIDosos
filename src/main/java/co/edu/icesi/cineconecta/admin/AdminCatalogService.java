@@ -2,6 +2,7 @@ package co.edu.icesi.cineconecta.admin;
 
 import co.edu.icesi.cineconecta.common.error.ApiException;
 import co.edu.icesi.cineconecta.common.error.ErrorCodes;
+import co.edu.icesi.cineconecta.integration.ContentAgeRatings;
 import co.edu.icesi.cineconecta.persistence.mongo.document.ContentDocument;
 import co.edu.icesi.cineconecta.persistence.mongo.repository.ContentRepository;
 import jakarta.validation.Validator;
@@ -139,6 +140,9 @@ public class AdminCatalogService {
         if (!violations.isEmpty()) {
             String field = violations.stream().map(v -> v.getPropertyPath().toString()).sorted().findFirst().orElseThrow();
             throw invalid("Campo inválido: " + field);
+        }
+        if (!ContentAgeRatings.isValid(input.ageRating())) {
+            throw invalid("Campo inválido: ageRating. Selecciona 0, 7, 12, 15 o 18.");
         }
         boolean singlePiece = input.durationSeconds() != null && input.director() != null && !input.director().isBlank();
         boolean documentaryFields = input.topics() != null || input.interviewees() != null || input.sources() != null;

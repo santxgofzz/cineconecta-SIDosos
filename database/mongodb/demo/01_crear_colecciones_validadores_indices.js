@@ -73,8 +73,7 @@
       },
       "ageRating": {
         "bsonType": "int",
-        "minimum": 0,
-        "maximum": 18
+        "enum": [0, 7, 12, 15, 18].map(Int32)
       },
       "coverUrl": {
         "bsonType": "string",

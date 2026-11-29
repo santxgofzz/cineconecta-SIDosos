@@ -44,7 +44,13 @@ class AdminCatalogMongoTest {
                 assertThat(created.id()).startsWith("CNT-");
                 assertThat(created.status()).isEqualTo("draft");
                 assertThat(service.get(created.id())).isEqualTo(created);
-                var edited = service.update(created.id(), created.revision(), created.details());
+                var details = created.details();
+                var reclassified = new CatalogInput(details.type(), details.title(), details.synopsis(),
+                        details.releaseYear(), details.genres(), details.countries(), details.audioLanguages(),
+                        details.subtitleLanguages(), 15, details.coverUrl(), details.durationSeconds(),
+                        details.director(), details.cast(), details.seasons(), details.topics(),
+                        details.interviewees(), details.sources());
+                var edited = service.update(created.id(), created.revision(), reclassified);
                 assertThat(edited.createdAt()).isEqualTo(created.createdAt());
                 assertThat(edited.revision()).isGreaterThan(created.revision());
                 assertThatThrownBy(() -> service.update(created.id(), created.revision(), created.details()))
@@ -53,6 +59,7 @@ class AdminCatalogMongoTest {
                 assertThat(service.publish(created.id())).isEqualTo(published);
                 var projected = playback.findById(created.id()).orElseThrow();
                 assertThat(projected.isPublished()).isTrue();
+                assertThat(projected.ageRatingOrMax()).isEqualTo(15);
                 if (projected.isSeries()) {
                     String episodeId = edited.details().seasons().getFirst().episodes().getFirst().id();
                     assertThat(projected.findEpisode(episodeId)).isPresent();
