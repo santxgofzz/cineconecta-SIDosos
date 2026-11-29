@@ -43,6 +43,10 @@ public class JdbcBillingRepository implements BillingRepository {
                   (paymentId, paidAt, amount, reference, SUBSCRIPTIONS_subscriptionId)
             VALUES (:id, :paidAt, :amount, :reference, :subscriptionId)
             """;
+    private static final String SQL_COUNT_PAYMENTS = """
+            SELECT COUNT(*) FROM PAYMENTS
+             WHERE SUBSCRIPTIONS_subscriptionId = :subscriptionId
+            """;
     private static final String SQL_HISTORY = """
             SELECT s.subscriptionId AS sub_id,
                    s.startsAt AS start_at,
@@ -127,6 +131,14 @@ public class JdbcBillingRepository implements BillingRepository {
                 .addValue("paidAt", asUtcTimestamp(paidAt))
                 .addValue("amount", amount).addValue("reference", reference);
         requireOneRow(jdbc.update(SQL_INSERT_PAYMENT, params), "pago");
+    }
+
+    @Override
+    public int countPaymentsForSubscription(long subscriptionId) {
+        Integer count = jdbc.queryForObject(SQL_COUNT_PAYMENTS,
+                Map.of("subscriptionId", subscriptionId), Integer.class);
+        if (count == null) throw new IllegalStateException("No se pudo validar el pago de la suscripcion");
+        return count;
     }
 
     @Override

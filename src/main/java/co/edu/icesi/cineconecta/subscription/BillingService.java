@@ -78,6 +78,12 @@ public class BillingService {
         // si el pago falla, spring revierte tambien la suscripcion.
         repository.insertSubscription(subscriptionId, accountId, plan.planId(), startsAt, endsAt);
         repository.insertPayment(paymentId, subscriptionId, plan.price(), reference, startsAt);
+        // revisamos lo que quedo en oracle antes de responder compra exitosa.
+        // un resultado diferente a uno cancela la transaccion completa.
+        int pagos = repository.countPaymentsForSubscription(subscriptionId);
+        if (pagos != 1) {
+            throw new IllegalStateException("La suscripcion no tiene exactamente un pago registrado");
+        }
 
         return new PurchaseReceipt(subscriptionId, plan.planId(), plan.name(),
                 plan.price(), reference, startsAt, endsAt);

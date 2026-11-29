@@ -19,5 +19,6 @@ public interface BillingRepository {
     long nextPaymentId();
     void insertSubscription(long subscriptionId, long accountId, long planId, Instant startsAt, Instant endsAt);
     void insertPayment(long paymentId, long subscriptionId, BigDecimal amount, String reference, Instant paidAt);
+    int countPaymentsForSubscription(long subscriptionId);
     List<HistoryRow> findHistory(long accountId);
 }

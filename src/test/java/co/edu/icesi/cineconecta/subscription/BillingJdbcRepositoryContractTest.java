@@ -151,6 +151,16 @@ class BillingJdbcRepositoryContractTest {
     }
 
     @Test
+    void cuentaPagosDeUnaSuscripcionSinConsultarOtras() {
+        when(jdbc.queryForObject(anyString(), eq(Map.of("subscriptionId", 120L)), eq(Integer.class)))
+                .thenReturn(1);
+        assertEquals(1, repositorio.countPaymentsForSubscription(120L));
+        ArgumentCaptor<String> consulta = ArgumentCaptor.forClass(String.class);
+        verify(jdbc).queryForObject(consulta.capture(), eq(Map.of("subscriptionId", 120L)), eq(Integer.class));
+        assertTrue(consulta.getValue().contains("SUBSCRIPTIONS_subscriptionId = :subscriptionId"));
+    }
+
+    @Test
     void convierteFechasAlTimestampUtcSinUsarHoraLocalDelComputador() {
         Instant instante = Instant.parse("2026-11-25T15:08:02.123Z");
         Timestamp convertido = JdbcBillingRepository.asUtcTimestamp(instante);
