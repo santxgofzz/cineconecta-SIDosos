@@ -16,6 +16,10 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.List;
+import java.util.concurrent.Callable;
+import java.util.concurrent.CyclicBarrier;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -23,6 +27,33 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 @EnabledIfEnvironmentVariable(named = "CINE_CATALOG_TEST_URI",
         matches = "mongodb://(?:127\\.0\\.0\\.1|localhost):[0-9]+/cineconecta_test_[a-z0-9_]+\\?directConnection=true")
 class AdminCatalogMongoTest {
+    @Test
+    void concurrentEditorsWithTheSameRevisionCannotBothSave() throws Exception {
+        String uri = System.getenv("CINE_CATALOG_TEST_URI");
+        try (var client = MongoClients.create(uri); var validation = Validation.buildDefaultValidatorFactory();
+             var editors = Executors.newFixedThreadPool(2)) {
+            var mongo = new MongoTemplate(client, new ConnectionString(uri).getDatabase());
+            var repository = new MongoRepositoryFactory(mongo).getRepository(ContentRepository.class);
+            var service = new AdminCatalogService(repository, mongo, validation.getValidator(), Clock.systemUTC());
+            var draft = service.create(input("movie", 120, List.of(), null, null));
+            var barrier = new CyclicBarrier(2);
+            Callable<HttpStatus> edit = () -> {
+                barrier.await(10, TimeUnit.SECONDS);
+                try {
+                    service.update(draft.id(), draft.revision(), draft.details());
+                    return HttpStatus.OK;
+                } catch (ApiException error) {
+                    return error.status();
+                }
+            };
+            var first = editors.submit(edit);
+            var second = editors.submit(edit);
+            assertThat(List.of(first.get(15, TimeUnit.SECONDS), second.get(15, TimeUnit.SECONDS)))
+                    .containsExactlyInAnyOrder(HttpStatus.OK, HttpStatus.CONFLICT);
+            assertThat(service.get(draft.id()).revision()).isGreaterThan(draft.revision());
+        }
+    }
+
     @Test
     void lifecycleUsesTheSameContentAndEpisodeIdsFromDraftThroughRetirement() {
         String uri = System.getenv("CINE_CATALOG_TEST_URI");

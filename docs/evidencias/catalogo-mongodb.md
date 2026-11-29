@@ -1,5 +1,32 @@
 # Evidencia de catálogo y administración
 
+## Verificación de concurrencia e integración compartida
+
+- Dos editores iniciaron la actualización del mismo borrador con la misma
+  revisión. MongoDB aceptó una escritura y el servicio devolvió HTTP 409
+  para la otra.
+- La prueba con MongoDB local confirmó que una serie con progreso desaparece
+  de Continuar viendo cuando el perfil tiene una clasificación inferior y
+  que se rechaza su reproducción. El retiro conservó los documentos de Mi
+  lista, sesiones y progreso. El historial mantuvo el título de la serie y
+  la marcó como no disponible.
+- La vista y la API devolvieron HTTP 404 para el detalle de un contenido
+  restringido. El cuerpo de la API incluyó `CONTENT_NOT_FOUND`.
+- En la base local `cineconecta_test_catalog_closeout`, el validador rechazó
+  el esquema con los dos documentos antiguos, antes y después de la vista
+  previa. La reclasificación actualizó ambos títulos, una segunda ejecución
+  confirmó los valores y el validador se instaló correctamente.
+- Con el servicio de catálogo, JDBC contra Oracle y lectura de Atlas, se
+  verificaron perfiles activos con suscripción vigente. Los límites de
+  7, 15 y 18 años devolvieron 13, 38 y 53 títulos, respectivamente. Entre
+  cuatro títulos de control, el detalle ocultó dos, uno y cero en esos
+  mismos perfiles.
+- `mvn -B test` reportó 203 pruebas, 200 aprobadas y tres de integración de
+  facturación Oracle omitidas. `mvn -B -DskipTests package` generó el JAR.
+- La cuenta de aplicación de Atlas puede
+  actualizar contenidos. Instalar el validador requiere una cuenta de
+  despliegue con permiso `collMod`.
+
 ## Verificación de clasificaciones del 28 de noviembre de 2026
 
 - Oracle compartido devolvió `0, 7, 12, 15, 18` al consultar `DM_AGE_RATINGS`.

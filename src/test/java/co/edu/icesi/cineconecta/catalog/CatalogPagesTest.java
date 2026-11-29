@@ -18,9 +18,10 @@ import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-@WebMvcTest(controllers = CatalogPageController.class,
+@WebMvcTest(controllers = {CatalogPageController.class, CatalogController.class},
         excludeAutoConfiguration = UserDetailsServiceAutoConfiguration.class)
 @Import(SecurityConfig.class)
 class CatalogPagesTest {
@@ -51,6 +52,19 @@ class CatalogPagesTest {
         mvc.perform(get("/profiles/31/catalog/CNT-002").with(user("titular")))
                 .andExpect(status().isForbidden())
                 .andExpect(content().string(containsString("El perfil no pertenece a tu cuenta.")));
+    }
+
+    @Test
+    void restrictedDetailReturnsNotFoundFromBothPublicEntryPoints() throws Exception {
+        when(accounts.requireAccountId()).thenReturn(7L);
+        when(catalog.detail(7, 31, "CNT-004"))
+                .thenThrow(ApiException.notFound("CONTENT_NOT_FOUND", "El contenido no está disponible en este perfil."));
+        mvc.perform(get("/profiles/31/catalog/CNT-004").with(user("titular")))
+                .andExpect(status().isNotFound());
+        mvc.perform(get("/api/profiles/31/catalog/CNT-004").with(user("titular")))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("CONTENT_NOT_FOUND"))
+                .andExpect(jsonPath("$.content").doesNotExist());
     }
 
     @Test
