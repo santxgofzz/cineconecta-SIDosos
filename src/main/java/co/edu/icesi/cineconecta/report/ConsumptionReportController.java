@@ -15,10 +15,16 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 
+import com.mongodb.MongoException;
+import org.springframework.dao.DataAccessException;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import static org.springframework.http.HttpStatus.BAD_REQUEST;
+import static org.springframework.http.HttpStatus.SERVICE_UNAVAILABLE;
 
 @Controller
 public class ConsumptionReportController {
+    private static final Logger LOGGER = LoggerFactory.getLogger(ConsumptionReportController.class);
     private final ConsumptionReportService service;
 
     public ConsumptionReportController(ConsumptionReportService service) {
@@ -40,10 +46,15 @@ public class ConsumptionReportController {
         }
         if (desde == null || hasta == null) {
             model.addAttribute("error", "Selecciona las dos fechas para generar el informe.");
-        } else if (hasta.isBefore(desde)) {
+        } else if (!validRange(desde, hasta)) {
             model.addAttribute("error", "La fecha final debe ser igual o posterior a la inicial.");
         } else {
-            model.addAttribute("informe", service.generate(desde, hasta));
+            try {
+                model.addAttribute("informe", service.generate(desde, hasta));
+            } catch (DataAccessException | MongoException ex) {
+                LOGGER.warn("No se pudieron consultar Oracle y MongoDB para el informe de consumo por plan.", ex);
+                model.addAttribute("error", "No fue posible consultar Oracle o MongoDB. Verifica las conexiones e intenta de nuevo.");
+            }
         }
 
         return "report/consumo-por-plan";
@@ -55,11 +66,18 @@ public class ConsumptionReportController {
             @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate desde,
             @RequestParam(name = "hasta", required = false)
             @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate hasta) {
-        if (desde == null || hasta == null || hasta.isBefore(desde)) {
+        if (desde == null || hasta == null || !validRange(desde, hasta)) {
             throw new ResponseStatusException(BAD_REQUEST, "Selecciona un rango de fechas válido.");
         }
 
-        ConsumptionReport report = service.generate(desde, hasta);
+        final ConsumptionReport report;
+        try {
+            report = service.generate(desde, hasta);
+        } catch (DataAccessException | MongoException ex) {
+            LOGGER.warn("No se pudo exportar el informe de consumo por plan desde Oracle y MongoDB.", ex);
+            throw new ResponseStatusException(SERVICE_UNAVAILABLE,
+                    "No fue posible consultar Oracle o MongoDB. Intenta de nuevo más tarde.");
+        }
         byte[] body = toCsv(report).getBytes(StandardCharsets.UTF_8);
         String fileName = "consumo-por-plan-" + desde + "-" + hasta + ".csv";
         return ResponseEntity.ok()
@@ -71,13 +89,18 @@ public class ConsumptionReportController {
 
     private static String toCsv(ConsumptionReport report) {
         List<String> rows = new ArrayList<>();
-        rows.add(ReportCsvExport.row("Plan", "Tipo de contenido", "Sesiones",
-                "Segundos consumidos", "Perfiles únicos"));
+        rows.add(ReportCsvExport.row("Plan histórico", "Tipo de contenido", "Sesiones",
+                "Segundos consumidos", "Minutos visualizados", "Perfiles distintos"));
         for (ConsumptionReportRow row : report.filas()) {
             rows.add(ReportCsvExport.row(row.nombrePlan(), row.tipoContenido(), row.sesiones(),
-                    row.segundosConsumidos(), row.perfilesUnicos()));
+                    row.segundosConsumidos(), row.minutosVisualizados(), row.perfilesUnicos()));
         }
-        rows.add(ReportCsvExport.row("Total", "", report.sesionesTotales(), report.segundosTotales(), ""));
+        rows.add(ReportCsvExport.row("Total", "", report.sesionesTotales(), report.segundosTotales(),
+                report.minutosTotales(), report.perfilesUnicos()));
         return ReportCsvExport.document(rows);
+    }
+
+    private static boolean validRange(LocalDate desde, LocalDate hasta) {
+        return !hasta.isBefore(desde) && !LocalDate.MAX.equals(hasta);
     }
 }

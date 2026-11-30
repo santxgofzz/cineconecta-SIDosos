@@ -1,8 +1,9 @@
 package co.edu.icesi.cineconecta.report;
 
-import java.sql.Timestamp;
 import java.sql.Types;
-import java.time.LocalDate;
+import java.time.Instant;
+import java.time.LocalDateTime;
+import java.time.ZoneOffset;
 import java.util.List;
 
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
@@ -24,6 +25,11 @@ public class PlanRevenueReportRepository {
                 CROSS JOIN parametros p
                 WHERE s.startsAt >= p.fecha_inicio
                   AND s.startsAt <  p.fecha_fin
+                  AND EXISTS (
+                      SELECT 1
+                      FROM PAYMENTS pago_confirmado
+                      WHERE pago_confirmado.SUBSCRIPTIONS_subscriptionId = s.subscriptionId
+                  )
                 GROUP BY s.PLANS_planId
             ),
             ingresos_periodo AS (
@@ -55,10 +61,11 @@ public class PlanRevenueReportRepository {
         this.jdbcTemplate = jdbcTemplate;
     }
 
-    public List<PlanRevenueReportRow> findByPeriod(LocalDate desde, LocalDate hastaExclusiva) {
+    /** Oracle almacena instantes UTC en TIMESTAMP sin zona; se enlaza la fecha-hora UTC. */
+    public List<PlanRevenueReportRow> findByPeriod(Instant desdeIncluido, Instant hastaExclusivo) {
         var parameters = new MapSqlParameterSource()
-                .addValue("fecha_inicio", Timestamp.valueOf(desde.atStartOfDay()), Types.TIMESTAMP)
-                .addValue("fecha_fin", Timestamp.valueOf(hastaExclusiva.atStartOfDay()), Types.TIMESTAMP);
+                .addValue("fecha_inicio", LocalDateTime.ofInstant(desdeIncluido, ZoneOffset.UTC), Types.TIMESTAMP)
+                .addValue("fecha_fin", LocalDateTime.ofInstant(hastaExclusivo, ZoneOffset.UTC), Types.TIMESTAMP);
 
         return jdbcTemplate.query(REPORT_SQL, parameters, (resultSet, rowNumber) ->
                 new PlanRevenueReportRow(

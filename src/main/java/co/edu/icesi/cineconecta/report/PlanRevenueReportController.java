@@ -1,6 +1,5 @@
 package co.edu.icesi.cineconecta.report;
 
-import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -15,11 +14,16 @@ import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.server.ResponseStatusException;
+import org.springframework.dao.DataAccessException;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import static org.springframework.http.HttpStatus.BAD_REQUEST;
+import static org.springframework.http.HttpStatus.SERVICE_UNAVAILABLE;
 
 @Controller
 public class PlanRevenueReportController {
+    private static final Logger LOGGER = LoggerFactory.getLogger(PlanRevenueReportController.class);
     private final PlanRevenueReportService service;
 
     public PlanRevenueReportController(PlanRevenueReportService service) {
@@ -47,10 +51,15 @@ public class PlanRevenueReportController {
         }
         if (desde == null || hasta == null) {
             model.addAttribute("error", "Selecciona las dos fechas para generar el informe.");
-        } else if (hasta.isBefore(desde)) {
+        } else if (!validRange(desde, hasta)) {
             model.addAttribute("error", "La fecha final debe ser igual o posterior a la inicial.");
         } else {
-            model.addAttribute("resultados", service.generate(desde, hasta));
+            try {
+                model.addAttribute("informe", service.generate(desde, hasta));
+            } catch (DataAccessException ex) {
+                LOGGER.warn("No se pudo consultar Oracle para el informe de ingresos por plan.", ex);
+                model.addAttribute("error", "No fue posible consultar Oracle. Verifica la conexión e intenta de nuevo.");
+            }
         }
 
         return "report/ingresos-por-plan";
@@ -62,22 +71,25 @@ public class PlanRevenueReportController {
             @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate desde,
             @RequestParam(name = "hasta", required = false)
             @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate hasta) {
-        if (desde == null || hasta == null || hasta.isBefore(desde)) {
+        if (desde == null || hasta == null || !validRange(desde, hasta)) {
             throw new ResponseStatusException(BAD_REQUEST, "Selecciona un rango de fechas válido.");
         }
 
-        List<PlanRevenueReportRow> resultados = service.generate(desde, hasta);
+        final PlanRevenueReport informe;
+        try {
+            informe = service.generate(desde, hasta);
+        } catch (DataAccessException ex) {
+            LOGGER.warn("No se pudo exportar el informe de ingresos por plan desde Oracle.", ex);
+            throw new ResponseStatusException(SERVICE_UNAVAILABLE,
+                    "No fue posible consultar Oracle. Intenta de nuevo más tarde.");
+        }
         List<String> rows = new ArrayList<>();
-        rows.add(ReportCsvExport.row("Plan", "Ingresos", "Suscripciones iniciadas"));
-        BigDecimal totalIngresos = BigDecimal.ZERO;
-        long totalSuscripciones = 0;
-        for (PlanRevenueReportRow resultado : resultados) {
+        rows.add(ReportCsvExport.row("Plan", "Ingresos (COP)", "Suscripciones adquiridas"));
+        for (PlanRevenueReportRow resultado : informe.filas()) {
             rows.add(ReportCsvExport.row(
                     resultado.nombrePlan(), resultado.ingresos(), resultado.cantidadSuscripciones()));
-            totalIngresos = totalIngresos.add(resultado.ingresos());
-            totalSuscripciones += resultado.cantidadSuscripciones();
         }
-        rows.add(ReportCsvExport.row("Total", totalIngresos, totalSuscripciones));
+        rows.add(ReportCsvExport.row("Total", informe.ingresosTotales(), informe.suscripcionesTotales()));
 
         byte[] body = ReportCsvExport.document(rows).getBytes(StandardCharsets.UTF_8);
         String fileName = "ingresos-por-plan-" + desde + "-" + hasta + ".csv";
@@ -86,5 +98,9 @@ public class PlanRevenueReportController {
                 .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + fileName + "\"")
                 .header(HttpHeaders.CACHE_CONTROL, "no-store")
                 .body(body);
+    }
+
+    private static boolean validRange(LocalDate desde, LocalDate hasta) {
+        return !hasta.isBefore(desde) && !LocalDate.MAX.equals(hasta);
     }
 }
