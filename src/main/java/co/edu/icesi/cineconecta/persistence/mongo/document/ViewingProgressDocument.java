@@ -26,12 +26,19 @@ public class ViewingProgressDocument {
     private Boolean completed;
     private Instant lastActivityAt;
     private String lastSessionId;
+    private Integer lastEventSeq;
 
     protected ViewingProgressDocument() {}
 
     public static ViewingProgressDocument of(Long profileId, String contentId, String episodeId, String unitKey,
                                              int position, boolean completed,
                                              Instant lastActivityAt, String lastSessionId) {
+        return of(profileId, contentId, episodeId, unitKey, position, completed, lastActivityAt, lastSessionId, 0);
+    }
+
+    public static ViewingProgressDocument of(Long profileId, String contentId, String episodeId, String unitKey,
+                                             int position, boolean completed,
+                                             Instant lastActivityAt, String lastSessionId, int lastEventSeq) {
         ViewingProgressDocument d = new ViewingProgressDocument();
         d.profileId = profileId;
         d.contentId = contentId;
@@ -41,6 +48,7 @@ public class ViewingProgressDocument {
         d.completed = completed;
         d.lastActivityAt = lastActivityAt;
         d.lastSessionId = lastSessionId;
+        d.lastEventSeq = lastEventSeq;
         return d;
     }
 
@@ -53,4 +61,5 @@ public class ViewingProgressDocument {
     public boolean isCompleted() { return Boolean.TRUE.equals(completed); }
     public Instant getLastActivityAt() { return lastActivityAt; }
     public String getLastSessionId() { return lastSessionId; }
+    public int getLastEventSeq() { return lastEventSeq == null ? 0 : lastEventSeq; }
 }

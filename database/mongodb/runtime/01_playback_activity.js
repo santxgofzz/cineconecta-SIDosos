@@ -45,7 +45,8 @@
         durationSecondsSnapshot: { bsonType: "int", minimum: 1 },
         completedSnapshot: { bsonType: "bool" },
         lastEventSeq: { bsonType: "int", minimum: 0 },
-        lastEventAt: { bsonType: "date" }
+        lastEventAt: { bsonType: "date" },
+        open: { bsonType: ["bool", "null"] }
       },
       oneOf: [
         { properties: { contentTypeSnapshot: { enum: ["series"] } }, required: ["episodeId"] },
@@ -65,7 +66,8 @@
         lastPositionSeconds: { bsonType: "int", minimum: 0 },
         completed: { bsonType: "bool" },
         lastActivityAt: { bsonType: "date" },
-        lastSessionId: { bsonType: "string", minLength: 1 }
+        lastSessionId: { bsonType: "string", minLength: 1 },
+        lastEventSeq: { bsonType: "int", minimum: 0 }
       }
     }
   };
@@ -85,6 +87,10 @@
   target.my_list.createIndex({ profileId: 1, contentId: 1 }, { unique: true, name: "uq_my_list_profile_content" });
   target.viewing_sessions.createIndex({ startedAt: 1, subscriptionId: 1 }, { name: "ix_sessions_period_sub" });
   target.viewing_sessions.createIndex({ profileId: 1, startedAt: -1 }, { name: "ix_sessions_profile_history" });
+  target.viewing_sessions.createIndex(
+    { profileId: 1, unitKey: 1 },
+    { unique: true, partialFilterExpression: { open: true }, name: "uq_sessions_open_profile_unit" }
+  );
   target.viewing_progress.createIndex({ profileId: 1, unitKey: 1 }, { unique: true, name: "uq_progress_profile_unit" });
   target.viewing_progress.createIndex({ profileId: 1, completed: 1, lastActivityAt: -1 }, { name: "ix_progress_continue" });
 

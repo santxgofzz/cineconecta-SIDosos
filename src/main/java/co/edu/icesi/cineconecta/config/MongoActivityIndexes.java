@@ -12,6 +12,8 @@ import org.springframework.data.domain.Sort;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.core.index.Index;
 import org.springframework.data.mongodb.core.index.IndexOperations;
+import org.springframework.data.mongodb.core.index.PartialIndexFilter;
+import org.springframework.data.mongodb.core.query.Criteria;
 import org.springframework.stereotype.Component;
 
 /**
@@ -41,6 +43,10 @@ public class MongoActivityIndexes implements ApplicationRunner {
                 .named("ix_sessions_period_sub"));
         sessions.createIndex(new Index().on("profileId", Sort.Direction.ASC).on("startedAt", Sort.Direction.DESC)
                 .named("ix_sessions_profile_history"));
+        sessions.createIndex(new Index().on("profileId", Sort.Direction.ASC).on("unitKey", Sort.Direction.ASC)
+                .unique()
+                .partial(PartialIndexFilter.of(Criteria.where("open").is(true)))
+                .named("uq_sessions_open_profile_unit"));
 
         IndexOperations progress = mongo.indexOps(ViewingProgressDocument.COLLECTION);
         progress.createIndex(new Index().on("profileId", Sort.Direction.ASC).on("unitKey", Sort.Direction.ASC)
