@@ -52,6 +52,14 @@ benchmarks ni fixtures controlados, y no permiten afirmar que el contenido de
 las fuentes sea íntegro por sí mismo. Los resultados pueden cambiar si los
 datos compartidos cambian.
 
+En una revisión posterior del mismo día se añadió un tercer caso optativo a
+`ConsumptionReportPolyglotIntegrationTest`: compara los CSV de ingresos y consumo
+con los mismos objetos de informe devueltos por sus páginas, incluidos filtros,
+filas y totales. Compila y se omite en la suite predeterminada. No se ejecutó
+contra motores reales durante esa revisión porque el .env activo apunta a Mongo
+local y no establece `shared`; las dos pruebas poliglotas descritas arriba
+siguen siendo la evidencia de integración real disponible y el CSV real queda pendiente.
+
 Con variables de conexión exportadas solo al proceso:
 
 ```powershell

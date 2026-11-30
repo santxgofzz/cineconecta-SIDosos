@@ -16,12 +16,13 @@ runners reproducibles de benchmark aislado.
 
 ## Pruebas ejecutadas
 
-- `mvn -B test`: BUILD SUCCESS, 213 pruebas, 0 fallos, 0 errores, 13 omitidas.
+- `mvn -B test`: BUILD SUCCESS, 214 pruebas, 0 fallos, 0 errores, 14 omitidas.
 - 14 pruebas nuevas de informes: servicio, contrato SQL, agregación Mongo
   simulada, controlador/autorización, filtros y CSV; 0 fallos.
-- 13 omitidas por defecto: 6 integraciones Mongo y 3 Oracle preexistentes,
-  además de 4 casos optativos. Los informes y la lectura del catálogo se
-  ejecutaron aparte contra Oracle real y MongoDB Atlas.
+- 14 omitidas por defecto: 6 integraciones Mongo y 3 Oracle preexistentes,
+  además de 5 casos optativos. Cuatro casos previos se ejecutaron aparte
+  contra Oracle real/Atlas; la comparación nueva de CSV compila, pero quedó
+  omitida porque el .env local no apunta a Atlas ni activa shared.
 - Parser PowerShell, `node --check` y validación de configuración Compose:
   exitosos.
 - Tests MVC/repositorio usan mocks; no se cuentan como integración real.

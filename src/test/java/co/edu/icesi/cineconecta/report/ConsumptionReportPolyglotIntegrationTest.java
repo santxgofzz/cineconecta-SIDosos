@@ -7,14 +7,16 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.http.HttpHeaders;
 import org.springframework.test.web.servlet.MvcResult;
+import org.springframework.test.web.servlet.MockMvc;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -23,6 +25,8 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /** Read-only integration of the consumption report across the configured MongoDB and Oracle sources. */
@@ -72,14 +76,66 @@ class ConsumptionReportPolyglotIntegrationTest {
         writeStandaloneView("consumo-por-plan-real.html", consumptionHtml);
     }
 
+    @Test
+    void exportsFilteredRealReportRowsAndTotalsAsCsv() throws Exception {
+        String desde = "2026-11-01";
+        String hasta = "2026-11-30";
+
+        MvcResult revenuePage = requestAdminReportResult("/admin/reportes/ingresos-por-plan", desde, hasta);
+        PlanRevenueReport revenue = (PlanRevenueReport) revenuePage.getModelAndView().getModel().get("informe");
+        assertNotNull(revenue);
+        List<String> expectedRevenueRows = new ArrayList<>();
+        expectedRevenueRows.add(ReportCsvExport.row("Plan", "Ingresos (COP)", "Suscripciones adquiridas"));
+        revenue.filas().forEach(row -> expectedRevenueRows.add(
+                ReportCsvExport.row(row.nombrePlan(), row.ingresos(), row.cantidadSuscripciones())));
+        expectedRevenueRows.add(ReportCsvExport.row("Total", revenue.ingresosTotales(), revenue.suscripcionesTotales()));
+        String revenueCsv = requestAdminCsv("/admin/reportes/ingresos-por-plan.csv", desde, hasta,
+                "ingresos-por-plan-" + desde + "-" + hasta + ".csv");
+        assertEquals(ReportCsvExport.document(expectedRevenueRows), revenueCsv);
+
+        MvcResult consumptionPage = requestAdminReportResult("/admin/reportes/consumo-por-plan", desde, hasta);
+        ConsumptionReport consumption = (ConsumptionReport) consumptionPage.getModelAndView().getModel().get("informe");
+        assertNotNull(consumption);
+        List<String> expectedConsumptionRows = new ArrayList<>();
+        expectedConsumptionRows.add(ReportCsvExport.row("Plan histórico", "Tipo de contenido", "Sesiones",
+                "Segundos consumidos", "Minutos visualizados", "Perfiles distintos"));
+        consumption.filas().forEach(row -> expectedConsumptionRows.add(ReportCsvExport.row(
+                row.nombrePlan(), row.tipoContenido(), row.sesiones(), row.segundosConsumidos(),
+                row.minutosVisualizados(), row.perfilesUnicos())));
+        expectedConsumptionRows.add(ReportCsvExport.row("Total", "", consumption.sesionesTotales(),
+                consumption.segundosTotales(), consumption.minutosTotales(), consumption.perfilesUnicos()));
+        String consumptionCsv = requestAdminCsv("/admin/reportes/consumo-por-plan.csv", desde, hasta,
+                "consumo-por-plan-" + desde + "-" + hasta + ".csv");
+        assertEquals(ReportCsvExport.document(expectedConsumptionRows), consumptionCsv);
+        assertTrue(consumptionCsv.contains("\"Minutos visualizados\""));
+    }
+
     private String requestAdminReport(String path) throws Exception {
-        MvcResult result = mvc.perform(get(path)
+        return requestAdminReportResult(path, "2026-11-01", "2026-11-30")
+                .getResponse().getContentAsString(StandardCharsets.UTF_8);
+    }
+
+    private MvcResult requestAdminReportResult(String path, String desde, String hasta) throws Exception {
+        return mvc.perform(get(path)
                         .with(user("visual-evidence").roles("ADMIN"))
-                        .param("desde", "2026-11-01")
-                        .param("hasta", "2026-11-30"))
+                        .param("desde", desde)
+                        .param("hasta", hasta))
                 .andExpect(status().isOk())
                 .andReturn();
-        return result.getResponse().getContentAsString(StandardCharsets.UTF_8);
+    }
+
+    private String requestAdminCsv(String path, String desde, String hasta, String expectedFileName) throws Exception {
+        MvcResult result = mvc.perform(get(path)
+                        .with(user("visual-evidence").roles("ADMIN"))
+                        .param("desde", desde)
+                        .param("hasta", hasta))
+                .andExpect(status().isOk())
+                .andExpect(content().contentTypeCompatibleWith("text/csv"))
+                .andExpect(header().string(HttpHeaders.CONTENT_DISPOSITION,
+                        org.hamcrest.Matchers.containsString(expectedFileName)))
+                .andExpect(header().string(HttpHeaders.CACHE_CONTROL, "no-store"))
+                .andReturn();
+        return new String(result.getResponse().getContentAsByteArray(), StandardCharsets.UTF_8);
     }
 
     private static void writeStandaloneView(String fileName, String renderedHtml) throws IOException {

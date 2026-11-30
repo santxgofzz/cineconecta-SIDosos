@@ -7,12 +7,13 @@ Fecha de ejecuciones: 2026-11-29.
 Comando: `mvn -B test`
 
 - Resultado: `BUILD SUCCESS`.
-- Total: 213 pruebas; 0 fallidas; 0 errores; 13 omitidas.
+- Total: 214 pruebas; 0 fallidas; 0 errores; 14 omitidas.
 - Las 9 omitidas preexistentes son integraciones: 6 requieren
   `CINE_CATALOG_TEST_URI` y 3 requieren `RUN_ORACLE_IT=true`.
-- Las otras 4 son casos opt-in: una prueba de ingresos Oracle, dos pruebas
-  poliglota (agregación y renderizado real de las vistas), y lectura del
-  catálogo Oracle. Se ejecutaron por separado.
+- Las otras 5 son casos opt-in: una prueba de ingresos Oracle, tres pruebas
+  poliglota (agregación, renderizado real de las vistas y CSV real) y lectura del
+  catálogo Oracle. Cuatro se ejecutaron por separado; el caso CSV se omitió
+  porque el .env local no apunta a Atlas ni activa el perfil shared.
 
 ## Pruebas añadidas de informes
 
@@ -47,13 +48,18 @@ por separado. Se detallan a continuación.
   sumas de filas y los indicadores. Solo lectura.
 - **Consumo Oracle + MongoDB Atlas:**
   `ConsumptionReportPolyglotIntegrationTest`, período 2026-11-01–2026-11-30;
-  2 pruebas, 0 fallos, 0 errores, 0 omitidas. Una ejecutó agregación y
+  2 de 3 pruebas optativas ejecutadas, 0 fallos, 0 errores, 0 omitidas. Una
+  ejecutó agregación y
   resolución de datos reales (10 grupos, 54 sesiones, 19.525 segundos, 6
   perfiles únicos globales y 2 `subscriptionId` sin plan resoluble); la otra
   renderizó ambas vistas Thymeleaf, ingresos y consumo, desde los mismos
   servicios Oracle/Atlas usados por los informes. Las referencias pendientes
   aparecen como “Sin plan histórico”; no se ocultaron ni descartaron. No
   insertó documentos ni creó índices.
+- El caso nuevo `exportsFilteredRealReportRowsAndTotalsAsCsv` compara cada CSV
+  UTF-8 servido con las mismas filas y totales de las páginas del informe, y
+  valida filtros, nombre, MIME y `Cache-Control`. Compila, pero no se ejecutó
+  contra Atlas/Oracle: el `.env` activo no apunta a Atlas ni establece `shared`.
 - Ambas pruebas se activan explícitamente con sus variables `RUN_REPORT_*_IT`.
   La integración poliglota tiene
   `cineconecta.mongo.ensure-indexes=false` para evitar cualquier modificación
