@@ -22,11 +22,11 @@ import java.util.Optional;
 public class JdbcBillingRepository implements BillingRepository {
     private static final String SQL_PLANS = "SELECT planId, name, price, maxProfiles FROM PLANS ORDER BY planId";
     private static final String SQL_PLAN = "SELECT planId, name, price, maxProfiles FROM PLANS WHERE planId = :planId";
-    private static final String SQL_LOCK_ACCOUNT = "SELECT accountId FROM ACCOUNTS WHERE accountId = :accountId FOR UPDATE WAIT 20";
+    private static final String SQL_LOCK_ACCOUNT = "SELECT accountId FROM ACCOUNTS WHERE accountId = :accountId FOR UPDATE WAIT 4";
     private static final String SQL_ACTIVE_PROFILES = """
             SELECT COUNT(*) FROM PROFILES
              WHERE ACCOUNTS_accountId = :accountId
-               AND UPPER(TRIM(isActive)) IN ('1', 'Y', 'S', 'T')
+               AND isActive = 'A'
             """;
     private static final String SQL_OVERLAP = """
             SELECT COUNT(*) FROM SUBSCRIPTIONS
@@ -42,6 +42,10 @@ public class JdbcBillingRepository implements BillingRepository {
             INSERT INTO PAYMENTS
                   (paymentId, paidAt, amount, reference, SUBSCRIPTIONS_subscriptionId)
             VALUES (:id, :paidAt, :amount, :reference, :subscriptionId)
+            """;
+    private static final String SQL_COUNT_PAYMENTS = """
+            SELECT COUNT(*) FROM PAYMENTS
+             WHERE SUBSCRIPTIONS_subscriptionId = :subscriptionId
             """;
     private static final String SQL_HISTORY = """
             SELECT s.subscriptionId AS sub_id,
@@ -127,6 +131,14 @@ public class JdbcBillingRepository implements BillingRepository {
                 .addValue("paidAt", asUtcTimestamp(paidAt))
                 .addValue("amount", amount).addValue("reference", reference);
         requireOneRow(jdbc.update(SQL_INSERT_PAYMENT, params), "pago");
+    }
+
+    @Override
+    public int countPaymentsForSubscription(long subscriptionId) {
+        Integer count = jdbc.queryForObject(SQL_COUNT_PAYMENTS,
+                Map.of("subscriptionId", subscriptionId), Integer.class);
+        if (count == null) throw new IllegalStateException("No se pudo validar el pago de la suscripcion");
+        return count;
     }
 
     @Override

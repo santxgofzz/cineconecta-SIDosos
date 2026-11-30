@@ -73,8 +73,7 @@
       },
       "ageRating": {
         "bsonType": "int",
-        "minimum": 0,
-        "maximum": 18
+        "enum": [0, 7, 12, 15, 18].map(Int32)
       },
       "coverUrl": {
         "bsonType": "string",
@@ -373,7 +372,6 @@
       "contentId",
       "unitKey",
       "lastPositionSeconds",
-      "durationSeconds",
       "completed",
       "lastActivityAt",
       "lastSessionId"
@@ -400,10 +398,6 @@
       "lastPositionSeconds": {
         "bsonType": "int",
         "minimum": 0
-      },
-      "durationSeconds": {
-        "bsonType": "int",
-        "minimum": 1
       },
       "completed": {
         "bsonType": "bool"

@@ -1,0 +1,1506 @@
+﻿ANTES: solo el índice automático _id_. Las cinco ejecuciones son lecturas calientes.
+EXPLAIN_JSON_BEGIN_BEFORE
+{
+  "explainVersion": "2",
+  "queryPlanner": {
+    "namespace": "cineconecta_benchmark.benchmark_viewing_sessions",
+    "parsedQuery": {
+      "$and": [
+        {
+          "startedAt": {
+            "$lt": {
+              "$date": {
+                "$numberLong": "1796101200000"
+              }
+            }
+          }
+        },
+        {
+          "startedAt": {
+            "$gte": {
+              "$date": {
+                "$numberLong": "1793509200000"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "indexFilterSet": false,
+    "queryHash": "8F413FDD",
+    "planCacheShapeHash": "8F413FDD",
+    "planCacheKey": "E5955A09",
+    "optimizationTimeMillis": {
+      "$numberInt": "0"
+    },
+    "optimizedPipeline": true,
+    "maxIndexedOrSolutionsReached": false,
+    "maxIndexedAndSolutionsReached": false,
+    "maxScansToExplodeReached": false,
+    "prunedSimilarIndexes": false,
+    "winningPlan": {
+      "isCached": false,
+      "queryPlan": {
+        "stage": "GROUP",
+        "planNodeId": {
+          "$numberInt": "3"
+        },
+        "inputStage": {
+          "stage": "COLLSCAN",
+          "planNodeId": {
+            "$numberInt": "1"
+          },
+          "filter": {
+            "$and": [
+              {
+                "startedAt": {
+                  "$lt": {
+                    "$date": {
+                      "$numberLong": "1796101200000"
+                    }
+                  }
+                }
+              },
+              {
+                "startedAt": {
+                  "$gte": {
+                    "$date": {
+                      "$numberLong": "1793509200000"
+                    }
+                  }
+                }
+              }
+            ]
+          },
+          "direction": "forward"
+        }
+      },
+      "slotBasedPlan": {
+        "slots": "$$RESULT=s18 env: {  }",
+        "stages": "[3] project [s18 = newBsonObj(\"_id\", s14, \"sessions\", s15, \"watchedSeconds\", s16, \"profileIds\", s17)] \n[3] project [s14 = newObj(\"subscriptionId\", s3, \"contentType\", s1), s15 = (convert ( s11, int32) ?: s11), s16 = doubleDoubleSumFinalize(s12), s17 = getElement(s13, 0)] \n[3] group [s3, s1] [s11 = count(), s12 = aggDoubleDoubleSum(s4), s13 = addToSetCapped(s2, 104857600)] spillSlots[s8, s9, s10] mergingExprs[sum(s8), aggMergeDoubleDoubleSums(s9), aggSetUnionCapped(s10, 104857600)] \n[1] filter {(traverseF(s5, lambda(l3.0) { ((move(l3.0) < Date(1796101200000)) ?: false) }, false) && traverseF(s5, lambda(l4.0) { ((move(l4.0) >= Date(1793509200000)) ?: false) }, false))} \n[1] scan s6 s7 none none none none none none lowPriority [s1 = contentTypeSnapshot, s2 = profileId, s3 = subscriptionId, s4 = watchedSeconds, s5 = startedAt] @\"039ac8a7-16ba-416d-bd98-a5448e5c36f2\" true false "
+      }
+    },
+    "rejectedPlans": []
+  },
+  "executionStats": {
+    "executionSuccess": true,
+    "nReturned": {
+      "$numberInt": "10290"
+    },
+    "executionTimeMillis": {
+      "$numberInt": "321"
+    },
+    "totalKeysExamined": {
+      "$numberInt": "0"
+    },
+    "totalDocsExamined": {
+      "$numberInt": "500000"
+    },
+    "executionStages": {
+      "stage": "project",
+      "planNodeId": {
+        "$numberInt": "3"
+      },
+      "nReturned": {
+        "$numberInt": "10290"
+      },
+      "executionTimeMillisEstimate": {
+        "$numberInt": "314"
+      },
+      "opens": {
+        "$numberInt": "1"
+      },
+      "closes": {
+        "$numberInt": "1"
+      },
+      "saveState": {
+        "$numberInt": "16"
+      },
+      "restoreState": {
+        "$numberInt": "16"
+      },
+      "isEOF": {
+        "$numberInt": "1"
+      },
+      "projections": {
+        "18": "newBsonObj(\"_id\", s14, \"sessions\", s15, \"watchedSeconds\", s16, \"profileIds\", s17) "
+      },
+      "inputStage": {
+        "stage": "project",
+        "planNodeId": {
+          "$numberInt": "3"
+        },
+        "nReturned": {
+          "$numberInt": "10290"
+        },
+        "executionTimeMillisEstimate": {
+          "$numberInt": "296"
+        },
+        "opens": {
+          "$numberInt": "1"
+        },
+        "closes": {
+          "$numberInt": "1"
+        },
+        "saveState": {
+          "$numberInt": "16"
+        },
+        "restoreState": {
+          "$numberInt": "16"
+        },
+        "isEOF": {
+          "$numberInt": "1"
+        },
+        "projections": {
+          "14": "newObj(\"subscriptionId\", s3, \"contentType\", s1) ",
+          "15": "(convert ( s11, int32) ?: s11) ",
+          "16": "doubleDoubleSumFinalize(s12) ",
+          "17": "getElement(s13, 0) "
+        },
+        "inputStage": {
+          "stage": "group",
+          "planNodeId": {
+            "$numberInt": "3"
+          },
+          "nReturned": {
+            "$numberInt": "10290"
+          },
+          "executionTimeMillisEstimate": {
+            "$numberInt": "296"
+          },
+          "opens": {
+            "$numberInt": "1"
+          },
+          "closes": {
+            "$numberInt": "1"
+          },
+          "saveState": {
+            "$numberInt": "16"
+          },
+          "restoreState": {
+            "$numberInt": "16"
+          },
+          "isEOF": {
+            "$numberInt": "1"
+          },
+          "groupBySlots": [
+            {
+              "$numberLong": "3"
+            },
+            {
+              "$numberLong": "1"
+            }
+          ],
+          "expressions": {
+            "11": "count() ",
+            "12": "aggDoubleDoubleSum(s4) ",
+            "13": "addToSetCapped(s2, 104857600) ",
+            "initExprs": {
+              "11": null,
+              "12": null,
+              "13": null
+            }
+          },
+          "mergingExprs": {
+            "8": "sum(s8) ",
+            "9": "aggMergeDoubleDoubleSums(s9) ",
+            "10": "aggSetUnionCapped(s10, 104857600) "
+          },
+          "usedDisk": false,
+          "spills": {
+            "$numberInt": "0"
+          },
+          "spilledBytes": {
+            "$numberInt": "0"
+          },
+          "spilledRecords": {
+            "$numberInt": "0"
+          },
+          "spilledDataStorageSize": {
+            "$numberInt": "0"
+          },
+          "inputStage": {
+            "stage": "filter",
+            "planNodeId": {
+              "$numberInt": "1"
+            },
+            "nReturned": {
+              "$numberInt": "10290"
+            },
+            "executionTimeMillisEstimate": {
+              "$numberInt": "286"
+            },
+            "opens": {
+              "$numberInt": "1"
+            },
+            "closes": {
+              "$numberInt": "1"
+            },
+            "saveState": {
+              "$numberInt": "16"
+            },
+            "restoreState": {
+              "$numberInt": "16"
+            },
+            "isEOF": {
+              "$numberInt": "1"
+            },
+            "numTested": {
+              "$numberInt": "500000"
+            },
+            "filter": "(traverseF(s5, lambda(l3.0) { ((move(l3.0) < Date(1796101200000)) ?: false) }, false) && traverseF(s5, lambda(l4.0) { ((move(l4.0) >= Date(1793509200000)) ?: false) }, false)) ",
+            "inputStage": {
+              "stage": "scan",
+              "planNodeId": {
+                "$numberInt": "1"
+              },
+              "nReturned": {
+                "$numberInt": "500000"
+              },
+              "executionTimeMillisEstimate": {
+                "$numberInt": "248"
+              },
+              "opens": {
+                "$numberInt": "1"
+              },
+              "closes": {
+                "$numberInt": "1"
+              },
+              "saveState": {
+                "$numberInt": "16"
+              },
+              "restoreState": {
+                "$numberInt": "16"
+              },
+              "isEOF": {
+                "$numberInt": "1"
+              },
+              "numReads": {
+                "$numberInt": "500000"
+              },
+              "recordSlot": {
+                "$numberInt": "6"
+              },
+              "recordIdSlot": {
+                "$numberInt": "7"
+              },
+              "scanFieldNames": [
+                "contentTypeSnapshot",
+                "profileId",
+                "subscriptionId",
+                "watchedSeconds",
+                "startedAt"
+              ],
+              "scanFieldSlots": [
+                {
+                  "$numberLong": "1"
+                },
+                {
+                  "$numberLong": "2"
+                },
+                {
+                  "$numberLong": "3"
+                },
+                {
+                  "$numberLong": "4"
+                },
+                {
+                  "$numberLong": "5"
+                }
+              ]
+            }
+          }
+        }
+      }
+    }
+  },
+  "queryShapeHash": "5ABF0778382067AEAC6E1B4CE62ABD42DF9BF62CB6961E932C4EFCF1AA6319C3",
+  "command": {
+    "aggregate": "benchmark_viewing_sessions",
+    "pipeline": [
+      {
+        "$match": {
+          "startedAt": {
+            "$gte": {
+              "$date": {
+                "$numberLong": "1793509200000"
+              }
+            },
+            "$lt": {
+              "$date": {
+                "$numberLong": "1796101200000"
+              }
+            }
+          }
+        }
+      },
+      {
+        "$group": {
+          "_id": {
+            "subscriptionId": "$subscriptionId",
+            "contentType": "$contentTypeSnapshot"
+          },
+          "sessions": {
+            "$sum": {
+              "$numberInt": "1"
+            }
+          },
+          "watchedSeconds": {
+            "$sum": "$watchedSeconds"
+          },
+          "profileIds": {
+            "$addToSet": "$profileId"
+          }
+        }
+      }
+    ],
+    "cursor": {},
+    "$db": "cineconecta_benchmark"
+  },
+  "serverInfo": {
+    "host": "d2a7926f638e",
+    "port": {
+      "$numberInt": "27017"
+    },
+    "version": "8.0.38",
+    "gitVersion": "b2f7afe3a6838999fd375c7a7ea678189f795568"
+  },
+  "serverParameters": {
+    "internalQueryFacetBufferSizeBytes": {
+      "$numberInt": "104857600"
+    },
+    "internalQueryFacetMaxOutputDocSizeBytes": {
+      "$numberInt": "104857600"
+    },
+    "internalLookupStageIntermediateDocumentMaxSizeBytes": {
+      "$numberInt": "104857600"
+    },
+    "internalDocumentSourceGroupMaxMemoryBytes": {
+      "$numberInt": "104857600"
+    },
+    "internalQueryMaxBlockingSortMemoryUsageBytes": {
+      "$numberInt": "104857600"
+    },
+    "internalQueryProhibitBlockingMergeOnMongoS": {
+      "$numberInt": "0"
+    },
+    "internalQueryMaxAddToSetBytes": {
+      "$numberInt": "104857600"
+    },
+    "internalDocumentSourceSetWindowFieldsMaxMemoryBytes": {
+      "$numberInt": "104857600"
+    },
+    "internalQueryFrameworkControl": "trySbeRestricted",
+    "internalQueryPlannerIgnoreIndexWithCollationForRegex": {
+      "$numberInt": "1"
+    }
+  },
+  "ok": {
+    "$numberInt": "1"
+  }
+}
+EXPLAIN_JSON_END_BEFORE
+MEASUREMENT_JSON_BEGIN_BEFORE
+{
+  "phase": "before",
+  "mongoVersion": "8.0.38",
+  "queryWindowUtc": [
+    "2026-11-01T05:00:00Z",
+    "2026-12-01T05:00:00Z"
+  ],
+  "inputDocuments": 10290,
+  "totalDocsExamined": 500000,
+  "totalKeysExamined": 0,
+  "executionTimeMillis": 321,
+  "outputGroups": 10290,
+  "warmRunTimesMs": [
+    434,
+    494,
+    326,
+    316,
+    700
+  ],
+  "warmRunMedianMs": 434,
+  "winningPlanStages": [
+    "GROUP",
+    "COLLSCAN"
+  ],
+  "indexNames": [],
+  "winningPlan": {
+    "isCached": false,
+    "queryPlan": {
+      "stage": "GROUP",
+      "planNodeId": 3,
+      "inputStage": {
+        "stage": "COLLSCAN",
+        "planNodeId": 1,
+        "filter": {
+          "$and": [
+            {
+              "startedAt": {
+                "$lt": "2026-12-01T05:00:00.000Z"
+              }
+            },
+            {
+              "startedAt": {
+                "$gte": "2026-11-01T05:00:00.000Z"
+              }
+            }
+          ]
+        },
+        "direction": "forward"
+      }
+    },
+    "slotBasedPlan": {
+      "slots": "$$RESULT=s18 env: {  }",
+      "stages": "[3] project [s18 = newBsonObj(\"_id\", s14, \"sessions\", s15, \"watchedSeconds\", s16, \"profileIds\", s17)] \n[3] project [s14 = newObj(\"subscriptionId\", s3, \"contentType\", s1), s15 = (convert ( s11, int32) ?: s11), s16 = doubleDoubleSumFinalize(s12), s17 = getElement(s13, 0)] \n[3] group [s3, s1] [s11 = count(), s12 = aggDoubleDoubleSum(s4), s13 = addToSetCapped(s2, 104857600)] spillSlots[s8, s9, s10] mergingExprs[sum(s8), aggMergeDoubleDoubleSums(s9), aggSetUnionCapped(s10, 104857600)] \n[1] filter {(traverseF(s5, lambda(l3.0) { ((move(l3.0) < Date(1796101200000)) ?: false) }, false) && traverseF(s5, lambda(l4.0) { ((move(l4.0) >= Date(1793509200000)) ?: false) }, false))} \n[1] scan s6 s7 none none none none none none lowPriority [s1 = contentTypeSnapshot, s2 = profileId, s3 = subscriptionId, s4 = watchedSeconds, s5 = startedAt] @\"039ac8a7-16ba-416d-bd98-a5448e5c36f2\" true false "
+    }
+  },
+  "executionStages": {
+    "stage": "project",
+    "planNodeId": 3,
+    "nReturned": 10290,
+    "executionTimeMillisEstimate": 314,
+    "opens": 1,
+    "closes": 1,
+    "saveState": 16,
+    "restoreState": 16,
+    "isEOF": 1,
+    "projections": {
+      "18": "newBsonObj(\"_id\", s14, \"sessions\", s15, \"watchedSeconds\", s16, \"profileIds\", s17) "
+    },
+    "inputStage": {
+      "stage": "project",
+      "planNodeId": 3,
+      "nReturned": 10290,
+      "executionTimeMillisEstimate": 296,
+      "opens": 1,
+      "closes": 1,
+      "saveState": 16,
+      "restoreState": 16,
+      "isEOF": 1,
+      "projections": {
+        "14": "newObj(\"subscriptionId\", s3, \"contentType\", s1) ",
+        "15": "(convert ( s11, int32) ?: s11) ",
+        "16": "doubleDoubleSumFinalize(s12) ",
+        "17": "getElement(s13, 0) "
+      },
+      "inputStage": {
+        "stage": "group",
+        "planNodeId": 3,
+        "nReturned": 10290,
+        "executionTimeMillisEstimate": 296,
+        "opens": 1,
+        "closes": 1,
+        "saveState": 16,
+        "restoreState": 16,
+        "isEOF": 1,
+        "groupBySlots": [
+          {
+            "high": 0,
+            "low": 3,
+            "unsigned": false
+          },
+          {
+            "high": 0,
+            "low": 1,
+            "unsigned": false
+          }
+        ],
+        "expressions": {
+          "11": "count() ",
+          "12": "aggDoubleDoubleSum(s4) ",
+          "13": "addToSetCapped(s2, 104857600) ",
+          "initExprs": {
+            "11": null,
+            "12": null,
+            "13": null
+          }
+        },
+        "mergingExprs": {
+          "8": "sum(s8) ",
+          "9": "aggMergeDoubleDoubleSums(s9) ",
+          "10": "aggSetUnionCapped(s10, 104857600) "
+        },
+        "usedDisk": false,
+        "spills": 0,
+        "spilledBytes": 0,
+        "spilledRecords": 0,
+        "spilledDataStorageSize": 0,
+        "inputStage": {
+          "stage": "filter",
+          "planNodeId": 1,
+          "nReturned": 10290,
+          "executionTimeMillisEstimate": 286,
+          "opens": 1,
+          "closes": 1,
+          "saveState": 16,
+          "restoreState": 16,
+          "isEOF": 1,
+          "numTested": 500000,
+          "filter": "(traverseF(s5, lambda(l3.0) { ((move(l3.0) < Date(1796101200000)) ?: false) }, false) && traverseF(s5, lambda(l4.0) { ((move(l4.0) >= Date(1793509200000)) ?: false) }, false)) ",
+          "inputStage": {
+            "stage": "scan",
+            "planNodeId": 1,
+            "nReturned": 500000,
+            "executionTimeMillisEstimate": 248,
+            "opens": 1,
+            "closes": 1,
+            "saveState": 16,
+            "restoreState": 16,
+            "isEOF": 1,
+            "numReads": 500000,
+            "recordSlot": 6,
+            "recordIdSlot": 7,
+            "scanFieldNames": [
+              "contentTypeSnapshot",
+              "profileId",
+              "subscriptionId",
+              "watchedSeconds",
+              "startedAt"
+            ],
+            "scanFieldSlots": [
+              {
+                "high": 0,
+                "low": 1,
+                "unsigned": false
+              },
+              {
+                "high": 0,
+                "low": 2,
+                "unsigned": false
+              },
+              {
+                "high": 0,
+                "low": 3,
+                "unsigned": false
+              },
+              {
+                "high": 0,
+                "low": 4,
+                "unsigned": false
+              },
+              {
+                "high": 0,
+                "low": 5,
+                "unsigned": false
+              }
+            ]
+          }
+        }
+      }
+    }
+  },
+  "aggregationStages": []
+}
+MEASUREMENT_JSON_END_BEFORE
+DESPUÉS: índice temporal y de agrupación. Misma consulta y periodo.
+EXPLAIN_JSON_BEGIN_AFTER
+{
+  "explainVersion": "2",
+  "queryPlanner": {
+    "namespace": "cineconecta_benchmark.benchmark_viewing_sessions",
+    "parsedQuery": {
+      "$and": [
+        {
+          "startedAt": {
+            "$lt": {
+              "$date": {
+                "$numberLong": "1796101200000"
+              }
+            }
+          }
+        },
+        {
+          "startedAt": {
+            "$gte": {
+              "$date": {
+                "$numberLong": "1793509200000"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "indexFilterSet": false,
+    "queryHash": "8F413FDD",
+    "planCacheShapeHash": "8F413FDD",
+    "planCacheKey": "2080C02C",
+    "optimizationTimeMillis": {
+      "$numberInt": "0"
+    },
+    "optimizedPipeline": true,
+    "maxIndexedOrSolutionsReached": false,
+    "maxIndexedAndSolutionsReached": false,
+    "maxScansToExplodeReached": false,
+    "prunedSimilarIndexes": false,
+    "winningPlan": {
+      "isCached": false,
+      "queryPlan": {
+        "stage": "GROUP",
+        "planNodeId": {
+          "$numberInt": "4"
+        },
+        "inputStage": {
+          "stage": "FETCH",
+          "planNodeId": {
+            "$numberInt": "2"
+          },
+          "inputStage": {
+            "stage": "IXSCAN",
+            "planNodeId": {
+              "$numberInt": "1"
+            },
+            "keyPattern": {
+              "startedAt": {
+                "$numberInt": "1"
+              },
+              "subscriptionId": {
+                "$numberInt": "1"
+              },
+              "contentTypeSnapshot": {
+                "$numberInt": "1"
+              }
+            },
+            "indexName": "ix_benchmark_period_subscription_type",
+            "isMultiKey": false,
+            "multiKeyPaths": {
+              "startedAt": [],
+              "subscriptionId": [],
+              "contentTypeSnapshot": []
+            },
+            "isUnique": false,
+            "isSparse": false,
+            "isPartial": false,
+            "indexVersion": {
+              "$numberInt": "2"
+            },
+            "direction": "forward",
+            "indexBounds": {
+              "startedAt": [
+                "[new Date(1793509200000), new Date(1796101200000))"
+              ],
+              "subscriptionId": [
+                "[MinKey, MaxKey]"
+              ],
+              "contentTypeSnapshot": [
+                "[MinKey, MaxKey]"
+              ]
+            }
+          }
+        }
+      },
+      "slotBasedPlan": {
+        "slots": "$$RESULT=s22 env: { s5 = {\"startedAt\" : 1, \"subscriptionId\" : 1, \"contentTypeSnapshot\" : 1} }",
+        "stages": "[4] project [s22 = newBsonObj(\"_id\", s18, \"sessions\", s19, \"watchedSeconds\", s20, \"profileIds\", s21)] \n[4] project [s18 = newObj(\"subscriptionId\", s10, \"contentType\", s8), s19 = (convert ( s15, int32) ?: s15), s20 = doubleDoubleSumFinalize(s16), s21 = getElement(s17, 0)] \n[4] group [s10, s8] [s15 = count(), s16 = aggDoubleDoubleSum(s11), s17 = addToSetCapped(s9, 104857600)] spillSlots[s12, s13, s14] mergingExprs[sum(s12), aggMergeDoubleDoubleSums(s13), aggSetUnionCapped(s14, 104857600)] \n[2] nlj inner [] [s1, s2, s3, s4, s5] \n    left \n        [1] ixseek KS(78800001A1957A90800A0A0104) KS(78800001A22FF958800A0A0104) s4 s1 s2 s3 [] @\"039ac8a7-16ba-416d-bd98-a5448e5c36f2\" @\"ix_benchmark_period_subscription_type\" true \n    right \n        [2] limit 1ll \n        [2] seek s1 s6 s7 s2 s3 s4 s5 none none [s8 = contentTypeSnapshot, s9 = profileId, s10 = subscriptionId, s11 = watchedSeconds] @\"039ac8a7-16ba-416d-bd98-a5448e5c36f2\" true false \n"
+      }
+    },
+    "rejectedPlans": []
+  },
+  "executionStats": {
+    "executionSuccess": true,
+    "nReturned": {
+      "$numberInt": "10290"
+    },
+    "executionTimeMillis": {
+      "$numberInt": "62"
+    },
+    "totalKeysExamined": {
+      "$numberInt": "10290"
+    },
+    "totalDocsExamined": {
+      "$numberInt": "10290"
+    },
+    "executionStages": {
+      "stage": "project",
+      "planNodeId": {
+        "$numberInt": "4"
+      },
+      "nReturned": {
+        "$numberInt": "10290"
+      },
+      "executionTimeMillisEstimate": {
+        "$numberInt": "62"
+      },
+      "opens": {
+        "$numberInt": "1"
+      },
+      "closes": {
+        "$numberInt": "1"
+      },
+      "saveState": {
+        "$numberInt": "2"
+      },
+      "restoreState": {
+        "$numberInt": "2"
+      },
+      "isEOF": {
+        "$numberInt": "1"
+      },
+      "projections": {
+        "22": "newBsonObj(\"_id\", s18, \"sessions\", s19, \"watchedSeconds\", s20, \"profileIds\", s21) "
+      },
+      "inputStage": {
+        "stage": "project",
+        "planNodeId": {
+          "$numberInt": "4"
+        },
+        "nReturned": {
+          "$numberInt": "10290"
+        },
+        "executionTimeMillisEstimate": {
+          "$numberInt": "52"
+        },
+        "opens": {
+          "$numberInt": "1"
+        },
+        "closes": {
+          "$numberInt": "1"
+        },
+        "saveState": {
+          "$numberInt": "2"
+        },
+        "restoreState": {
+          "$numberInt": "2"
+        },
+        "isEOF": {
+          "$numberInt": "1"
+        },
+        "projections": {
+          "18": "newObj(\"subscriptionId\", s10, \"contentType\", s8) ",
+          "19": "(convert ( s15, int32) ?: s15) ",
+          "20": "doubleDoubleSumFinalize(s16) ",
+          "21": "getElement(s17, 0) "
+        },
+        "inputStage": {
+          "stage": "group",
+          "planNodeId": {
+            "$numberInt": "4"
+          },
+          "nReturned": {
+            "$numberInt": "10290"
+          },
+          "executionTimeMillisEstimate": {
+            "$numberInt": "42"
+          },
+          "opens": {
+            "$numberInt": "1"
+          },
+          "closes": {
+            "$numberInt": "1"
+          },
+          "saveState": {
+            "$numberInt": "2"
+          },
+          "restoreState": {
+            "$numberInt": "2"
+          },
+          "isEOF": {
+            "$numberInt": "1"
+          },
+          "groupBySlots": [
+            {
+              "$numberLong": "10"
+            },
+            {
+              "$numberLong": "8"
+            }
+          ],
+          "expressions": {
+            "15": "count() ",
+            "16": "aggDoubleDoubleSum(s11) ",
+            "17": "addToSetCapped(s9, 104857600) ",
+            "initExprs": {
+              "15": null,
+              "16": null,
+              "17": null
+            }
+          },
+          "mergingExprs": {
+            "12": "sum(s12) ",
+            "13": "aggMergeDoubleDoubleSums(s13) ",
+            "14": "aggSetUnionCapped(s14, 104857600) "
+          },
+          "usedDisk": false,
+          "spills": {
+            "$numberInt": "0"
+          },
+          "spilledBytes": {
+            "$numberInt": "0"
+          },
+          "spilledRecords": {
+            "$numberInt": "0"
+          },
+          "spilledDataStorageSize": {
+            "$numberInt": "0"
+          },
+          "inputStage": {
+            "stage": "nlj",
+            "planNodeId": {
+              "$numberInt": "2"
+            },
+            "nReturned": {
+              "$numberInt": "10290"
+            },
+            "executionTimeMillisEstimate": {
+              "$numberInt": "10"
+            },
+            "opens": {
+              "$numberInt": "1"
+            },
+            "closes": {
+              "$numberInt": "1"
+            },
+            "saveState": {
+              "$numberInt": "2"
+            },
+            "restoreState": {
+              "$numberInt": "2"
+            },
+            "isEOF": {
+              "$numberInt": "1"
+            },
+            "totalDocsExamined": {
+              "$numberInt": "10290"
+            },
+            "totalKeysExamined": {
+              "$numberInt": "10290"
+            },
+            "collectionScans": {
+              "$numberInt": "0"
+            },
+            "collectionSeeks": {
+              "$numberInt": "10290"
+            },
+            "indexScans": {
+              "$numberInt": "0"
+            },
+            "indexSeeks": {
+              "$numberInt": "1"
+            },
+            "indexesUsed": [
+              "ix_benchmark_period_subscription_type"
+            ],
+            "innerOpens": {
+              "$numberInt": "10290"
+            },
+            "innerCloses": {
+              "$numberInt": "1"
+            },
+            "outerProjects": [],
+            "outerCorrelated": [
+              {
+                "$numberLong": "1"
+              },
+              {
+                "$numberLong": "2"
+              },
+              {
+                "$numberLong": "3"
+              },
+              {
+                "$numberLong": "4"
+              },
+              {
+                "$numberLong": "5"
+              }
+            ],
+            "outerStage": {
+              "stage": "ixseek",
+              "planNodeId": {
+                "$numberInt": "1"
+              },
+              "nReturned": {
+                "$numberInt": "10290"
+              },
+              "executionTimeMillisEstimate": {
+                "$numberInt": "0"
+              },
+              "opens": {
+                "$numberInt": "1"
+              },
+              "closes": {
+                "$numberInt": "1"
+              },
+              "saveState": {
+                "$numberInt": "2"
+              },
+              "restoreState": {
+                "$numberInt": "2"
+              },
+              "isEOF": {
+                "$numberInt": "1"
+              },
+              "indexName": "ix_benchmark_period_subscription_type",
+              "keysExamined": {
+                "$numberInt": "10290"
+              },
+              "seeks": {
+                "$numberInt": "1"
+              },
+              "numReads": {
+                "$numberInt": "10291"
+              },
+              "indexKeySlot": {
+                "$numberInt": "4"
+              },
+              "recordIdSlot": {
+                "$numberInt": "1"
+              },
+              "snapshotIdSlot": {
+                "$numberInt": "2"
+              },
+              "indexIdentSlot": {
+                "$numberInt": "3"
+              },
+              "outputSlots": [],
+              "indexKeysToInclude": "00000000000000000000000000000000",
+              "seekKeyLow": "KS(78800001A1957A90800A0A0104) ",
+              "seekKeyHigh": "KS(78800001A22FF958800A0A0104) "
+            },
+            "innerStage": {
+              "stage": "limit",
+              "planNodeId": {
+                "$numberInt": "2"
+              },
+              "nReturned": {
+                "$numberInt": "10290"
+              },
+              "executionTimeMillisEstimate": {
+                "$numberInt": "10"
+              },
+              "opens": {
+                "$numberInt": "10290"
+              },
+              "closes": {
+                "$numberInt": "1"
+              },
+              "saveState": {
+                "$numberInt": "2"
+              },
+              "restoreState": {
+                "$numberInt": "2"
+              },
+              "isEOF": {
+                "$numberInt": "1"
+              },
+              "limit": {
+                "$numberInt": "1"
+              },
+              "inputStage": {
+                "stage": "seek",
+                "planNodeId": {
+                  "$numberInt": "2"
+                },
+                "nReturned": {
+                  "$numberInt": "10290"
+                },
+                "executionTimeMillisEstimate": {
+                  "$numberInt": "10"
+                },
+                "opens": {
+                  "$numberInt": "10290"
+                },
+                "closes": {
+                  "$numberInt": "1"
+                },
+                "saveState": {
+                  "$numberInt": "2"
+                },
+                "restoreState": {
+                  "$numberInt": "2"
+                },
+                "isEOF": {
+                  "$numberInt": "0"
+                },
+                "numReads": {
+                  "$numberInt": "10290"
+                },
+                "recordSlot": {
+                  "$numberInt": "6"
+                },
+                "recordIdSlot": {
+                  "$numberInt": "7"
+                },
+                "seekRecordIdSlot": {
+                  "$numberInt": "1"
+                },
+                "snapshotIdSlot": {
+                  "$numberInt": "2"
+                },
+                "indexIdentSlot": {
+                  "$numberInt": "3"
+                },
+                "indexKeySlot": {
+                  "$numberInt": "4"
+                },
+                "indexKeyPatternSlot": {
+                  "$numberInt": "5"
+                },
+                "scanFieldNames": [
+                  "contentTypeSnapshot",
+                  "profileId",
+                  "subscriptionId",
+                  "watchedSeconds"
+                ],
+                "scanFieldSlots": [
+                  {
+                    "$numberLong": "8"
+                  },
+                  {
+                    "$numberLong": "9"
+                  },
+                  {
+                    "$numberLong": "10"
+                  },
+                  {
+                    "$numberLong": "11"
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "queryShapeHash": "5ABF0778382067AEAC6E1B4CE62ABD42DF9BF62CB6961E932C4EFCF1AA6319C3",
+  "command": {
+    "aggregate": "benchmark_viewing_sessions",
+    "pipeline": [
+      {
+        "$match": {
+          "startedAt": {
+            "$gte": {
+              "$date": {
+                "$numberLong": "1793509200000"
+              }
+            },
+            "$lt": {
+              "$date": {
+                "$numberLong": "1796101200000"
+              }
+            }
+          }
+        }
+      },
+      {
+        "$group": {
+          "_id": {
+            "subscriptionId": "$subscriptionId",
+            "contentType": "$contentTypeSnapshot"
+          },
+          "sessions": {
+            "$sum": {
+              "$numberInt": "1"
+            }
+          },
+          "watchedSeconds": {
+            "$sum": "$watchedSeconds"
+          },
+          "profileIds": {
+            "$addToSet": "$profileId"
+          }
+        }
+      }
+    ],
+    "cursor": {},
+    "$db": "cineconecta_benchmark"
+  },
+  "serverInfo": {
+    "host": "d2a7926f638e",
+    "port": {
+      "$numberInt": "27017"
+    },
+    "version": "8.0.38",
+    "gitVersion": "b2f7afe3a6838999fd375c7a7ea678189f795568"
+  },
+  "serverParameters": {
+    "internalQueryFacetBufferSizeBytes": {
+      "$numberInt": "104857600"
+    },
+    "internalQueryFacetMaxOutputDocSizeBytes": {
+      "$numberInt": "104857600"
+    },
+    "internalLookupStageIntermediateDocumentMaxSizeBytes": {
+      "$numberInt": "104857600"
+    },
+    "internalDocumentSourceGroupMaxMemoryBytes": {
+      "$numberInt": "104857600"
+    },
+    "internalQueryMaxBlockingSortMemoryUsageBytes": {
+      "$numberInt": "104857600"
+    },
+    "internalQueryProhibitBlockingMergeOnMongoS": {
+      "$numberInt": "0"
+    },
+    "internalQueryMaxAddToSetBytes": {
+      "$numberInt": "104857600"
+    },
+    "internalDocumentSourceSetWindowFieldsMaxMemoryBytes": {
+      "$numberInt": "104857600"
+    },
+    "internalQueryFrameworkControl": "trySbeRestricted",
+    "internalQueryPlannerIgnoreIndexWithCollationForRegex": {
+      "$numberInt": "1"
+    }
+  },
+  "ok": {
+    "$numberInt": "1"
+  }
+}
+EXPLAIN_JSON_END_AFTER
+MEASUREMENT_JSON_BEGIN_AFTER
+{
+  "phase": "after",
+  "mongoVersion": "8.0.38",
+  "queryWindowUtc": [
+    "2026-11-01T05:00:00Z",
+    "2026-12-01T05:00:00Z"
+  ],
+  "inputDocuments": 10290,
+  "totalDocsExamined": 10290,
+  "totalKeysExamined": 10290,
+  "executionTimeMillis": 62,
+  "outputGroups": 10290,
+  "warmRunTimesMs": [
+    127,
+    149,
+    138,
+    126,
+    109
+  ],
+  "warmRunMedianMs": 127,
+  "winningPlanStages": [
+    "GROUP",
+    "FETCH",
+    "IXSCAN"
+  ],
+  "indexNames": [
+    "ix_benchmark_period_subscription_type"
+  ],
+  "winningPlan": {
+    "isCached": false,
+    "queryPlan": {
+      "stage": "GROUP",
+      "planNodeId": 4,
+      "inputStage": {
+        "stage": "FETCH",
+        "planNodeId": 2,
+        "inputStage": {
+          "stage": "IXSCAN",
+          "planNodeId": 1,
+          "keyPattern": {
+            "startedAt": 1,
+            "subscriptionId": 1,
+            "contentTypeSnapshot": 1
+          },
+          "indexName": "ix_benchmark_period_subscription_type",
+          "isMultiKey": false,
+          "multiKeyPaths": {
+            "startedAt": [],
+            "subscriptionId": [],
+            "contentTypeSnapshot": []
+          },
+          "isUnique": false,
+          "isSparse": false,
+          "isPartial": false,
+          "indexVersion": 2,
+          "direction": "forward",
+          "indexBounds": {
+            "startedAt": [
+              "[new Date(1793509200000), new Date(1796101200000))"
+            ],
+            "subscriptionId": [
+              "[MinKey, MaxKey]"
+            ],
+            "contentTypeSnapshot": [
+              "[MinKey, MaxKey]"
+            ]
+          }
+        }
+      }
+    },
+    "slotBasedPlan": {
+      "slots": "$$RESULT=s22 env: { s5 = {\"startedAt\" : 1, \"subscriptionId\" : 1, \"contentTypeSnapshot\" : 1} }",
+      "stages": "[4] project [s22 = newBsonObj(\"_id\", s18, \"sessions\", s19, \"watchedSeconds\", s20, \"profileIds\", s21)] \n[4] project [s18 = newObj(\"subscriptionId\", s10, \"contentType\", s8), s19 = (convert ( s15, int32) ?: s15), s20 = doubleDoubleSumFinalize(s16), s21 = getElement(s17, 0)] \n[4] group [s10, s8] [s15 = count(), s16 = aggDoubleDoubleSum(s11), s17 = addToSetCapped(s9, 104857600)] spillSlots[s12, s13, s14] mergingExprs[sum(s12), aggMergeDoubleDoubleSums(s13), aggSetUnionCapped(s14, 104857600)] \n[2] nlj inner [] [s1, s2, s3, s4, s5] \n    left \n        [1] ixseek KS(78800001A1957A90800A0A0104) KS(78800001A22FF958800A0A0104) s4 s1 s2 s3 [] @\"039ac8a7-16ba-416d-bd98-a5448e5c36f2\" @\"ix_benchmark_period_subscription_type\" true \n    right \n        [2] limit 1ll \n        [2] seek s1 s6 s7 s2 s3 s4 s5 none none [s8 = contentTypeSnapshot, s9 = profileId, s10 = subscriptionId, s11 = watchedSeconds] @\"039ac8a7-16ba-416d-bd98-a5448e5c36f2\" true false \n"
+    }
+  },
+  "executionStages": {
+    "stage": "project",
+    "planNodeId": 4,
+    "nReturned": 10290,
+    "executionTimeMillisEstimate": 62,
+    "opens": 1,
+    "closes": 1,
+    "saveState": 2,
+    "restoreState": 2,
+    "isEOF": 1,
+    "projections": {
+      "22": "newBsonObj(\"_id\", s18, \"sessions\", s19, \"watchedSeconds\", s20, \"profileIds\", s21) "
+    },
+    "inputStage": {
+      "stage": "project",
+      "planNodeId": 4,
+      "nReturned": 10290,
+      "executionTimeMillisEstimate": 52,
+      "opens": 1,
+      "closes": 1,
+      "saveState": 2,
+      "restoreState": 2,
+      "isEOF": 1,
+      "projections": {
+        "18": "newObj(\"subscriptionId\", s10, \"contentType\", s8) ",
+        "19": "(convert ( s15, int32) ?: s15) ",
+        "20": "doubleDoubleSumFinalize(s16) ",
+        "21": "getElement(s17, 0) "
+      },
+      "inputStage": {
+        "stage": "group",
+        "planNodeId": 4,
+        "nReturned": 10290,
+        "executionTimeMillisEstimate": 42,
+        "opens": 1,
+        "closes": 1,
+        "saveState": 2,
+        "restoreState": 2,
+        "isEOF": 1,
+        "groupBySlots": [
+          {
+            "high": 0,
+            "low": 10,
+            "unsigned": false
+          },
+          {
+            "high": 0,
+            "low": 8,
+            "unsigned": false
+          }
+        ],
+        "expressions": {
+          "15": "count() ",
+          "16": "aggDoubleDoubleSum(s11) ",
+          "17": "addToSetCapped(s9, 104857600) ",
+          "initExprs": {
+            "15": null,
+            "16": null,
+            "17": null
+          }
+        },
+        "mergingExprs": {
+          "12": "sum(s12) ",
+          "13": "aggMergeDoubleDoubleSums(s13) ",
+          "14": "aggSetUnionCapped(s14, 104857600) "
+        },
+        "usedDisk": false,
+        "spills": 0,
+        "spilledBytes": 0,
+        "spilledRecords": 0,
+        "spilledDataStorageSize": 0,
+        "inputStage": {
+          "stage": "nlj",
+          "planNodeId": 2,
+          "nReturned": 10290,
+          "executionTimeMillisEstimate": 10,
+          "opens": 1,
+          "closes": 1,
+          "saveState": 2,
+          "restoreState": 2,
+          "isEOF": 1,
+          "totalDocsExamined": 10290,
+          "totalKeysExamined": 10290,
+          "collectionScans": 0,
+          "collectionSeeks": 10290,
+          "indexScans": 0,
+          "indexSeeks": 1,
+          "indexesUsed": [
+            "ix_benchmark_period_subscription_type"
+          ],
+          "innerOpens": 10290,
+          "innerCloses": 1,
+          "outerProjects": [],
+          "outerCorrelated": [
+            {
+              "high": 0,
+              "low": 1,
+              "unsigned": false
+            },
+            {
+              "high": 0,
+              "low": 2,
+              "unsigned": false
+            },
+            {
+              "high": 0,
+              "low": 3,
+              "unsigned": false
+            },
+            {
+              "high": 0,
+              "low": 4,
+              "unsigned": false
+            },
+            {
+              "high": 0,
+              "low": 5,
+              "unsigned": false
+            }
+          ],
+          "outerStage": {
+            "stage": "ixseek",
+            "planNodeId": 1,
+            "nReturned": 10290,
+            "executionTimeMillisEstimate": 0,
+            "opens": 1,
+            "closes": 1,
+            "saveState": 2,
+            "restoreState": 2,
+            "isEOF": 1,
+            "indexName": "ix_benchmark_period_subscription_type",
+            "keysExamined": 10290,
+            "seeks": 1,
+            "numReads": 10291,
+            "indexKeySlot": 4,
+            "recordIdSlot": 1,
+            "snapshotIdSlot": 2,
+            "indexIdentSlot": 3,
+            "outputSlots": [],
+            "indexKeysToInclude": "00000000000000000000000000000000",
+            "seekKeyLow": "KS(78800001A1957A90800A0A0104) ",
+            "seekKeyHigh": "KS(78800001A22FF958800A0A0104) "
+          },
+          "innerStage": {
+            "stage": "limit",
+            "planNodeId": 2,
+            "nReturned": 10290,
+            "executionTimeMillisEstimate": 10,
+            "opens": 10290,
+            "closes": 1,
+            "saveState": 2,
+            "restoreState": 2,
+            "isEOF": 1,
+            "limit": 1,
+            "inputStage": {
+              "stage": "seek",
+              "planNodeId": 2,
+              "nReturned": 10290,
+              "executionTimeMillisEstimate": 10,
+              "opens": 10290,
+              "closes": 1,
+              "saveState": 2,
+              "restoreState": 2,
+              "isEOF": 0,
+              "numReads": 10290,
+              "recordSlot": 6,
+              "recordIdSlot": 7,
+              "seekRecordIdSlot": 1,
+              "snapshotIdSlot": 2,
+              "indexIdentSlot": 3,
+              "indexKeySlot": 4,
+              "indexKeyPatternSlot": 5,
+              "scanFieldNames": [
+                "contentTypeSnapshot",
+                "profileId",
+                "subscriptionId",
+                "watchedSeconds"
+              ],
+              "scanFieldSlots": [
+                {
+                  "high": 0,
+                  "low": 8,
+                  "unsigned": false
+                },
+                {
+                  "high": 0,
+                  "low": 9,
+                  "unsigned": false
+                },
+                {
+                  "high": 0,
+                  "low": 10,
+                  "unsigned": false
+                },
+                {
+                  "high": 0,
+                  "low": 11,
+                  "unsigned": false
+                }
+              ]
+            }
+          }
+        }
+      }
+    }
+  },
+  "aggregationStages": []
+}
+MEASUREMENT_JSON_END_AFTER
+RESULT_EQUIVALENCE_JSON_BEGIN
+{
+  "equivalent": true,
+  "beforeGroups": {
+    "$numberInt": "10290"
+  },
+  "afterGroups": {
+    "$numberInt": "10290"
+  },
+  "beforeSessionTotal": {
+    "$numberInt": "10290"
+  },
+  "afterSessionTotal": {
+    "$numberInt": "10290"
+  },
+  "beforeWatchedSeconds": {
+    "$numberInt": "19144935"
+  },
+  "afterWatchedSeconds": {
+    "$numberInt": "19144935"
+  }
+}
+RESULT_EQUIVALENCE_JSON_END
+METRICS_COMPARISON_JSON_BEGIN
+{
+  "executionTimeReductionPercent": 80.69,
+  "documentsExaminedReductionPercent": 97.94,
+  "keysExaminedBefore": 0,
+  "keysExaminedAfter": 10290,
+  "warmMedianBeforeMs": 434,
+  "warmMedianAfterMs": 127,
+  "warmMedianReductionPercent": 70.74,
+  "outputGroupsBefore": 10290,
+  "outputGroupsAfter": 10290,
+  "equivalenceVerified": true
+}
+METRICS_COMPARISON_JSON_END
+{
+  indexes: [
+    {
+      v: 2,
+      key: {
+        _id: 1
+      },
+      name: '_id_'
+    },
+    {
+      v: 2,
+      key: {
+        startedAt: 1,
+        subscriptionId: 1,
+        contentTypeSnapshot: 1
+      },
+      name: 'ix_benchmark_period_subscription_type'
+    }
+  ]
+}
+{
+  collectionStats: {
+    count: 500000,
+    documentBytes: 115916674,
+    storageBytes: 19173376,
+    totalIndexBytes: 18395136,
+    indexSizesBytes: {
+      _id_: 4059136,
+      ix_benchmark_period_subscription_type: 14336000
+    }
+  }
+}

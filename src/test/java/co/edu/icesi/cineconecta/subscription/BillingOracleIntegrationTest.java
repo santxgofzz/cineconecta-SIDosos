@@ -11,6 +11,7 @@ import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.test.autoconfigure.jdbc.JdbcTest;
 import org.springframework.boot.test.autoconfigure.jdbc.AutoConfigureTestDatabase;
 import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 import org.springframework.context.annotation.Primary;
@@ -25,6 +26,7 @@ import java.sql.Timestamp;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -184,6 +186,117 @@ class BillingOracleIntegrationTest {
         assertEquals(0, contarSuscripciones());
         assertEquals(0, contarPagos());
         System.out.println("s3 ok: pago rechazado; sin escrituras en oracle");
+    }
+
+    @Test
+    void oracleRechazaSuscripcionesQueNoDuranTreintaDias() {
+        Long nuevaId = jdbc.queryForObject("SELECT CC_SUBSCRIPTIONS_SEQ.NEXTVAL FROM DUAL", Long.class);
+        assertNotNull(nuevaId);
+
+        assertThrows(DataIntegrityViolationException.class, () ->
+                new TransactionTemplate(transactionManager).executeWithoutResult(status ->
+                        jdbc.update("""
+                                INSERT INTO SUBSCRIPTIONS
+                                  (subscriptionId, startsAt, endsAt, ACCOUNTS_accountId, PLANS_planId)
+                                VALUES (?, ?, ?, ?, ?)
+                                """, nuevaId, Timestamp.from(AHORA),
+                                Timestamp.from(AHORA.plus(31, ChronoUnit.DAYS)), accountId, planId)));
+
+        assertEquals(0, contarSuscripciones());
+        assertEquals(0, contarPagos());
+        System.out.println("ok: oracle rechazo una suscripcion de 31 dias");
+    }
+
+    @Test
+    void oracleRechazaUnSegundoPagoParaLaMismaSuscripcion() {
+        var recibo = billing.purchase(accountId, new PurchaseRequest(planId, true));
+        assertEquals(1, contarPagos());
+
+        assertThrows(DataIntegrityViolationException.class, () ->
+                new TransactionTemplate(transactionManager).executeWithoutResult(status -> {
+                    Long nuevoPagoId = jdbc.queryForObject(
+                            "SELECT CC_PAYMENTS_SEQ.NEXTVAL FROM DUAL", Long.class);
+                    assertNotNull(nuevoPagoId);
+                    jdbc.update("""
+                            INSERT INTO PAYMENTS
+                                (paymentId, paidAt, amount, reference, SUBSCRIPTIONS_subscriptionId)
+                            VALUES (?, ?, ?, ?, ?)
+                            """, nuevoPagoId, Timestamp.from(AHORA), PRECIO,
+                            "S3-REPETIDO-" + UUID.randomUUID(), recibo.subscriptionId());
+                }));
+
+        assertEquals(1, contarSuscripciones());
+        assertEquals(1, contarPagos());
+        assertEquals(0, contarSuscripcionesSinPago());
+        System.out.println("ok: oracle bloqueo el segundo pago de la misma suscripcion");
+    }
+
+    @Test
+    void errorDespuesDeInsertarPagoRevierteLasDosFilas() {
+        // fallamos despues del insert de pago, pero antes de devolver el comprobante.
+        // se valida la atomicidad de las dos operaciones en la misma transaccion.
+        doThrow(new IllegalStateException("fallo despues de pago"))
+                .when(repositorio).countPaymentsForSubscription(anyLong());
+
+        IllegalStateException error = assertThrows(IllegalStateException.class,
+                () -> billing.purchase(accountId, new PurchaseRequest(planId, true)));
+        assertEquals("fallo despues de pago", error.getMessage());
+        verify(repositorio).insertSubscription(anyLong(), eq(accountId), eq(planId), any(), any());
+        verify(repositorio).insertPayment(anyLong(), anyLong(), any(), anyString(), any());
+        assertEquals(0, contarSuscripciones());
+        assertEquals(0, contarPagos());
+        System.out.println("ok: rollback real incluso despues de insertar el pago");
+    }
+
+    @Test
+    void unBloqueoDeOtraSesionRetrasaLaCompraHastaElCommit() throws Exception {
+        CountDownLatch bloqueada = new CountDownLatch(1);
+        CountDownLatch liberar = new CountDownLatch(1);
+        CountDownLatch intentando = new CountDownLatch(1);
+        ExecutorService ejecutor = Executors.newFixedThreadPool(2);
+
+        try {
+            Future<?> primeraSesion = ejecutor.submit(() -> {
+                new TransactionTemplate(transactionManager).executeWithoutResult(status -> {
+                    // la cuenta se bloquea en una conexion distinta a la compra.
+                    Long fila = jdbc.queryForObject(
+                            "SELECT accountId FROM ACCOUNTS WHERE accountId = ? FOR UPDATE WAIT 4",
+                            Long.class, accountId);
+                    assertEquals(accountId, fila);
+                    bloqueada.countDown();
+                    try {
+                        if (!liberar.await(10, TimeUnit.SECONDS)) {
+                            throw new IllegalStateException("se agoto la espera en primera sesion");
+                        }
+                    } catch (InterruptedException ex) {
+                        Thread.currentThread().interrupt();
+                        throw new IllegalStateException("interrupcion en bloqueo", ex);
+                    }
+                });
+            });
+
+            assertTrue(bloqueada.await(10, TimeUnit.SECONDS), "la primera sesion debe tener el bloqueo");
+            Future<BillingModels.PurchaseReceipt> compra = ejecutor.submit(() -> {
+                intentando.countDown();
+                return billing.purchase(accountId, new PurchaseRequest(planId, true));
+            });
+            assertTrue(intentando.await(5, TimeUnit.SECONDS));
+            Thread.sleep(350);
+            assertFalse(compra.isDone(), "la compra no puede completarse mientras hay un FOR UPDATE");
+
+            liberar.countDown();
+            primeraSesion.get(15, TimeUnit.SECONDS);
+            var recibo = compra.get(15, TimeUnit.SECONDS);
+            assertNotNull(recibo);
+        } finally {
+            liberar.countDown();
+            ejecutor.shutdownNow();
+            assertTrue(ejecutor.awaitTermination(15, TimeUnit.SECONDS));
+        }
+
+        assertEquals(1, contarSuscripciones());
+        assertEquals(1, contarPagos());
+        System.out.println("ok: bloqueo entre sesiones independientes y compra posterior al commit");
     }
 
     private int contarSuscripciones() {

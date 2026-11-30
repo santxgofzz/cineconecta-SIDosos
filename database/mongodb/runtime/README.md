@@ -79,6 +79,47 @@ duplicados, se detiene antes de modificar los validadores. Haz la migración
 sin otros escritores activos. La cuenta habitual de la aplicación solo
 necesita permisos para sus operaciones de datos.
 
+El validador de `contents` admite las clasificaciones de Oracle 0, 7, 12, 15 y 18.
+Identifica valores anteriores con esta consulta de solo lectura. Revisa cada
+título con el equipo y corrige su clasificación antes de aplicar el validador.
+
+```javascript
+db.contents.find(
+  { $nor: [{ $jsonSchema: { required: ["ageRating"], properties: {
+    ageRating: { bsonType: "int", enum: [0, 7, 12, 15, 18].map(Int32) }
+  } } }] },
+  { title: 1, ageRating: 1 }
+)
+```
+
+`09_reclassify_catalog_fixtures.js` migra los dos títulos sintéticos
+identificados por la auditoría. `CNT-006` cambia de 16 a 18 y `CNT-008` de 13 a
+15. Conserva el estado, los IDs y las referencias. Usa la revisión del
+contenido para detectar escrituras concurrentes y se puede repetir.
+
+Desde la raíz, carga `MONGO_URI` en la sesión con la cuenta de despliegue y
+revisa primero la vista previa:
+
+```powershell
+$env:CINE_MONGO_TARGET_DB = 'cineconecta'
+mongosh $env:MONGO_URI --file database/mongodb/runtime/09_reclassify_catalog_fixtures.js
+```
+
+Con las dos clasificaciones confirmadas para la base compartida, aplica la
+migración y comprueba las clasificaciones almacenadas con la consulta anterior.
+
+```powershell
+$env:CINE_APPLY_CATALOG_RECLASSIFICATION = 'yes'
+try {
+    mongosh $env:MONGO_URI --file database/mongodb/runtime/09_reclassify_catalog_fixtures.js
+    if ($LASTEXITCODE -ne 0) { throw 'Falló la reclasificación' }
+    mongosh $env:MONGO_URI --file database/mongodb/runtime/02_catalog_admin.js
+    if ($LASTEXITCODE -ne 0) { throw 'Falló la actualización de validadores' }
+} finally {
+    Remove-Item Env:CINE_APPLY_CATALOG_RECLASSIFICATION
+}
+```
+
 Ejemplo desde la raíz del repositorio para verificar en una base local nueva.
 Usa la URI de `cineconecta` y el mismo nombre en `CINE_MONGO_TARGET_DB` para
 instalar los validadores en la base de la aplicación.
@@ -110,16 +151,17 @@ semillas de actividad y los datos de medición en sus propios conjuntos.
   ordenamiento adicional cuando la clasificación es un rango.
 - `ix_contents_filters` usa el prefijo estado/tipo para explorar años y
   aplicar clasificación. Sin tipo pierde eficacia para consultar por año.
-- J3 concretará la búsqueda de título. `ix_contents_title_text` de la demo
-  funciona por términos de texto y no optimiza coincidencias parciales
-  arbitrarias. El runtime deja pendiente ese índice hasta decidir la semántica.
+- El catálogo busca subcadenas literales del título sin distinguir mayúsculas.
+  `ix_contents_title_text` de la demo trabaja por términos y no acelera esta
+  búsqueda. El runtime usa los índices de estado, tipo, año y clasificación.
   Componer un índice con varios arreglos independientes produce claves
   multikey paralelas incompatibles. Un índice único multikey tampoco
   valida números de temporadas y episodios dentro del mismo documento.
 - `uq_admin_username` protege la unicidad del nombre normalizado.
 
 El validador admite extensiones opcionales, exige los campos de cada tipo y
-rechaza campos específicos de otros tipos. Usa años 1888–2100 y edades 0–18.
+rechaza campos específicos de otros tipos. Usa años 1888–2100 y las
+clasificaciones 0, 7, 12, 15 y 18.
 Se permiten listas vacías de subtítulos y reparto, y las fuentes y
 entrevistas son opcionales.
 

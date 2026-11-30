@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="520" viewBox="0 0 900 520" role="img" aria-labelledby="title desc">
+  <title id="title">Comparación antes y después de optimizar Oracle y MongoDB</title>
+  <desc id="desc">Cuatro comparaciones con medidas leídas de los resultados reproducibles locales. Cada panel tiene su propia escala.</desc>
+  <rect width="900" height="520" fill="#15191f"/>
+  <text x="32" y="36" fill="#f1f3f6" font-size="21" font-weight="700">Benchmarks reproducibles — antes y después</text>
+  <g transform="translate(32 68)">
+  <rect width="400" height="190" rx="12" fill="#202630" stroke="#45505f"/>
+  <text x="18" y="30" fill="#f1f3f6" font-size="16" font-weight="700">Oracle - mediana de consulta</text>
+  <text x="18" y="78" fill="#c5ccd5" font-size="13">Antes</text>
+  <rect x="82" y="60" width="275" height="24" rx="5" fill="#303744"/>
+  <rect x="82" y="60" width="275" height="24" rx="5" fill="#82b8e5"/>
+  <text x="82" y="101" fill="#c5ccd5" font-size="12">70.00 ms</text>
+  <text x="18" y="143" fill="#c5ccd5" font-size="13">Optimizado</text>
+  <rect x="82" y="125" width="275" height="24" rx="5" fill="#303744"/>
+  <rect x="82" y="125" width="236" height="24" rx="5" fill="#e4aa5a"/>
+  <text x="82" y="168" fill="#c5ccd5" font-size="12">60.00 ms</text>
+</g>
+<g transform="translate(468 68)">
+  <rect width="400" height="190" rx="12" fill="#202630" stroke="#45505f"/>
+  <text x="18" y="30" fill="#f1f3f6" font-size="16" font-weight="700">MongoDB - mediana caliente</text>
+  <text x="18" y="78" fill="#c5ccd5" font-size="13">Antes</text>
+  <rect x="82" y="60" width="275" height="24" rx="5" fill="#303744"/>
+  <rect x="82" y="60" width="275" height="24" rx="5" fill="#82b8e5"/>
+  <text x="82" y="101" fill="#c5ccd5" font-size="12">246.00 ms</text>
+  <text x="18" y="143" fill="#c5ccd5" font-size="13">Optimizado</text>
+  <rect x="82" y="125" width="275" height="24" rx="5" fill="#303744"/>
+  <rect x="82" y="125" width="92" height="24" rx="5" fill="#e4aa5a"/>
+  <text x="82" y="168" fill="#c5ccd5" font-size="12">82.00 ms</text>
+</g>
+<g transform="translate(32 284)">
+  <rect width="400" height="190" rx="12" fill="#202630" stroke="#45505f"/>
+  <text x="18" y="30" fill="#f1f3f6" font-size="16" font-weight="700">MongoDB - explain executionTimeMillis</text>
+  <text x="18" y="78" fill="#c5ccd5" font-size="13">Antes</text>
+  <rect x="82" y="60" width="275" height="24" rx="5" fill="#303744"/>
+  <rect x="82" y="60" width="275" height="24" rx="5" fill="#82b8e5"/>
+  <text x="82" y="101" fill="#c5ccd5" font-size="12">158.00 ms</text>
+  <text x="18" y="143" fill="#c5ccd5" font-size="13">Optimizado</text>
+  <rect x="82" y="125" width="275" height="24" rx="5" fill="#303744"/>
+  <rect x="82" y="125" width="70" height="24" rx="5" fill="#e4aa5a"/>
+  <text x="82" y="168" fill="#c5ccd5" font-size="12">40.00 ms</text>
+</g>
+<g transform="translate(468 284)">
+  <rect width="400" height="190" rx="12" fill="#202630" stroke="#45505f"/>
+  <text x="18" y="30" fill="#f1f3f6" font-size="16" font-weight="700">MongoDB - documentos examinados</text>
+  <text x="18" y="78" fill="#c5ccd5" font-size="13">Antes</text>
+  <rect x="82" y="60" width="275" height="24" rx="5" fill="#303744"/>
+  <rect x="82" y="60" width="275" height="24" rx="5" fill="#82b8e5"/>
+  <text x="82" y="101" fill="#c5ccd5" font-size="12">500,000.00 docs</text>
+  <text x="18" y="143" fill="#c5ccd5" font-size="13">Optimizado</text>
+  <rect x="82" y="125" width="275" height="24" rx="5" fill="#303744"/>
+  <rect x="82" y="125" width="6" height="24" rx="5" fill="#e4aa5a"/>
+  <text x="82" y="168" fill="#c5ccd5" font-size="12">10,290.00 docs</text>
+</g>
+  <text x="32" y="500" fill="#aeb7c3" font-size="12">Escala independiente por panel. Oracle: 2026-11-29T19:37:34.7335842-05:00 · MongoDB: 2026-11-29T21:06:13.3508363-05:00</text>
+</svg>

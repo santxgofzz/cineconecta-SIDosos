@@ -1,0 +1,476 @@
+﻿
+Session altered.
+
+
+PL/SQL procedure successfully completed.
+
+
+PL/SQL procedure successfully completed.
+
+Elapsed: 00:00:00.00
+
+Session altered.
+
+Elapsed: 00:00:00.02
+=== Oracle baseline: solo PK/UK de integridad ===
+=== Rango local Bogotá 2026-11-01 a 2026-11-30, enlazado como UTC [05:00, 05:00) ===
+
+Explained.
+
+Elapsed: 00:00:00.12
+ESTIMATED_PLAN_BEFORE_BEGIN
+
+PLAN_TABLE_OUTPUT
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+Plan hash value: 3775129261
+
+-----------------------------------------------------------
+| Id  | Operation		  | Name		  |
+-----------------------------------------------------------
+|   0 | SELECT STATEMENT	  |			  |
+|   1 |  SORT ORDER BY		  |			  |
+|*  2 |   HASH JOIN OUTER	  |			  |
+|*  3 |    HASH JOIN OUTER	  |			  |
+|   4 |     VIEW		  | index$_join$_011	  |
+|*  5 |      HASH JOIN		  |			  |
+|   6 |       INDEX FAST FULL SCAN| BENCH_PLANS_NAME_UK   |
+|   7 |       INDEX FAST FULL SCAN| BENCH_PLANS_PK	  |
+|   8 |     VIEW		  |			  |
+|   9 |      HASH GROUP BY	  |			  |
+|* 10 |       FILTER		  |			  |
+|* 11 |        HASH JOIN	  |			  |
+|* 12 | 	TABLE ACCESS FULL | PAYMENTS		  |
+|  13 | 	NESTED LOOPS	  |			  |
+|  14 | 	 FAST DUAL	  |			  |
+|  15 | 	 TABLE ACCESS FULL| SUBSCRIPTIONS	  |
+|  16 |    VIEW 		  |			  |
+|  17 |     HASH GROUP BY	  |			  |
+|* 18 |      FILTER		  |			  |
+|  19 |       NESTED LOOPS	  |			  |
+|  20 |        NESTED LOOPS	  |			  |
+|  21 | 	FAST DUAL	  |			  |
+|* 22 | 	TABLE ACCESS FULL | SUBSCRIPTIONS	  |
+|* 23 |        INDEX UNIQUE SCAN  | BENCH_PAYMENTS_SUB_UK |
+-----------------------------------------------------------
+
+Query Block Name / Object Alias (identified by operation id):
+-------------------------------------------------------------
+
+   1 - SEL$848EFA70
+   4 - SEL$8DAD9BFC / "PL"@"SEL$1"
+   5 - SEL$8DAD9BFC
+   6 - SEL$8DAD9BFC / "indexjoin$_alias$_001"@"SEL$8DAD9BFC"
+   7 - SEL$8DAD9BFC / "indexjoin$_alias$_002"@"SEL$8DAD9BFC"
+   8 - SEL$6C552D9A / "IP"@"SEL$1"
+   9 - SEL$6C552D9A
+  12 - SEL$6C552D9A / "PG"@"SEL$3"
+  14 - SEL$6C552D9A / "DUAL"@"SEL$6"
+  15 - SEL$6C552D9A / "S"@"SEL$3"
+  16 - SEL$0A93EDEB / "SP"@"SEL$2"
+  17 - SEL$0A93EDEB
+  21 - SEL$0A93EDEB / "DUAL"@"SEL$6"
+  22 - SEL$0A93EDEB / "S"@"SEL$5"
+  23 - SEL$0A93EDEB / "PAGO_CONFIRMADO"@"SEL$8"
+
+Predicate Information (identified by operation id):
+---------------------------------------------------
+
+   2 - access("SP"."PLANID"(+)="PL"."PLANID")
+   3 - access("IP"."PLANID"(+)="PL"."PLANID")
+   5 - access(ROWID=ROWID)
+  10 - filter(CAST(:FECHA_FIN AS TIMESTAMP)>CAST(:FECHA_INICIO AS
+	      TIMESTAMP))
+  11 - access("S"."SUBSCRIPTIONID"="PG"."SUBSCRIPTIONS_SUBSCRIPTIONID")
+  12 - filter("PG"."PAIDAT">=CAST(:FECHA_INICIO AS TIMESTAMP) AND
+	      "PG"."PAIDAT"<CAST(:FECHA_FIN AS TIMESTAMP))
+  18 - filter(CAST(:FECHA_FIN AS TIMESTAMP)>CAST(:FECHA_INICIO AS
+	      TIMESTAMP))
+  22 - filter("S"."STARTSAT">=CAST(:FECHA_INICIO AS TIMESTAMP) AND
+	      "S"."STARTSAT"<CAST(:FECHA_FIN AS TIMESTAMP))
+  23 - access("PAGO_CONFIRMADO"."SUBSCRIPTIONS_SUBSCRIPTIONID"="S"."SUBS
+	      CRIPTIONID")
+
+67 rows selected.
+
+Elapsed: 00:00:00.36
+ESTIMATED_PLAN_BEFORE_END
+=== Cinco ejecuciones comparables antes del índice ===
+BEFORE_RUN_1
+
+   PLAN_ID NOMBRE_PLAN							  INGRESOS CANTIDAD_SUSCRIPCIONES
+---------- ------------------------------------------------------------ ---------- ----------------------
+	 1 Basico							  15338700		      513
+	 2 Familiar							  25598700		      513
+	 3 Premium							  35858700		      513
+	 4 Estudiante							  10208700		      513
+	 5 Duo								  20468700		      513
+	 6 Max								  46118700		      513
+	 7 Cineclub							  12823500		      515
+	 8 Anual							 153387000		      513
+
+8 rows selected.
+
+Elapsed: 00:00:00.06
+BEFORE_RUN_2
+
+   PLAN_ID NOMBRE_PLAN							  INGRESOS CANTIDAD_SUSCRIPCIONES
+---------- ------------------------------------------------------------ ---------- ----------------------
+	 1 Basico							  15338700		      513
+	 2 Familiar							  25598700		      513
+	 3 Premium							  35858700		      513
+	 4 Estudiante							  10208700		      513
+	 5 Duo								  20468700		      513
+	 6 Max								  46118700		      513
+	 7 Cineclub							  12823500		      515
+	 8 Anual							 153387000		      513
+
+8 rows selected.
+
+Elapsed: 00:00:00.06
+BEFORE_RUN_3
+
+   PLAN_ID NOMBRE_PLAN							  INGRESOS CANTIDAD_SUSCRIPCIONES
+---------- ------------------------------------------------------------ ---------- ----------------------
+	 1 Basico							  15338700		      513
+	 2 Familiar							  25598700		      513
+	 3 Premium							  35858700		      513
+	 4 Estudiante							  10208700		      513
+	 5 Duo								  20468700		      513
+	 6 Max								  46118700		      513
+	 7 Cineclub							  12823500		      515
+	 8 Anual							 153387000		      513
+
+8 rows selected.
+
+Elapsed: 00:00:00.08
+BEFORE_RUN_4
+
+   PLAN_ID NOMBRE_PLAN							  INGRESOS CANTIDAD_SUSCRIPCIONES
+---------- ------------------------------------------------------------ ---------- ----------------------
+	 1 Basico							  15338700		      513
+	 2 Familiar							  25598700		      513
+	 3 Premium							  35858700		      513
+	 4 Estudiante							  10208700		      513
+	 5 Duo								  20468700		      513
+	 6 Max								  46118700		      513
+	 7 Cineclub							  12823500		      515
+	 8 Anual							 153387000		      513
+
+8 rows selected.
+
+Elapsed: 00:00:00.07
+BEFORE_RUN_5
+
+   PLAN_ID NOMBRE_PLAN							  INGRESOS CANTIDAD_SUSCRIPCIONES
+---------- ------------------------------------------------------------ ---------- ----------------------
+	 1 Basico							  15338700		      513
+	 2 Familiar							  25598700		      513
+	 3 Premium							  35858700		      513
+	 4 Estudiante							  10208700		      513
+	 5 Duo								  20468700		      513
+	 6 Max								  46118700		      513
+	 7 Cineclub							  12823500		      515
+	 8 Anual							 153387000		      513
+
+8 rows selected.
+
+Elapsed: 00:00:00.07
+
+8 rows created.
+
+Elapsed: 00:00:00.12
+
+Commit complete.
+
+Elapsed: 00:00:00.01
+
+   PLAN_ID NOMBRE_PLAN							  INGRESOS CANTIDAD_SUSCRIPCIONES
+---------- ------------------------------------------------------------ ---------- ----------------------
+	 1 Basico							  15338700		      513
+	 2 Familiar							  25598700		      513
+	 3 Premium							  35858700		      513
+	 4 Estudiante							  10208700		      513
+	 5 Duo								  20468700		      513
+	 6 Max								  46118700		      513
+	 7 Cineclub							  12823500		      515
+	 8 Anual							 153387000		      513
+
+8 rows selected.
+
+Elapsed: 00:00:00.03
+ACTUAL_PLAN_BEFORE_BEGIN
+
+PLAN_TABLE_OUTPUT
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+User has no SELECT privilege on V$SESSION
+
+Elapsed: 00:00:00.04
+ACTUAL_PLAN_BEFORE_END
+
+PL/SQL procedure successfully completed.
+
+Elapsed: 00:00:00.01
+
+Index created.
+
+Elapsed: 00:00:00.56
+
+Index created.
+
+Elapsed: 00:00:00.71
+
+PL/SQL procedure successfully completed.
+
+Elapsed: 00:00:02.24
+Índices candidatos creados y estadísticas actualizadas.
+
+INDEX_NAME
+--------------------------------------------------------------------------------------------------------------------------------
+TABLE_NAME															 UNIQUENES STATUS
+-------------------------------------------------------------------------------------------------------------------------------- --------- --------
+IX_BENCH_PAY_PAID_SUB_AMT
+PAYMENTS															 NONUNIQUE VALID
+
+IX_BENCH_SUBS_START_PLAN
+SUBSCRIPTIONS															 NONUNIQUE VALID
+
+
+Elapsed: 00:00:00.05
+
+PL/SQL procedure successfully completed.
+
+Elapsed: 00:00:00.01
+
+Session altered.
+
+Elapsed: 00:00:00.00
+=== Oracle optimizado: mismos binds y datos ===
+
+Explained.
+
+Elapsed: 00:00:00.02
+ESTIMATED_PLAN_AFTER_BEGIN
+
+PLAN_TABLE_OUTPUT
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+Plan hash value: 16550970
+
+--------------------------------------------------------------------------------
+| Id  | Operation				   | Name		       |
+--------------------------------------------------------------------------------
+|   0 | SELECT STATEMENT			   |			       |
+|   1 |  SORT ORDER BY				   |			       |
+|*  2 |   HASH JOIN OUTER			   |			       |
+|*  3 |    HASH JOIN OUTER			   |			       |
+|   4 |     VIEW				   | index$_join$_011	       |
+|*  5 |      HASH JOIN				   |			       |
+|   6 |       INDEX FAST FULL SCAN		   | BENCH_PLANS_NAME_UK       |
+|   7 |       INDEX FAST FULL SCAN		   | BENCH_PLANS_PK	       |
+|   8 |     VIEW				   |			       |
+|   9 |      HASH GROUP BY			   |			       |
+|* 10 |       FILTER				   |			       |
+|* 11 |        HASH JOIN			   |			       |
+|  12 | 	NESTED LOOPS			   |			       |
+|  13 | 	 FAST DUAL			   |			       |
+|* 14 | 	 INDEX RANGE SCAN		   | IX_BENCH_PAY_PAID_SUB_AMT |
+|  15 | 	TABLE ACCESS FULL		   | SUBSCRIPTIONS	       |
+|  16 |    VIEW 				   |			       |
+|  17 |     HASH GROUP BY			   |			       |
+|* 18 |      FILTER				   |			       |
+|  19 |       NESTED LOOPS			   |			       |
+|  20 |        NESTED LOOPS			   |			       |
+|  21 | 	FAST DUAL			   |			       |
+|  22 | 	TABLE ACCESS BY INDEX ROWID BATCHED| SUBSCRIPTIONS	       |
+|* 23 | 	 INDEX RANGE SCAN		   | IX_BENCH_SUBS_START_PLAN  |
+|* 24 |        INDEX UNIQUE SCAN		   | BENCH_PAYMENTS_SUB_UK     |
+--------------------------------------------------------------------------------
+
+Query Block Name / Object Alias (identified by operation id):
+-------------------------------------------------------------
+
+   1 - SEL$848EFA70
+   4 - SEL$8DAD9BFC / "PL"@"SEL$1"
+   5 - SEL$8DAD9BFC
+   6 - SEL$8DAD9BFC / "indexjoin$_alias$_001"@"SEL$8DAD9BFC"
+   7 - SEL$8DAD9BFC / "indexjoin$_alias$_002"@"SEL$8DAD9BFC"
+   8 - SEL$6C552D9A / "IP"@"SEL$1"
+   9 - SEL$6C552D9A
+  13 - SEL$6C552D9A / "DUAL"@"SEL$6"
+  14 - SEL$6C552D9A / "PG"@"SEL$3"
+  15 - SEL$6C552D9A / "S"@"SEL$3"
+  16 - SEL$0A93EDEB / "SP"@"SEL$2"
+  17 - SEL$0A93EDEB
+  21 - SEL$0A93EDEB / "DUAL"@"SEL$6"
+  22 - SEL$0A93EDEB / "S"@"SEL$5"
+  23 - SEL$0A93EDEB / "S"@"SEL$5"
+  24 - SEL$0A93EDEB / "PAGO_CONFIRMADO"@"SEL$8"
+
+Predicate Information (identified by operation id):
+---------------------------------------------------
+
+   2 - access("SP"."PLANID"(+)="PL"."PLANID")
+   3 - access("IP"."PLANID"(+)="PL"."PLANID")
+   5 - access(ROWID=ROWID)
+  10 - filter(CAST(:FECHA_FIN AS TIMESTAMP)>CAST(:FECHA_INICIO AS
+	      TIMESTAMP))
+  11 - access("S"."SUBSCRIPTIONID"="PG"."SUBSCRIPTIONS_SUBSCRIPTIONID")
+  14 - access("PG"."PAIDAT">=CAST(:FECHA_INICIO AS TIMESTAMP) AND
+	      "PG"."PAIDAT"<CAST(:FECHA_FIN AS TIMESTAMP))
+  18 - filter(CAST(:FECHA_FIN AS TIMESTAMP)>CAST(:FECHA_INICIO AS
+	      TIMESTAMP))
+  23 - access("S"."STARTSAT">=CAST(:FECHA_INICIO AS TIMESTAMP) AND
+	      "S"."STARTSAT"<CAST(:FECHA_FIN AS TIMESTAMP))
+  24 - access("PAGO_CONFIRMADO"."SUBSCRIPTIONS_SUBSCRIPTIONID"="S"."SUBS
+	      CRIPTIONID")
+
+69 rows selected.
+
+Elapsed: 00:00:00.05
+ESTIMATED_PLAN_AFTER_END
+=== Cinco ejecuciones comparables después del índice ===
+AFTER_RUN_1
+
+   PLAN_ID NOMBRE_PLAN							  INGRESOS CANTIDAD_SUSCRIPCIONES
+---------- ------------------------------------------------------------ ---------- ----------------------
+	 1 Basico							  15338700		      513
+	 2 Familiar							  25598700		      513
+	 3 Premium							  35858700		      513
+	 4 Estudiante							  10208700		      513
+	 5 Duo								  20468700		      513
+	 6 Max								  46118700		      513
+	 7 Cineclub							  12823500		      515
+	 8 Anual							 153387000		      513
+
+8 rows selected.
+
+Elapsed: 00:00:00.09
+AFTER_RUN_2
+
+   PLAN_ID NOMBRE_PLAN							  INGRESOS CANTIDAD_SUSCRIPCIONES
+---------- ------------------------------------------------------------ ---------- ----------------------
+	 1 Basico							  15338700		      513
+	 2 Familiar							  25598700		      513
+	 3 Premium							  35858700		      513
+	 4 Estudiante							  10208700		      513
+	 5 Duo								  20468700		      513
+	 6 Max								  46118700		      513
+	 7 Cineclub							  12823500		      515
+	 8 Anual							 153387000		      513
+
+8 rows selected.
+
+Elapsed: 00:00:00.06
+AFTER_RUN_3
+
+   PLAN_ID NOMBRE_PLAN							  INGRESOS CANTIDAD_SUSCRIPCIONES
+---------- ------------------------------------------------------------ ---------- ----------------------
+	 1 Basico							  15338700		      513
+	 2 Familiar							  25598700		      513
+	 3 Premium							  35858700		      513
+	 4 Estudiante							  10208700		      513
+	 5 Duo								  20468700		      513
+	 6 Max								  46118700		      513
+	 7 Cineclub							  12823500		      515
+	 8 Anual							 153387000		      513
+
+8 rows selected.
+
+Elapsed: 00:00:00.06
+AFTER_RUN_4
+
+   PLAN_ID NOMBRE_PLAN							  INGRESOS CANTIDAD_SUSCRIPCIONES
+---------- ------------------------------------------------------------ ---------- ----------------------
+	 1 Basico							  15338700		      513
+	 2 Familiar							  25598700		      513
+	 3 Premium							  35858700		      513
+	 4 Estudiante							  10208700		      513
+	 5 Duo								  20468700		      513
+	 6 Max								  46118700		      513
+	 7 Cineclub							  12823500		      515
+	 8 Anual							 153387000		      513
+
+8 rows selected.
+
+Elapsed: 00:00:00.04
+AFTER_RUN_5
+
+   PLAN_ID NOMBRE_PLAN							  INGRESOS CANTIDAD_SUSCRIPCIONES
+---------- ------------------------------------------------------------ ---------- ----------------------
+	 1 Basico							  15338700		      513
+	 2 Familiar							  25598700		      513
+	 3 Premium							  35858700		      513
+	 4 Estudiante							  10208700		      513
+	 5 Duo								  20468700		      513
+	 6 Max								  46118700		      513
+	 7 Cineclub							  12823500		      515
+	 8 Anual							 153387000		      513
+
+8 rows selected.
+
+Elapsed: 00:00:00.05
+
+8 rows created.
+
+Elapsed: 00:00:00.06
+
+Commit complete.
+
+Elapsed: 00:00:00.01
+=== Plan real de la última ejecución después de optimizar ===
+
+   PLAN_ID NOMBRE_PLAN							  INGRESOS CANTIDAD_SUSCRIPCIONES
+---------- ------------------------------------------------------------ ---------- ----------------------
+	 1 Basico							  15338700		      513
+	 2 Familiar							  25598700		      513
+	 3 Premium							  35858700		      513
+	 4 Estudiante							  10208700		      513
+	 5 Duo								  20468700		      513
+	 6 Max								  46118700		      513
+	 7 Cineclub							  12823500		      515
+	 8 Anual							 153387000		      513
+
+8 rows selected.
+
+Elapsed: 00:00:00.03
+ACTUAL_PLAN_AFTER_BEGIN
+
+PLAN_TABLE_OUTPUT
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+User has no SELECT privilege on V$SESSION
+
+Elapsed: 00:00:00.01
+ACTUAL_PLAN_AFTER_END
+=== Diferencias de resultados antes/después: ambos conteos deben ser cero ===
+
+COMPARISON	   DIFFERENCE_COUNT
+------------------ ----------------
+BEFORE_MINUS_AFTER		  0
+AFTER_MINUS_BEFORE		  0
+
+Elapsed: 00:00:00.03
+
+PL/SQL procedure successfully completed.
+
+Elapsed: 00:00:00.01
+The before/after result comparison passed.
+=== Filas e índices candidatos ===
+
+TABLE_NAME     ROW_COUNT
+------------- ----------
+SUBSCRIPTIONS	  200000
+PAYMENTS	  200000
+
+Elapsed: 00:00:00.06
+
+INDEX_NAME
+--------------------------------------------------------------------------------------------------------------------------------
+TABLE_NAME															 UNIQUENES STATUS
+-------------------------------------------------------------------------------------------------------------------------------- --------- --------
+IX_BENCH_PAY_PAID_SUB_AMT
+PAYMENTS															 NONUNIQUE VALID
+
+IX_BENCH_SUBS_START_PLAN
+SUBSCRIPTIONS															 NONUNIQUE VALID
+
+
+Elapsed: 00:00:00.00

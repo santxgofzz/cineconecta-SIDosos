@@ -17,6 +17,10 @@ spring:
   jpa:
     hibernate:
       ddl-auto: validate
+    properties:
+      hibernate:
+        type.preferred_instant_jdbc_type: TIMESTAMP
+        jdbc.time_zone: UTC
     open-in-view: false
   data:
     mongodb:
@@ -25,6 +29,15 @@ spring:
     cache: false
 server:
   port: ${SERVER_PORT:8080}
+  servlet:
+    session:
+      cookie:
+        http-only: true
+        same-site: lax
 cineconecta:
+  oracle:
+    schema: ${ORACLE_SCHEMA:}
+  cors:
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173,http://127.0.0.1:5173}
   report:
     time-zone: ${REPORT_TIME_ZONE:America/Bogota}

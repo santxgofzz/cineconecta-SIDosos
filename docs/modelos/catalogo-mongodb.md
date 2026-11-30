@@ -17,14 +17,17 @@ planificar una migración que conserve los identificadores.
 
 | Campo de referencia | Origen | Uso |
 | --- | --- | --- |
-| `contentId` | `contents._id`, string | Vincula Mi lista, sesiones y progreso a un título. |
+| `contentId` | `contents._id`, string | Vincula Mi lista (`1:N` desde `contents`), sesiones y progreso a un título. |
 | `episodeId` | `contents.seasons[].episodes[].id`, string | Vincula sesión y progreso a un episodio. Para películas y documentales la unidad es el propio título. |
 | `profileId` | `PROFILES.PROFILE_ID` en Oracle, BSON long en MongoDB | Identifica el titular de la actividad a través de su perfil. La aplicación verifica pertenencia y actividad usando Oracle. |
 | `subscriptionId` | `SUBSCRIPTIONS.SUBSCRIPTION_ID` en Oracle, BSON long en MongoDB | Registra la suscripción al inicio de la sesión para atribuir el plan histórico. |
-| `lastSessionId` | `viewing_sessions._id`, string | Relaciona un progreso con la sesión de la que procede. |
+| `lastSessionId` | `viewing_sessions._id`, string | Relaciona `viewing_progress` con la sesión de `viewing_sessions` que produjo el avance más reciente. |
 
 Son referencias lógicas. Cada motor confirma sus operaciones de forma
 independiente y las comprobaciones entre motores se hacen en la aplicación.
+La duración oficial (`durationSeconds`) reside únicamente en `contents` (en la
+raíz para películas/documentales y por episodio en series) y no se duplica en
+`viewing_progress`; "Continuar viendo" la lee directamente desde `contents`.
 La actividad registra el tipo de contenido al iniciar una sesión para el
 informe histórico. Ese valor describe el momento de inicio y permanece
 estable aunque cambie el catálogo. La edad máxima y la vigencia se consultan
@@ -40,7 +43,7 @@ el servicio responde con un error de disponibilidad y deniega el acceso.
 | `_id` | string | Obligatorio y estable. La API genera `CNT-<UUID>`. |
 | `type` | string | Obligatorio. `movie`, `series` o `documentary`. |
 | `title`, `synopsis`, `coverUrl` | string | Obligatorios. Título y portada no vacíos. La API exige URL HTTP(S). |
-| `releaseYear`, `ageRating` | int | Obligatorios, 1888–2100 y 0–18 respectivamente. |
+| `releaseYear`, `ageRating` | int | Año entre 1888 y 2100. Clasificación obligatoria de `DM_AGE_RATINGS` en Oracle (0, 7, 12, 15 o 18). |
 | `genres`, `countries`, `audioLanguages`, `subtitleLanguages` | array de string | Obligatorios. Subtítulos admite lista vacía. |
 | `status` | string | Obligatorio. `draft`, `published` o `retired`. |
 | `createdAt`, `updatedAt` | date | Obligatorios, en UTC. La API fija ambos al crear y avanza `updatedAt` en cada cambio. |
@@ -145,7 +148,7 @@ db.contents.findOne({_id: "CNT-002", type: "series"}, {title: 1, seasons: 1});
 // El historial conserva el contentId y, para series, episodeId.
 db.viewing_sessions.find({contentId: "CNT-002"}, {profileId: 1, episodeId: 1, subscriptionId: 1});
 // Elegir una base de medición propia y registrar tamaño, plan y contadores.
-db.contents.find({status: "published", type: "movie", ageRating: {$gte: 0, $lte: 12}})
+db.contents.find({status: "published", type: "movie", ageRating: {$in: [0, 7, 12]}})
   .sort({title: 1, _id: 1}).limit(20).explain("executionStats");
 ```
 

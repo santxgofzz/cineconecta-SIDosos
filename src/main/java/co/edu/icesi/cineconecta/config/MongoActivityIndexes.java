@@ -33,19 +33,19 @@ public class MongoActivityIndexes implements ApplicationRunner {
     @Override
     public void run(ApplicationArguments args) {
         IndexOperations myList = mongo.indexOps(MyListItemDocument.COLLECTION);
-        myList.ensureIndex(new Index().on("profileId", Sort.Direction.ASC).on("contentId", Sort.Direction.ASC)
+        myList.createIndex(new Index().on("profileId", Sort.Direction.ASC).on("contentId", Sort.Direction.ASC)
                 .unique().named("uq_my_list_profile_content"));
 
         IndexOperations sessions = mongo.indexOps(ViewingSessionDocument.COLLECTION);
-        sessions.ensureIndex(new Index().on("startedAt", Sort.Direction.ASC).on("subscriptionId", Sort.Direction.ASC)
+        sessions.createIndex(new Index().on("startedAt", Sort.Direction.ASC).on("subscriptionId", Sort.Direction.ASC)
                 .named("ix_sessions_period_sub"));
-        sessions.ensureIndex(new Index().on("profileId", Sort.Direction.ASC).on("startedAt", Sort.Direction.DESC)
+        sessions.createIndex(new Index().on("profileId", Sort.Direction.ASC).on("startedAt", Sort.Direction.DESC)
                 .named("ix_sessions_profile_history"));
 
         IndexOperations progress = mongo.indexOps(ViewingProgressDocument.COLLECTION);
-        progress.ensureIndex(new Index().on("profileId", Sort.Direction.ASC).on("unitKey", Sort.Direction.ASC)
+        progress.createIndex(new Index().on("profileId", Sort.Direction.ASC).on("unitKey", Sort.Direction.ASC)
                 .unique().named("uq_progress_profile_unit"));
-        progress.ensureIndex(new Index().on("profileId", Sort.Direction.ASC).on("completed", Sort.Direction.ASC)
+        progress.createIndex(new Index().on("profileId", Sort.Direction.ASC).on("completed", Sort.Direction.ASC)
                 .on("lastActivityAt", Sort.Direction.DESC).named("ix_progress_continue"));
         log.info("Índices de my_list, viewing_sessions y viewing_progress verificados");
     }
