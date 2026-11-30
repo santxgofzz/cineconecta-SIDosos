@@ -11,6 +11,7 @@ import org.springframework.dao.DataAccessException;
 import org.springframework.stereotype.Service;
 
 import java.time.Instant;
+import java.util.Optional;
 
 /**
  * RF-16: autoriza una reproducción consultando ambas bases, en este orden:
@@ -81,6 +82,19 @@ public class PlaybackAuthorizationService {
         }
         return new PlaybackGrant(profile, subscriptionId, content, null, content.id(), content.title(),
                 requirePositive(content.durationSeconds()));
+    }
+
+    /** Consulta la duración vigente del contenido/episodio para adaptar reproducciones activas ante ediciones. */
+    public Optional<Integer> currentDurationSeconds(String contentId, String episodeId) {
+        try {
+            return catalog.findById(contentId)
+                    .flatMap(c -> episodeId == null || episodeId.isBlank()
+                            ? Optional.ofNullable(c.durationSeconds())
+                            : c.findEpisode(episodeId).map(CatalogEntry.Episode::durationSeconds))
+                    .filter(d -> d > 0);
+        } catch (DataAccessException ex) {
+            return Optional.empty();
+        }
     }
 
     private static int requirePositive(Integer duration) {

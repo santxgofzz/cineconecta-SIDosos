@@ -4,6 +4,7 @@ import co.edu.icesi.cineconecta.common.error.ApiException;
 import co.edu.icesi.cineconecta.common.error.ErrorCodes;
 import co.edu.icesi.cineconecta.common.resilience.TransientRetry;
 import co.edu.icesi.cineconecta.integration.AccountDataGateway;
+import co.edu.icesi.cineconecta.integration.CatalogEntry;
 import co.edu.icesi.cineconecta.integration.CatalogGateway;
 import co.edu.icesi.cineconecta.integration.ProfileGuard;
 import co.edu.icesi.cineconecta.persistence.mongo.document.ViewingProgressDocument;
@@ -48,7 +49,7 @@ class ActivityServiceTest {
 
     private static ViewingProgressDocument pending(String contentId, String episodeId, int pos, Instant at) {
         return ViewingProgressDocument.of(PROFILE, contentId, episodeId, episodeId == null ? contentId : episodeId,
-                pos, false, at, "SES-" + contentId);
+                pos, false, at, "SES-" + contentId, 1);
     }
 
     @Test
@@ -84,13 +85,76 @@ class ActivityServiceTest {
     }
 
     @Test
-    void continueWatchingClampsPositionWhenCatalogDurationShrinks() {
+    @DisplayName("CP01/CP02: Al reducirse la duración y cruzar el 90 %, se marca completado y sale de Continuar viendo")
+    void continueWatchingReconcilesCompletedAndExcludesWhenDurationShrinksPastThreshold() {
         when(progress.findByProfileIdAndCompletedFalseOrderByLastActivityAtDesc(eq(PROFILE), any())).thenReturn(List.of(
-                pending("CNT-001", null, 1500, T)));
+                pending("CNT-001", null, 950, T)));
+
         var items = activity.continueWatching(ACCOUNT, PROFILE, 5);
-        assertEquals(1000, items.get(0).durationSeconds());
-        assertEquals(1000, items.get(0).positionSeconds());
-        assertEquals(100, items.get(0).percent());
+
+        assertTrue(items.isEmpty());
+        verify(progress).upsert(argThat(saved ->
+                saved.getContentId().equals("CNT-001") && saved.getLastPositionSeconds() == 950 && saved.isCompleted()));
+    }
+
+    @Test
+    @DisplayName("CP03: Al aumentar la duración de un título pendiente, recalcula el porcentaje y lo conserva")
+    void continueWatchingRecalculatesPercentWhenDurationIncreases() {
+        CatalogEntry extendedMovie = new CatalogEntry("CNT-001", CatalogEntry.MOVIE, "La ruta del viento",
+                "published", 12, 2000, null);
+        when(catalog.findByIds(any())).thenReturn(Map.of("CNT-001", extendedMovie));
+        when(progress.findByProfileIdAndCompletedFalseOrderByLastActivityAtDesc(eq(PROFILE), any())).thenReturn(List.of(
+                pending("CNT-001", null, 500, T)));
+
+        var items = activity.continueWatching(ACCOUNT, PROFILE, 5);
+
+        assertEquals(1, items.size());
+        assertEquals(500, items.get(0).positionSeconds());
+        assertEquals(2000, items.get(0).durationSeconds());
+        assertEquals(25, items.get(0).percent());
+    }
+
+    @Test
+    @DisplayName("CP12: Muchos contenidos retirados en la primera página no impiden recuperar válidos siguientes")
+    void continueWatchingScansNextPagesWhenBatchIsFullOfRetiredItems() {
+        List<ViewingProgressDocument> page0 = List.of(
+                pending("CNT-008", null, 10, T.plusSeconds(30)),
+                pending("CNT-008", null, 20, T.plusSeconds(20)),
+                pending("CNT-008", null, 30, T.plusSeconds(10)));
+        List<ViewingProgressDocument> page1 = List.of(
+                pending("CNT-001", null, 200, T));
+
+        when(progress.findByProfileIdAndCompletedFalseOrderByLastActivityAtDesc(PROFILE, PageRequest.of(0, 3)))
+                .thenReturn(page0);
+        when(progress.findByProfileIdAndCompletedFalseOrderByLastActivityAtDesc(PROFILE, PageRequest.of(1, 3)))
+                .thenReturn(page1);
+
+        var items = activity.continueWatching(ACCOUNT, PROFILE, 1);
+
+        assertEquals(1, items.size());
+        assertEquals("CNT-001", items.get(0).contentId());
+    }
+
+    @Test
+    @DisplayName("CP10: Continuar viendo recupera escrituras parciales desde viewing_sessions sin reintento del cliente")
+    void continueWatchingRecoversPartialWritesFromSessions() {
+        ViewingSessionDocument s = new ViewingSessionDocument("S-RECOVER", PROFILE, SUBSCRIPTION, "CNT-001", null,
+                "CNT-001", "movie", T, 0, 1000);
+        s.setWatchedSeconds(120);
+        s.setLastPositionSeconds(300);
+        s.setLastEventSeq(3);
+        s.setLastEventAt(T.plusSeconds(120));
+
+        when(sessions.findByProfileIdOrderByLastEventAtDesc(eq(PROFILE), any())).thenReturn(List.of(s));
+        when(progress.findByProfileIdAndCompletedFalseOrderByLastActivityAtDesc(eq(PROFILE), any()))
+                .thenReturn(List.of());
+
+        activity.continueWatching(ACCOUNT, PROFILE, 5);
+
+        verify(progress).upsert(argThat(saved ->
+                saved.getLastSessionId().equals("S-RECOVER")
+                        && saved.getLastPositionSeconds() == 300
+                        && saved.getLastEventSeq() == 3));
     }
 
     @Test

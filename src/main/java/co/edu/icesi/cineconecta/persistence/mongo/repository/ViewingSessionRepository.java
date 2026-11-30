@@ -6,6 +6,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.mongodb.repository.MongoRepository;
 
 import java.util.List;
+import java.util.Optional;
 
 /**
  * Las sesiones solo se insertan o se actualizan de forma condicional
@@ -17,4 +18,10 @@ public interface ViewingSessionRepository extends MongoRepository<ViewingSession
 
     /** Sesiones abiertas (sin endedAt) de una unidad, para cerrarlas como interrumpidas. */
     List<ViewingSessionDocument> findByProfileIdAndUnitKeyAndEndedAtIsNull(Long profileId, String unitKey);
+
+    /** Sesión más reciente por actividad de una unidad, fuente de recuperación ante fallos parciales. */
+    Optional<ViewingSessionDocument> findTopByProfileIdAndUnitKeyOrderByLastEventAtDescIdDesc(Long profileId, String unitKey);
+
+    /** Últimas sesiones por actividad del perfil, para recuperar progreso faltante al consultar Continuar viendo. */
+    List<ViewingSessionDocument> findByProfileIdOrderByLastEventAtDesc(Long profileId, Pageable pageable);
 }
