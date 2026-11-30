@@ -5,6 +5,8 @@ import org.springframework.stereotype.Component;
 
 import java.sql.Timestamp;
 import java.time.Instant;
+import java.time.LocalDateTime;
+import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Optional;
 
@@ -49,9 +51,14 @@ public class JdbcAccountDataGateway implements AccountDataGateway {
 
     @Override
     public Optional<Long> findActiveSubscriptionId(long accountId, Instant at) {
-        Timestamp ts = Timestamp.from(at);
+        Timestamp ts = asUtcTimestamp(at);
         List<Long> rows = jdbc.query(SQL_ACTIVE_SUBSCRIPTION, (rs, n) -> rs.getLong(1), accountId, ts, ts);
         return rows.stream().findFirst();
+    }
+
+    /** Oracle guarda TIMESTAMP sin zona; todas las consultas del dominio se alinean a UTC. */
+    static Timestamp asUtcTimestamp(Instant instant) {
+        return Timestamp.valueOf(LocalDateTime.ofInstant(instant, ZoneOffset.UTC));
     }
 
     /** Acepta código de estado 'A' (DM_PROFILE_STATES) o banderas ('1', 'Y', 'S', 'T'). */
