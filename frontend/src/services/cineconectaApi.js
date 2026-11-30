@@ -81,7 +81,7 @@ export async function fetchCsrfToken(force = false) {
     throw new ApiClientError(
       503,
       'SERVICE_UNAVAILABLE',
-      'No se pudo conectar con el servidor CineConecta. Verifica que el backend esté activo.'
+      'No se pudo conectar con CineConecta. Intenta de nuevo.'
     );
   }
   if (!res.ok) {
@@ -104,7 +104,7 @@ function friendlyMessageFor(status, code, serverMessage) {
     if (code === 'AGE_RATING_EXCEEDED') return 'Este contenido supera la clasificación de edad permitida para tu perfil.';
     return 'No tienes permiso para realizar esta operación.';
   }
-  if (status === 503) return 'Una base de datos no está disponible temporalmente. Intenta de nuevo en unos momentos.';
+  if (status === 503) return 'El servicio no está disponible temporalmente. Intenta de nuevo en unos momentos.';
   return `Error del servidor (${status}).`;
 }
 
@@ -133,7 +133,7 @@ async function apiRequest(path, options = {}, retryCsrf = true) {
     throw new ApiClientError(
       503,
       'SERVICE_UNAVAILABLE',
-      'No se pudo conectar con el backend CineConecta. Verifica la conexión o el servidor.'
+      'No se pudo conectar con CineConecta. Verifica tu conexión.'
     );
   }
 

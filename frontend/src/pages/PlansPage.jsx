@@ -135,7 +135,7 @@ export function PlansPage() {
                   ? 'Tu última suscripción venció — renueva para recuperar acceso'
                   : 'Aún no tienes una suscripción vigente'}
               </strong>
-              <p>Selecciona un plan de Oracle y simula el pago para activar 30 días de acceso inmediato.</p>
+              <p>Elige tu plan para activar 30 días de acceso inmediato.</p>
             </div>
           </section>
         )}
@@ -165,7 +165,7 @@ export function PlansPage() {
             </p>
             {error.code === 'PAYMENT_REJECTED' && (
               <p className="cc-inline-hint">
-                No se registró ni el pago ni la suscripción en Oracle. Puedes cambiar la decisión a &quot;Aprobar pago&quot; y reintentar.
+                El pago no pudo procesarse. Puedes intentarlo nuevamente.
               </p>
             )}
             {error.code === 'PROFILE_LIMIT' && (
@@ -179,12 +179,12 @@ export function PlansPage() {
 
         <section className="cc-section" aria-labelledby="planes-heading">
           <h2 id="planes-heading" className="cc-section-title">
-            Planes disponibles en Oracle
+            Planes disponibles
           </h2>
 
           {plans.length === 0 ? (
             <p className="cc-alert cc-alert-info" role="status">
-              No se encontraron planes configurados en Oracle.
+              No hay planes disponibles en este momento.
             </p>
           ) : (
             <form onSubmit={handlePurchase} className="cc-billing-form" aria-labelledby="planes-heading">
@@ -233,7 +233,7 @@ export function PlansPage() {
               </fieldset>
 
               <fieldset className="cc-payment-sim-box">
-                <legend>Simulación de pago (transacción atómica en Oracle)</legend>
+                <legend>Método de pago</legend>
                 {!activeSubscription && excessProfiles > 0 && selectedPlan && (
                   <div className="cc-alert cc-alert-error" role="alert">
                     <p>
@@ -256,7 +256,7 @@ export function PlansPage() {
                       checked={approvePayment === true}
                       onChange={() => setApprovePayment(true)}
                     />
-                    <span>Aprobar pago simulado (registra suscripción y pago juntos)</span>
+                    <span>Aprobar pago</span>
                   </label>
                   <label className="cc-radio-option">
                     <input
@@ -266,7 +266,7 @@ export function PlansPage() {
                       checked={approvePayment === false}
                       onChange={() => setApprovePayment(false)}
                     />
-                    <span>Rechazar pago simulado (prueba que no escribe nada en Oracle)</span>
+                    <span>Simular pago rechazado</span>
                   </label>
                 </div>
 

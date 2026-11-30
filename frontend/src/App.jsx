@@ -41,7 +41,7 @@ export function App() {
           <Route
             path="/profiles"
             element={
-              <ProtectedRoute>
+              <ProtectedRoute requireSubscription>
                 <ProfileSelectPage />
               </ProtectedRoute>
             }
