@@ -12,8 +12,10 @@ DECLARE
     v_con  VARCHAR2(30) := SYS_CONTEXT('USERENV', 'CON_NAME');
     v_db   VARCHAR2(30) := SYS_CONTEXT('USERENV', 'DB_NAME');
 BEGIN
-    IF v_user <> 'CINE_BENCH' OR v_con <> 'FREEPDB1' OR v_db <> 'FREE' THEN
-        RAISE_APPLICATION_ERROR(-20001, 'Conecta solo al esquema CINE_BENCH de FREEPDB1 local.');
+    IF v_user <> 'CINE_BENCH' OR v_con <> 'FREEPDB1' OR v_db NOT IN ('FREE', 'FREEPDB1') THEN
+        RAISE_APPLICATION_ERROR(-20001,
+            'Conecta solo al esquema CINE_BENCH de FREEPDB1 local. Contexto actual: user='
+            || v_user || ', container=' || v_con || ', database=' || v_db || '.');
     END IF;
 END;
 /

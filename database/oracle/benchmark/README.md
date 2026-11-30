@@ -16,7 +16,8 @@ powershell -NoProfile -ExecutionPolicy Bypass -File database/oracle/benchmark/ru
 ```
 
 El runner espera que Oracle esté saludable, concede en el contenedor local los
-privilegios de lectura de V$ necesarios para `DBMS_XPLAN.DISPLAY_CURSOR`,
+privilegios de lectura de catálogo de `DBMS_XPLAN.DISPLAY_CURSOR` (grants
+directos de V$ y `SELECT_CATALOG_ROLE`),
 prepara los datos y ejecuta la medición inicial y posterior. Si esos privilegios
 no están disponibles, SQL*Plus conserva el error en el log y la limitación debe
 reportarse; el plan explicativo `EXPLAIN PLAN` también queda en la evidencia.

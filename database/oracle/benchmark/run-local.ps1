@@ -11,8 +11,14 @@ function New-EphemeralPassword {
 }
 
 function Invoke-DockerLogged([string[]]$DockerArgs, [string]$LogPath) {
-    $output = & docker @DockerArgs 2>&1
-    $exitCode = $LASTEXITCODE
+    $previousPreference = $ErrorActionPreference
+    $ErrorActionPreference = "Continue"
+    try {
+        $output = & docker @DockerArgs 2>&1
+        $exitCode = $LASTEXITCODE
+    } finally {
+        $ErrorActionPreference = $previousPreference
+    }
     $output | Set-Content -LiteralPath $LogPath -Encoding utf8
     if ($exitCode -ne 0) {
         throw "Docker command failed with exit code $exitCode. See $LogPath"
@@ -46,6 +52,20 @@ function Read-PhaseTimings([string]$Text, [string]$Phase) {
     return [ordered]@{ samplesSeconds = $samples; medianSeconds = $sorted[2] }
 }
 
+function Remove-BenchmarkServiceIfPresent([string[]]$ComposeArgs, [string]$Service) {
+    $previousPreference = $ErrorActionPreference
+    $ErrorActionPreference = "Continue"
+    $containerIds = & docker @ComposeArgs ps -aq $Service 2>$null
+    $listExitCode = $LASTEXITCODE
+    if ($LASTEXITCODE -eq 0 -and $containerIds) {
+        & docker @ComposeArgs rm -sf $Service *> $null
+        $removeExitCode = $LASTEXITCODE
+    }
+    $ErrorActionPreference = $previousPreference
+    if ($listExitCode -ne 0) { throw "Could not inspect the benchmark service container (exit $listExitCode)." }
+    if ($containerIds -and $removeExitCode -ne 0) { throw "Could not remove the previous benchmark service container (exit $removeExitCode)." }
+}
+
 Push-Location $repoRoot
 try {
     New-Item -ItemType Directory -Path $evidenceDir -Force | Out-Null
@@ -55,7 +75,7 @@ try {
     $env:CINE_ORACLE_BENCH_ADMIN_PASSWORD = New-EphemeralPassword
     $env:CINE_ORACLE_BENCH_APP_PASSWORD = New-EphemeralPassword
     $compose = @("compose", "--profile", "benchmarks")
-    & docker @compose rm -sf oracle-benchmark *> $null
+    Remove-BenchmarkServiceIfPresent $compose "oracle-benchmark"
     Invoke-DockerLogged ($compose + @("up", "-d", "--force-recreate", "oracle-benchmark")) (Join-Path $evidenceDir "oracle-start-$stamp.log")
 
     $deadline = (Get-Date).AddMinutes(20)
@@ -72,7 +92,7 @@ try {
         throw "Isolated Oracle Free benchmark service did not become healthy."
     }
 
-    Invoke-DockerLogged ($compose + @("exec", "-T", "oracle-benchmark", "bash", "-lc", 'sqlplus -s "sys/$ORACLE_PASSWORD@//localhost:1521/FREEPDB1 as sysdba" @/benchmark/00_grant_plan_views.sql')) (Join-Path $evidenceDir "oracle-grants-$stamp.log")
+    Invoke-DockerLogged ($compose + @("exec", "-T", "oracle-benchmark", "bash", "-lc", 'sqlplus -s "/ as sysdba" @/benchmark/00_grant_plan_views.sql')) (Join-Path $evidenceDir "oracle-grants-$stamp.log")
     Invoke-DockerLogged ($compose + @("exec", "-T", "oracle-benchmark", "bash", "-lc", 'sqlplus -s "$APP_USER/$APP_USER_PASSWORD@//localhost:1521/FREEPDB1" @/benchmark/01_prepare_volume.sql')) (Join-Path $evidenceDir "oracle-volume-$stamp.log")
     Invoke-DockerLogged ($compose + @("exec", "-T", "oracle-benchmark", "bash", "-lc", 'sqlplus -s "$APP_USER/$APP_USER_PASSWORD@//localhost:1521/FREEPDB1" @/benchmark/05_benchmark.sql')) (Join-Path $evidenceDir "oracle-benchmark-$stamp.log")
 
@@ -90,6 +110,12 @@ try {
         estimatedAfter = Read-MarkedText $raw "ESTIMATED_PLAN_AFTER_BEGIN" "ESTIMATED_PLAN_AFTER_END"
         actualAfter = Read-MarkedText $raw "ACTUAL_PLAN_AFTER_BEGIN" "ACTUAL_PLAN_AFTER_END"
     }
+    $actualPlanUnavailable = $plans.actualBefore -match 'User has no SELECT privilege|ORA-\d{5}|SP2-\d{4}' -or
+        $plans.actualAfter -match 'User has no SELECT privilege|ORA-\d{5}|SP2-\d{4}'
+    $actualPlanStatus = if ($actualPlanUnavailable) { "unavailable" } else { "captured" }
+    $actualPlanLimitation = if ($actualPlanUnavailable) {
+        "DBMS_XPLAN.DISPLAY_CURSOR reported insufficient SELECT access to an Oracle V$ fixed view; estimated EXPLAIN PLAN output is available for both phases."
+    } else { $null }
     $metadata = [ordered]@{
         benchmark = "Oracle report ingresos por plan"
         runAt = (Get-Date).ToString("o")
@@ -107,8 +133,10 @@ try {
         afterTiming = $afterTimings
         medianTimeReductionPercent = $reductionPercent
         resultComparison = "passed; both MINUS counts are zero"
+        actualCursorPlanStatus = $actualPlanStatus
+        actualCursorPlanLimitation = $actualPlanLimitation
         plans = $plans
-        notes = "Container and credentials are ephemeral. SQL logs contain DBMS_XPLAN and SQL*Plus timings."
+        notes = "Container and credentials are ephemeral. Estimated DBMS_XPLAN plans and SQL*Plus timings are logged; actual cursor plans are marked separately when Oracle grants permit them."
         evidenceLogs = @(
             "oracle-start-$stamp.log",
             "oracle-grants-$stamp.log",
@@ -121,6 +149,6 @@ try {
 } finally {
     Remove-Item Env:CINE_ORACLE_BENCH_ADMIN_PASSWORD -ErrorAction SilentlyContinue
     Remove-Item Env:CINE_ORACLE_BENCH_APP_PASSWORD -ErrorAction SilentlyContinue
-    & docker compose --profile benchmarks rm -sf oracle-benchmark *> $null
+    Remove-BenchmarkServiceIfPresent @("compose", "--profile", "benchmarks") "oracle-benchmark"
     Pop-Location
 }

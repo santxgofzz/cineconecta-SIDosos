@@ -7,8 +7,14 @@ $prepareLog = Join-Path $evidenceDir "mongodb-prepare-$stamp.log"
 $plansFile = Join-Path $evidenceDir "mongodb-plans-$stamp.json"
 
 function Invoke-DockerLogged([string[]]$DockerArgs, [string]$LogPath) {
-    $output = & docker @DockerArgs 2>&1
-    $exitCode = $LASTEXITCODE
+    $previousPreference = $ErrorActionPreference
+    $ErrorActionPreference = "Continue"
+    try {
+        $output = & docker @DockerArgs 2>&1
+        $exitCode = $LASTEXITCODE
+    } finally {
+        $ErrorActionPreference = $previousPreference
+    }
     $output | Set-Content -LiteralPath $LogPath -Encoding utf8
     if ($exitCode -ne 0) {
         throw "Docker command failed with exit code $exitCode. See $LogPath"
@@ -19,7 +25,21 @@ function Read-MarkedJson([string]$Text, [string]$Begin, [string]$End) {
     $pattern = "(?s)" + [regex]::Escape($Begin) + "\r?\n(.*?)\r?\n" + [regex]::Escape($End)
     $match = [regex]::Match($Text, $pattern)
     if (-not $match.Success) { throw "Missing JSON block $Begin in benchmark log." }
-    return ($match.Groups[1].Value | ConvertFrom-Json -Depth 100)
+    return ($match.Groups[1].Value | ConvertFrom-Json)
+}
+
+function Remove-BenchmarkServiceIfPresent([string[]]$ComposeArgs, [string]$Service) {
+    $previousPreference = $ErrorActionPreference
+    $ErrorActionPreference = "Continue"
+    $containerIds = & docker @ComposeArgs ps -aq $Service 2>$null
+    $listExitCode = $LASTEXITCODE
+    if ($LASTEXITCODE -eq 0 -and $containerIds) {
+        & docker @ComposeArgs rm -sf $Service *> $null
+        $removeExitCode = $LASTEXITCODE
+    }
+    $ErrorActionPreference = $previousPreference
+    if ($listExitCode -ne 0) { throw "Could not inspect the benchmark service container (exit $listExitCode)." }
+    if ($containerIds -and $removeExitCode -ne 0) { throw "Could not remove the previous benchmark service container (exit $removeExitCode)." }
 }
 
 Push-Location $repoRoot
@@ -29,7 +49,7 @@ try {
     if ($LASTEXITCODE -ne 0) { throw "Docker engine is unavailable." }
 
     $compose = @("compose", "--profile", "benchmarks")
-    & docker @compose rm -sf mongodb-benchmark *> $null
+    Remove-BenchmarkServiceIfPresent $compose "mongodb-benchmark"
     Invoke-DockerLogged ($compose + @("up", "-d", "--force-recreate", "mongodb-benchmark")) (Join-Path $evidenceDir "mongodb-start-$stamp.log")
 
     $deadline = (Get-Date).AddMinutes(3)
@@ -75,6 +95,6 @@ try {
 
     Write-Output "MongoDB benchmark complete. Evidence: $plansFile"
 } finally {
-    & docker compose --profile benchmarks rm -sf mongodb-benchmark *> $null
+    Remove-BenchmarkServiceIfPresent @("compose", "--profile", "benchmarks") "mongodb-benchmark"
     Pop-Location
 }

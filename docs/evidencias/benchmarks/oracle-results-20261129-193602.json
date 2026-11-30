@@ -1,0 +1,51 @@
+{
+    "benchmark":  "Oracle report ingresos por plan",
+    "runAt":  "2026-11-29T19:37:34.7335842-05:00",
+    "serverImage":  "gvenzl/oracle-free:23.26.3-slim-faststart",
+    "dockerEnvironment":  "29.2.1|12|8152887296|linux|x86_64",
+    "database":  "FREEPDB1",
+    "schema":  "CINE_BENCH",
+    "accountCount":  200000,
+    "subscriptionCount":  200000,
+    "paymentCount":  200000,
+    "dateWindowLocalBogota":  "[2026-11-01, 2026-12-01)",
+    "timestampWindowStoredUtc":  "[2026-11-01T05:00:00, 2026-12-01T05:00:00)",
+    "warmMeasuredRunsPerPhase":  5,
+    "beforeTiming":  {
+                         "samplesSeconds":  [
+                                                0.06,
+                                                0.06,
+                                                0.08,
+                                                0.07,
+                                                0.07
+                                            ],
+                         "medianSeconds":  0.07
+                     },
+    "afterTiming":  {
+                        "samplesSeconds":  [
+                                               0.09,
+                                               0.06,
+                                               0.06,
+                                               0.04,
+                                               0.05
+                                           ],
+                        "medianSeconds":  0.06
+                    },
+    "medianTimeReductionPercent":  14.29,
+    "resultComparison":  "passed; both MINUS counts are zero",
+    "actualCursorPlanStatus":  "unavailable",
+    "actualCursorPlanLimitation":  "DBMS_XPLAN.DISPLAY_CURSOR reported insufficient SELECT access to an Oracle V$ fixed view; estimated EXPLAIN PLAN output is available for both phases.",
+    "plans":  {
+                  "estimatedBefore":  "PLAN_TABLE_OUTPUT\r\n----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\r\nPlan hash value: 3775129261\r\n\r\n-----------------------------------------------------------\r\n| Id  | Operation\t\t  | Name\t\t  |\r\n-----------------------------------------------------------\r\n|   0 | SELECT STATEMENT\t  |\t\t\t  |\r\n|   1 |  SORT ORDER BY\t\t  |\t\t\t  |\r\n|*  2 |   HASH JOIN OUTER\t  |\t\t\t  |\r\n|*  3 |    HASH JOIN OUTER\t  |\t\t\t  |\r\n|   4 |     VIEW\t\t  | index$_join$_011\t  |\r\n|*  5 |      HASH JOIN\t\t  |\t\t\t  |\r\n|   6 |       INDEX FAST FULL SCAN| BENCH_PLANS_NAME_UK   |\r\n|   7 |       INDEX FAST FULL SCAN| BENCH_PLANS_PK\t  |\r\n|   8 |     VIEW\t\t  |\t\t\t  |\r\n|   9 |      HASH GROUP BY\t  |\t\t\t  |\r\n|* 10 |       FILTER\t\t  |\t\t\t  |\r\n|* 11 |        HASH JOIN\t  |\t\t\t  |\r\n|* 12 | \tTABLE ACCESS FULL | PAYMENTS\t\t  |\r\n|  13 | \tNESTED LOOPS\t  |\t\t\t  |\r\n|  14 | \t FAST DUAL\t  |\t\t\t  |\r\n|  15 | \t TABLE ACCESS FULL| SUBSCRIPTIONS\t  |\r\n|  16 |    VIEW \t\t  |\t\t\t  |\r\n|  17 |     HASH GROUP BY\t  |\t\t\t  |\r\n|* 18 |      FILTER\t\t  |\t\t\t  |\r\n|  19 |       NESTED LOOPS\t  |\t\t\t  |\r\n|  20 |        NESTED LOOPS\t  |\t\t\t  |\r\n|  21 | \tFAST DUAL\t  |\t\t\t  |\r\n|* 22 | \tTABLE ACCESS FULL | SUBSCRIPTIONS\t  |\r\n|* 23 |        INDEX UNIQUE SCAN  | BENCH_PAYMENTS_SUB_UK |\r\n-----------------------------------------------------------\r\n\r\nQuery Block Name / Object Alias (identified by operation id):\r\n-------------------------------------------------------------\r\n\r\n   1 - SEL$848EFA70\r\n   4 - SEL$8DAD9BFC / \"PL\"@\"SEL$1\"\r\n   5 - SEL$8DAD9BFC\r\n   6 - SEL$8DAD9BFC / \"indexjoin$_alias$_001\"@\"SEL$8DAD9BFC\"\r\n   7 - SEL$8DAD9BFC / \"indexjoin$_alias$_002\"@\"SEL$8DAD9BFC\"\r\n   8 - SEL$6C552D9A / \"IP\"@\"SEL$1\"\r\n   9 - SEL$6C552D9A\r\n  12 - SEL$6C552D9A / \"PG\"@\"SEL$3\"\r\n  14 - SEL$6C552D9A / \"DUAL\"@\"SEL$6\"\r\n  15 - SEL$6C552D9A / \"S\"@\"SEL$3\"\r\n  16 - SEL$0A93EDEB / \"SP\"@\"SEL$2\"\r\n  17 - SEL$0A93EDEB\r\n  21 - SEL$0A93EDEB / \"DUAL\"@\"SEL$6\"\r\n  22 - SEL$0A93EDEB / \"S\"@\"SEL$5\"\r\n  23 - SEL$0A93EDEB / \"PAGO_CONFIRMADO\"@\"SEL$8\"\r\n\r\nPredicate Information (identified by operation id):\r\n---------------------------------------------------\r\n\r\n   2 - access(\"SP\".\"PLANID\"(+)=\"PL\".\"PLANID\")\r\n   3 - access(\"IP\".\"PLANID\"(+)=\"PL\".\"PLANID\")\r\n   5 - access(ROWID=ROWID)\r\n  10 - filter(CAST(:FECHA_FIN AS TIMESTAMP)\u003eCAST(:FECHA_INICIO AS\r\n\t      TIMESTAMP))\r\n  11 - access(\"S\".\"SUBSCRIPTIONID\"=\"PG\".\"SUBSCRIPTIONS_SUBSCRIPTIONID\")\r\n  12 - filter(\"PG\".\"PAIDAT\"\u003e=CAST(:FECHA_INICIO AS TIMESTAMP) AND\r\n\t      \"PG\".\"PAIDAT\"\u003cCAST(:FECHA_FIN AS TIMESTAMP))\r\n  18 - filter(CAST(:FECHA_FIN AS TIMESTAMP)\u003eCAST(:FECHA_INICIO AS\r\n\t      TIMESTAMP))\r\n  22 - filter(\"S\".\"STARTSAT\"\u003e=CAST(:FECHA_INICIO AS TIMESTAMP) AND\r\n\t      \"S\".\"STARTSAT\"\u003cCAST(:FECHA_FIN AS TIMESTAMP))\r\n  23 - access(\"PAGO_CONFIRMADO\".\"SUBSCRIPTIONS_SUBSCRIPTIONID\"=\"S\".\"SUBS\r\n\t      CRIPTIONID\")\r\n\r\n67 rows selected.\r\n\r\nElapsed: 00:00:00.36",
+                  "actualBefore":  "PLAN_TABLE_OUTPUT\r\n----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\r\nUser has no SELECT privilege on V$SESSION\r\n\r\nElapsed: 00:00:00.04",
+                  "estimatedAfter":  "PLAN_TABLE_OUTPUT\r\n----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\r\nPlan hash value: 16550970\r\n\r\n--------------------------------------------------------------------------------\r\n| Id  | Operation\t\t\t\t   | Name\t\t       |\r\n--------------------------------------------------------------------------------\r\n|   0 | SELECT STATEMENT\t\t\t   |\t\t\t       |\r\n|   1 |  SORT ORDER BY\t\t\t\t   |\t\t\t       |\r\n|*  2 |   HASH JOIN OUTER\t\t\t   |\t\t\t       |\r\n|*  3 |    HASH JOIN OUTER\t\t\t   |\t\t\t       |\r\n|   4 |     VIEW\t\t\t\t   | index$_join$_011\t       |\r\n|*  5 |      HASH JOIN\t\t\t\t   |\t\t\t       |\r\n|   6 |       INDEX FAST FULL SCAN\t\t   | BENCH_PLANS_NAME_UK       |\r\n|   7 |       INDEX FAST FULL SCAN\t\t   | BENCH_PLANS_PK\t       |\r\n|   8 |     VIEW\t\t\t\t   |\t\t\t       |\r\n|   9 |      HASH GROUP BY\t\t\t   |\t\t\t       |\r\n|* 10 |       FILTER\t\t\t\t   |\t\t\t       |\r\n|* 11 |        HASH JOIN\t\t\t   |\t\t\t       |\r\n|  12 | \tNESTED LOOPS\t\t\t   |\t\t\t       |\r\n|  13 | \t FAST DUAL\t\t\t   |\t\t\t       |\r\n|* 14 | \t INDEX RANGE SCAN\t\t   | IX_BENCH_PAY_PAID_SUB_AMT |\r\n|  15 | \tTABLE ACCESS FULL\t\t   | SUBSCRIPTIONS\t       |\r\n|  16 |    VIEW \t\t\t\t   |\t\t\t       |\r\n|  17 |     HASH GROUP BY\t\t\t   |\t\t\t       |\r\n|* 18 |      FILTER\t\t\t\t   |\t\t\t       |\r\n|  19 |       NESTED LOOPS\t\t\t   |\t\t\t       |\r\n|  20 |        NESTED LOOPS\t\t\t   |\t\t\t       |\r\n|  21 | \tFAST DUAL\t\t\t   |\t\t\t       |\r\n|  22 | \tTABLE ACCESS BY INDEX ROWID BATCHED| SUBSCRIPTIONS\t       |\r\n|* 23 | \t INDEX RANGE SCAN\t\t   | IX_BENCH_SUBS_START_PLAN  |\r\n|* 24 |        INDEX UNIQUE SCAN\t\t   | BENCH_PAYMENTS_SUB_UK     |\r\n--------------------------------------------------------------------------------\r\n\r\nQuery Block Name / Object Alias (identified by operation id):\r\n-------------------------------------------------------------\r\n\r\n   1 - SEL$848EFA70\r\n   4 - SEL$8DAD9BFC / \"PL\"@\"SEL$1\"\r\n   5 - SEL$8DAD9BFC\r\n   6 - SEL$8DAD9BFC / \"indexjoin$_alias$_001\"@\"SEL$8DAD9BFC\"\r\n   7 - SEL$8DAD9BFC / \"indexjoin$_alias$_002\"@\"SEL$8DAD9BFC\"\r\n   8 - SEL$6C552D9A / \"IP\"@\"SEL$1\"\r\n   9 - SEL$6C552D9A\r\n  13 - SEL$6C552D9A / \"DUAL\"@\"SEL$6\"\r\n  14 - SEL$6C552D9A / \"PG\"@\"SEL$3\"\r\n  15 - SEL$6C552D9A / \"S\"@\"SEL$3\"\r\n  16 - SEL$0A93EDEB / \"SP\"@\"SEL$2\"\r\n  17 - SEL$0A93EDEB\r\n  21 - SEL$0A93EDEB / \"DUAL\"@\"SEL$6\"\r\n  22 - SEL$0A93EDEB / \"S\"@\"SEL$5\"\r\n  23 - SEL$0A93EDEB / \"S\"@\"SEL$5\"\r\n  24 - SEL$0A93EDEB / \"PAGO_CONFIRMADO\"@\"SEL$8\"\r\n\r\nPredicate Information (identified by operation id):\r\n---------------------------------------------------\r\n\r\n   2 - access(\"SP\".\"PLANID\"(+)=\"PL\".\"PLANID\")\r\n   3 - access(\"IP\".\"PLANID\"(+)=\"PL\".\"PLANID\")\r\n   5 - access(ROWID=ROWID)\r\n  10 - filter(CAST(:FECHA_FIN AS TIMESTAMP)\u003eCAST(:FECHA_INICIO AS\r\n\t      TIMESTAMP))\r\n  11 - access(\"S\".\"SUBSCRIPTIONID\"=\"PG\".\"SUBSCRIPTIONS_SUBSCRIPTIONID\")\r\n  14 - access(\"PG\".\"PAIDAT\"\u003e=CAST(:FECHA_INICIO AS TIMESTAMP) AND\r\n\t      \"PG\".\"PAIDAT\"\u003cCAST(:FECHA_FIN AS TIMESTAMP))\r\n  18 - filter(CAST(:FECHA_FIN AS TIMESTAMP)\u003eCAST(:FECHA_INICIO AS\r\n\t      TIMESTAMP))\r\n  23 - access(\"S\".\"STARTSAT\"\u003e=CAST(:FECHA_INICIO AS TIMESTAMP) AND\r\n\t      \"S\".\"STARTSAT\"\u003cCAST(:FECHA_FIN AS TIMESTAMP))\r\n  24 - access(\"PAGO_CONFIRMADO\".\"SUBSCRIPTIONS_SUBSCRIPTIONID\"=\"S\".\"SUBS\r\n\t      CRIPTIONID\")\r\n\r\n69 rows selected.\r\n\r\nElapsed: 00:00:00.05",
+                  "actualAfter":  "PLAN_TABLE_OUTPUT\r\n----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\r\nUser has no SELECT privilege on V$SESSION\r\n\r\nElapsed: 00:00:00.01"
+              },
+    "notes":  "Container and credentials are ephemeral. Estimated DBMS_XPLAN plans and SQL*Plus timings are logged; actual cursor plans are marked separately when Oracle grants permit them.",
+    "evidenceLogs":  [
+                         "oracle-start-20261129-193602.log",
+                         "oracle-grants-20261129-193602.log",
+                         "oracle-volume-20261129-193602.log",
+                         "oracle-benchmark-20261129-193602.log"
+                     ]
+}

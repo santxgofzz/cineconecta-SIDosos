@@ -1,0 +1,121 @@
+﻿
+PL/SQL procedure successfully completed.
+
+Elapsed: 00:00:00.01
+
+PL/SQL procedure successfully completed.
+
+Elapsed: 00:00:00.07
+
+PL/SQL procedure successfully completed.
+
+Elapsed: 00:00:00.01
+
+PL/SQL procedure successfully completed.
+
+Elapsed: 00:00:00.01
+
+PL/SQL procedure successfully completed.
+
+Elapsed: 00:00:00.00
+
+PL/SQL procedure successfully completed.
+
+Elapsed: 00:00:00.01
+
+PL/SQL procedure successfully completed.
+
+Elapsed: 00:00:00.00
+
+Table created.
+
+Elapsed: 00:00:00.07
+
+Table created.
+
+Elapsed: 00:00:00.02
+
+Table created.
+
+Elapsed: 00:00:00.02
+
+Table created.
+
+Elapsed: 00:00:00.02
+
+Table created.
+
+Elapsed: 00:00:00.01
+
+Table created.
+
+Elapsed: 00:00:00.01
+
+1 row created.
+
+Elapsed: 00:00:02.23
+
+1 row created.
+
+Elapsed: 00:00:00.00
+
+1 row created.
+
+Elapsed: 00:00:00.00
+
+1 row created.
+
+Elapsed: 00:00:00.00
+
+1 row created.
+
+Elapsed: 00:00:00.00
+
+1 row created.
+
+Elapsed: 00:00:00.01
+
+1 row created.
+
+Elapsed: 00:00:00.00
+
+1 row created.
+
+Elapsed: 00:00:00.00
+
+200000 rows created.
+
+Elapsed: 00:00:01.80
+
+200000 rows created.
+
+Elapsed: 00:00:01.22
+
+200000 rows created.
+
+Elapsed: 00:00:02.40
+
+PL/SQL procedure successfully completed.
+
+Elapsed: 00:00:01.01
+Volumen determinista preparado en esquema aislado CINE_BENCH:
+
+TABLE_NAME     ROW_COUNT
+------------- ----------
+PLANS		       8
+ACCOUNTS	  200000
+SUBSCRIPTIONS	  200000
+PAYMENTS	  200000
+
+4 rows selected.
+
+Elapsed: 00:00:00.01
+Integridad: cero pagos faltantes, cero pagos duplicados y cero cuentas con suscripciones solapadas.
+
+MISSING_PAYMENTS PAYMENT_CARDINALITY_ERRORS OVERLAPPING_PERIODS
+---------------- -------------------------- -------------------
+	       0			  0		      0
+
+1 row selected.
+
+Elapsed: 00:00:00.13

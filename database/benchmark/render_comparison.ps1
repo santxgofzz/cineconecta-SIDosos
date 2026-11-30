@@ -1,4 +1,4 @@
-$ErrorActionPreference = "Stop"
+﻿$ErrorActionPreference = "Stop"
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot "..\..")).Path
 $evidenceDir = Join-Path $repoRoot "docs\evidencias\benchmarks"
 $oracleFile = Get-ChildItem -LiteralPath $evidenceDir -Filter "oracle-results-*.json" |
@@ -9,8 +9,8 @@ if (-not $oracleFile -or -not $mongoFile) {
     throw "Run the isolated Oracle and MongoDB benchmark scripts before rendering a comparison."
 }
 
-$oracle = Get-Content -LiteralPath $oracleFile.FullName -Raw -Encoding utf8 | ConvertFrom-Json -Depth 100
-$mongo = Get-Content -LiteralPath $mongoFile.FullName -Raw -Encoding utf8 | ConvertFrom-Json -Depth 100
+$oracle = Get-Content -LiteralPath $oracleFile.FullName -Raw -Encoding utf8 | ConvertFrom-Json
+$mongo = Get-Content -LiteralPath $mongoFile.FullName -Raw -Encoding utf8 | ConvertFrom-Json
 if ($oracle.resultComparison -ne "passed; both MINUS counts are zero" -or
     -not $mongo.resultEquivalence.equivalent) {
     throw "A benchmark did not verify before/after result equivalence."
@@ -45,11 +45,35 @@ function New-Panel([string]$Title, [string]$Unit, [double]$Before, [double]$Afte
 "@
 }
 
+$oraclePanel = @{
+    Title = "Oracle - mediana de consulta"; Unit = "ms"
+    Before = [double]$oracle.beforeTiming.medianSeconds * 1000
+    After = [double]$oracle.afterTiming.medianSeconds * 1000
+    X = 32; Y = 68
+}
+$mongoMedianPanel = @{
+    Title = "MongoDB - mediana caliente"; Unit = "ms"
+    Before = [double]$mongo.comparison.warmMedianBeforeMs
+    After = [double]$mongo.comparison.warmMedianAfterMs
+    X = 468; Y = 68
+}
+$mongoExplainPanel = @{
+    Title = "MongoDB - explain executionTimeMillis"; Unit = "ms"
+    Before = [double]$mongo.beforeMeasurement.executionTimeMillis
+    After = [double]$mongo.afterMeasurement.executionTimeMillis
+    X = 32; Y = 284
+}
+$mongoDocsPanel = @{
+    Title = "MongoDB - documentos examinados"; Unit = "docs"
+    Before = [double]$mongo.beforeMeasurement.totalDocsExamined
+    After = [double]$mongo.afterMeasurement.totalDocsExamined
+    X = 468; Y = 284
+}
 $panels = @(
-    (New-Panel "Oracle — mediana de consulta" "ms" ($oracle.beforeTiming.medianSeconds * 1000) ($oracle.afterTiming.medianSeconds * 1000) 32 68),
-    (New-Panel "MongoDB — mediana caliente" "ms" $mongo.comparison.warmMedianBeforeMs $mongo.comparison.warmMedianAfterMs 468 68),
-    (New-Panel "MongoDB — explain executionTimeMillis" "ms" $mongo.beforeMeasurement.executionTimeMillis $mongo.afterMeasurement.executionTimeMillis 32 284),
-    (New-Panel "MongoDB — documentos examinados" "docs" $mongo.beforeMeasurement.totalDocsExamined $mongo.afterMeasurement.totalDocsExamined 468 284)
+    (New-Panel @oraclePanel),
+    (New-Panel @mongoMedianPanel),
+    (New-Panel @mongoExplainPanel),
+    (New-Panel @mongoDocsPanel)
 ) -join [Environment]::NewLine
 
 $oracleRun = Escape-Svg $oracle.runAt
