@@ -3,10 +3,17 @@
 El informe con consultas, evidencia de planes, mediciones y reflexión sobre el
 uso de IA está en [`informe-benchmark.md`](informe-benchmark.md).
 
-La aplicación usa Oracle para el modelo relacional. Este benchmark es una
-comparación aislada en **PostgreSQL y MongoDB**; no cambia la configuración ni
-las consultas operativas de la aplicación. El modelo PostgreSQL replica las
-tablas `PLANS`, `SUBSCRIPTIONS` y `PAYMENTS` necesarias para el informe por plan.
+La aplicación usa **Oracle y MongoDB**. El benchmark de Oracle del informe de
+ingresos y el de MongoDB de consumo son las mediciones principales; ambos tienen
+runners aislados en sus respectivos directorios. Las mediciones PostgreSQL que
+se describen aquí son históricas y complementarias: PostgreSQL no es el motor
+relacional de runtime y sus resultados no sustituyen los de Oracle.
+
+Reproduce los benchmarks principales con
+[`instrucciones Oracle`](../oracle/benchmark/README.md) y
+[`instrucciones MongoDB`](../mongodb/benchmark/README.md).
+El resumen y los artefactos quedan en `docs/evidencias/benchmarks/`; el gráfico
+se genera con `render_comparison.ps1` cuando ambos runners hayan terminado.
 
 ## Volumen
 
