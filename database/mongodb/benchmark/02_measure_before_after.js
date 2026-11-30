@@ -17,8 +17,8 @@
 
   const pipeline = [
     { $match: { startedAt: {
-      $gte: ISODate("2026-11-01T00:00:00Z"),
-      $lt: ISODate("2026-12-01T00:00:00Z")
+      $gte: ISODate("2026-11-01T05:00:00Z"),
+      $lt: ISODate("2026-12-01T05:00:00Z")
     } } },
     { $group: {
       _id: { subscriptionId: "$subscriptionId", contentType: "$contentTypeSnapshot" },
@@ -45,6 +45,23 @@
     return sorted[Math.floor(sorted.length / 2)];
   }
 
+  function normalizeResults(results) {
+    return results.map(row => ({
+      subscriptionId: String(row._id.subscriptionId),
+      contentType: row._id.contentType,
+      sessions: String(row.sessions),
+      watchedSeconds: String(row.watchedSeconds),
+      profileIds: row.profileIds.map(String).sort()
+    })).sort((left, right) =>
+      left.subscriptionId.localeCompare(right.subscriptionId)
+      || left.contentType.localeCompare(right.contentType));
+  }
+
+  let beforeResults;
+  let afterResults;
+  let beforeMeasurement;
+  let afterMeasurement;
+
   function measure(phase) {
     const explain = sessions.explain("executionStats").aggregate(pipeline);
     const cursorStage = (explain.stages || []).find(stage => stage.$cursor)?.$cursor;
@@ -56,29 +73,42 @@
     collectPlanDetails(winningPlan, stages, indexes);
 
     const runTimesMs = [];
-    let outputGroups = 0;
+    let results = [];
     for (let run = 0; run < 5; run++) {
       const start = Date.now();
-      outputGroups = sessions.aggregate(pipeline).toArray().length;
+      results = sessions.aggregate(pipeline).toArray();
       runTimesMs.push(Date.now() - start);
     }
 
-    printjson({
+    const normalized = normalizeResults(results);
+    if (phase === "before") beforeResults = normalized;
+    else afterResults = normalized;
+
+    const summary = {
       phase,
       mongoVersion: db.version(),
-      queryWindowUtc: ["2026-11-01T00:00:00Z", "2026-12-01T00:00:00Z"],
+      queryWindowUtc: ["2026-11-01T05:00:00Z", "2026-12-01T05:00:00Z"],
       inputDocuments: stats.nReturned,
-      documentsExamined: stats.totalDocsExamined,
-      indexKeysExamined: stats.totalKeysExamined,
-      explainExecutionMs: stats.executionTimeMillis,
-      outputGroups,
+      totalDocsExamined: stats.totalDocsExamined,
+      totalKeysExamined: stats.totalKeysExamined,
+      executionTimeMillis: stats.executionTimeMillis,
+      outputGroups: normalized.length,
       warmRunTimesMs: runTimesMs,
       warmRunMedianMs: median(runTimesMs),
       winningPlanStages: [...stages],
       indexNames: [...indexes],
       winningPlan,
+      executionStages: planRoot.executionStats?.executionStages || null,
       aggregationStages: (explain.stages || []).map(stage => Object.keys(stage)[0])
-    });
+    };
+    print(`EXPLAIN_JSON_BEGIN_${phase.toUpperCase()}`);
+    print(EJSON.stringify(explain, null, 2, { relaxed: false }));
+    print(`EXPLAIN_JSON_END_${phase.toUpperCase()}`);
+    print(`MEASUREMENT_JSON_BEGIN_${phase.toUpperCase()}`);
+    print(JSON.stringify(summary, null, 2));
+    print(`MEASUREMENT_JSON_END_${phase.toUpperCase()}`);
+    if (phase === "before") beforeMeasurement = summary;
+    else afterMeasurement = summary;
   }
 
   print("ANTES: solo el índice automático _id_. Las cinco ejecuciones son lecturas calientes.");
@@ -91,6 +121,35 @@
 
   print("DESPUÉS: índice temporal y de agrupación. Misma consulta y periodo.");
   measure("after");
+  const beforeJson = EJSON.stringify(beforeResults, null, 0, { relaxed: false });
+  const afterJson = EJSON.stringify(afterResults, null, 0, { relaxed: false });
+  print("RESULT_EQUIVALENCE_JSON_BEGIN");
+  print(EJSON.stringify({
+    equivalent: beforeJson === afterJson,
+    beforeGroups: beforeResults.length,
+    afterGroups: afterResults.length,
+    beforeSessionTotal: beforeResults.reduce((sum, row) => sum + Number(row.sessions), 0),
+    afterSessionTotal: afterResults.reduce((sum, row) => sum + Number(row.sessions), 0),
+    beforeWatchedSeconds: beforeResults.reduce((sum, row) => sum + Number(row.watchedSeconds), 0),
+    afterWatchedSeconds: afterResults.reduce((sum, row) => sum + Number(row.watchedSeconds), 0)
+  }, null, 2, { relaxed: false }));
+  print("RESULT_EQUIVALENCE_JSON_END");
+  if (beforeJson !== afterJson) throw Error("Before/after result groups are not equivalent.");
+  const reduction = (before, after) => before > 0 ? Number(((before - after) * 100 / before).toFixed(2)) : null;
+  print("METRICS_COMPARISON_JSON_BEGIN");
+  print(JSON.stringify({
+    executionTimeReductionPercent: reduction(beforeMeasurement.executionTimeMillis, afterMeasurement.executionTimeMillis),
+    documentsExaminedReductionPercent: reduction(beforeMeasurement.totalDocsExamined, afterMeasurement.totalDocsExamined),
+    keysExaminedBefore: beforeMeasurement.totalKeysExamined,
+    keysExaminedAfter: afterMeasurement.totalKeysExamined,
+    warmMedianBeforeMs: beforeMeasurement.warmRunMedianMs,
+    warmMedianAfterMs: afterMeasurement.warmRunMedianMs,
+    warmMedianReductionPercent: reduction(beforeMeasurement.warmRunMedianMs, afterMeasurement.warmRunMedianMs),
+    outputGroupsBefore: beforeMeasurement.outputGroups,
+    outputGroupsAfter: afterMeasurement.outputGroups,
+    equivalenceVerified: true
+  }, null, 2));
+  print("METRICS_COMPARISON_JSON_END");
   printjson({ indexes: sessions.getIndexes() });
   const storage = db.runCommand({ collStats: collectionName, scale: 1 });
   printjson({

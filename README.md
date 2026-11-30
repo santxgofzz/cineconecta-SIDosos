@@ -1,98 +1,132 @@
-# CineConecta - Sistemas Intensivos de Datos II
+# CineConecta — Sistemas Intensivos de Datos II
 
-## Integrantes
-- Santiago Florez Solarte
-- Johan David Mora Guzman
-- Juan José Aponza
-- Juan Felipe Zuñiga
-- Juan David Fajardo
+Plataforma universitaria de streaming con Java 21, Spring Boot, React, Thymeleaf,
+Oracle y MongoDB. Oracle es fuente de verdad para cuentas, perfiles,
+suscripciones y pagos; MongoDB conserva catálogo y actividad de reproducción.
 
-**Estado:** aplicación modular implementada con persistencia políglota (Oracle + MongoDB). Quedan pendientes las evidencias finales sobre Oracle real (`04_indexes.sql`, `05_benchmark.sql`, `BillingOracleIntegrationTest`), la actualización visual de `docs/modelos/diagrama-mongo.png` / `modelo-relacional.pdf` y completar `docs/ia/uso-de-ia.md`.
-Stack: Java 21, Spring Boot 3.5.16, Spring MVC/Thymeleaf, Spring Security,
-Spring Data JPA + JDBC (Oracle) y Spring Data MongoDB (más cliente React + Vite
-en `frontend/` para autenticación, contratación de planes, perfiles, catálogo, Mi lista, Continuar viendo y reproducción simulada).
+## Configurar y ejecutar
 
-## Qué tiene hoy?
+Se requieren JDK 21, Maven y acceso a los motores configurados. Spring Boot no
+carga `.env` automáticamente: las variables deben existir en el entorno del
+proceso o en la configuración del IDE.
 
-- `docs/`: enunciado, rúbrica, MR, modelo documental, diagrama Mongo, reflexión IA y evidencias (`docs/evidencias/` y `docs/pruebas/`).
-- `database/mongodb/demo/`: scripts demostrativos (`cineconecta_modelo_demo`), validadores, índices y JSON para generar el diagrama en MongoDB Compass.
-- `database/mongodb/runtime/`: scripts idempotentes para crear/verificar la BD real `cineconecta` (`01_playback_activity.js` .. `08_seed_movies_dataset.js`).
-- `database/oracle/`: esquema relacional (`01_schema.sql`), restricciones (`02_constraints.sql`), datos sintéticos (`03_seed.sql`), permisos mínimos (`07_least_privilege_grants.sql`), reglas de facturación (`subscriptions/`) e informe SQL (`06_report_ingresos_y_suscripciones_por_plan.sql`).
-- `src/`: módulos `account`, `profile`, `subscription`, `catalog`, `watchlist`, `playback`, `admin`, `report`, `integration` y su suite de pruebas en `src/test/`.
-- `frontend/`: interfaz React + Vite completa (inicio, registro/login en Oracle, planes, perfiles, catálogo, `/mi-lista`, Continuar viendo, historial y reproductor simulado). Ver guía compartida en [`docs/despliegue-compartido.md`](docs/despliegue-compartido.md).
+`application.yml` exige `ORACLE_JDBC_URL`, `ORACLE_USERNAME`,
+`ORACLE_PASSWORD` y `MONGO_URI`; no contiene fallback a Mongo local. El perfil
+`shared` conserva `ddl-auto: validate` y toma las conexiones remotas del entorno.
+También reconoce `ORACLE_SCHEMA`, `SERVER_PORT` y `CORS_ALLOWED_ORIGINS`. No
+incluyas credenciales en Git ni en las evidencias.
 
-## Primeros pasos
-
-1. Instalar JDK 21, Maven 3.6.3+ y un motor MongoDB. Tener acceso a Oracle XE
-   o al servidor Oracle autorizado por el curso.
-2. (Opcional) Levantar Mongo local con `docker compose up -d mongodb`.
-3. Configurar en el sistema/IDE las variables del archivo `.env.example`.
-   **Spring no lee `.env` automáticamente:** hay que definir las variables en
-   el entorno o en la configuración de ejecución del IDE.
-4. En SQL Developer, conecta al esquema dueño en Oracle y ejecuta con **Run Script (F5)**
-   `database/oracle/01_schema.sql`, `database/oracle/02_constraints.sql`,
-   `database/oracle/subscriptions/01_reglas_facturacion.sql` y una sola vez
-   `database/oracle/03_seed.sql` (opcional `07_least_privilege_grants.sql` para `CINECONECTA_APP`).
-5. Preparar MongoDB con los [scripts runtime](database/mongodb/runtime/README.md).
-   Las referencias de actividad deben coincidir con Oracle antes de cargarlas.
-   Mantén la demo en su base propia.
-6. En la raíz del repo: `mvn test`, `mvn spring-boot:run`.
-7. Acceder a `http://localhost:8080/`. La app necesita conexiones Oracle y
-   Mongo válidas para arrancar, aun cuando la página inicial sea básica.
-
-### Catálogo y administración
-
-- `/admin/login` abre el acceso administrativo independiente de MongoDB.
-- `/profiles/{profileId}/catalog` exige la sesión del titular, el perfil
-  propio activo y una suscripción vigente.
-- Consulta el [modelo y decisiones MongoDB](docs/modelos/catalogo-mongodb.md)
-  y las [pruebas del módulo](docs/pruebas/catalogo-mongodb.md).
-
-### Solo demostrar el Mongo del diseño
-
-Si necesitas reproducir el diagrama inicial, usa un MongoDB de prueba y:
+En PowerShell, para ejecutar el perfil compartido con un `.env` local autorizado:
 
 ```powershell
-mongosh "mongodb://localhost:27017" --file database/mongodb/demo/01_crear_colecciones_validadores_indices.js
-mongosh "mongodb://localhost:27017" --file database/mongodb/demo/02_cargar_datos_sinteticos.js
-mongosh "mongodb://localhost:27017" --file database/mongodb/demo/03_verificar_datos_y_consultas.js
+Get-Content .env | ForEach-Object {
+  if ($_ -match '^\s*([^#][^=]+)=(.*)$') {
+    [Environment]::SetEnvironmentVariable($matches[1].Trim(), $matches[2].Trim(), 'Process')
+  }
+}
+$env:SPRING_PROFILES_ACTIVE = 'shared'
+mvn spring-boot:run
 ```
 
-**Atención:** la demo no prueba referencias Oracle ni autorización real y el
-admin de demo no permite iniciar sesión. No cargarla en la base productiva.
+`application-shared.yml` deja `cineconecta.mongo.ensure-indexes=true`; al iniciar
+la aplicación puede crear índices en Atlas. Las pruebas optativas de informes
+sobrescriben esa opción a `false` para hacer lecturas sin cambiar índices. No
+uses un URI `mongodb://localhost` como evidencia del entorno compartido.
 
-## Carpetas Java
+Para desarrollo local, separa el perfil y las bases de prueba según
+[`docs/despliegue-compartido.md`](docs/despliegue-compartido.md). La demostración
+Mongo tiene scripts aislados en `database/mongodb/demo/`; la aplicación compartida
+usa los scripts de `database/mongodb/runtime/` solo cuando el equipo lo autoriza.
 
-- `config`: configuración de conexiones, repositorios y seguridad.
-- `persistence/oracle`: entidades JPA y repositorios Oracle.
-- `persistence/mongo`: documentos y repositorios MongoDB.
-- `account`, `profile`, `subscription`: operaciones del titular y contratación.
-- `catalog`, `watchlist`, `playback`: catálogo, Mi lista y actividad.
-- `admin`, `report`: administración e informes.
-- `integration`: reglas que requieren consultar ambos motores.
-- `common`: errores, respuestas y validaciones compartidas.
+```powershell
+mvn -B test
+Set-Location frontend
+npm ci
+npm run build
+```
 
-Los módulos implementan controladores REST/MVC, servicios transaccionales,
-repositorios Oracle/MongoDB y validaciones de autorización en el servidor.
+El frontend React y el backend pueden ejecutarse por separado; la guía de
+conexión entre ambos y los motores está en
+[`docs/despliegue-compartido.md`](docs/despliegue-compartido.md).
 
-## Flujo de trabajo Git
+## Módulos y responsabilidades
 
-- `main`: versión estable y demostrable.
-- `develop`: integración del equipo.
-- Ramas `feature/*` / `fix/*`: trabajo por módulo y Pull Requests hacia `develop`.
+- `frontend/`: autenticación, planes, perfiles, catálogo, Mi lista y reproducción.
+- `src/main/java/.../account`, `profile`, `subscription`, `catalog`, `watchlist`,
+  `playback`, `admin` e `integration`: backend modular.
+- `src/main/java/.../report` y `src/main/resources/templates/report/`: informes
+  administrativos Thymeleaf y exportaciones CSV.
+- `database/oracle/`: esquema, restricciones, semillas, facturación e informe
+  SQL de ingresos.
+- `database/mongodb/`: modelo documental, catálogo, sesiones y fixtures.
+- `docs/`: enunciado, rúbrica, modelos, despliegue, pruebas y evidencias.
 
-Cada miembro trabaja desde `develop`, hace commits de un cambio entendible,
-abre Pull Request, solicita revisión y evita merges directos a `main`.
+El trabajo de cada módulo permanece a cargo de su responsable. La evidencia de
+Aponza sobre el flujo React con Oracle ESTUD y MongoDB Atlas está en
+[`docs/evidencias/integracion-react-compartida.md`](docs/evidencias/integracion-react-compartida.md).
+Esa evidencia cubre cuentas, perfiles, catálogo y reproducción; no equivale a
+una sesión administrativa de informes.
 
-## Definición de terminado
+## Informes administrativos
 
-Una historia está terminada SOLO cuando: tiene endpoints/pantallas funcionales,
-restricciones del servidor, pruebas, y evidencia reproducible. Los criterios
-obligatorios están en `docs/pruebas/plan.md`.
+`/admin/reportes` y las páginas bajo `/admin/reportes/**` requieren una sesión
+con rol administrativo. La configuración de seguridad del administrador está
+aislada de las sesiones de titulares.
 
-## Seguridad
+- **Ingresos por plan:** Oracle, pagos asociados a suscripciones, período de días
+  locales, totales COP, contrataciones, indicadores, tabla, gráficas horizontales
+  y CSV.
+- **Consumo por plan y tipo:** agregado Mongo de sesiones por
+  `subscriptionId`/tipo; Oracle resuelve la suscripción y su plan histórico. Los
+  segundos se conservan para el cálculo y también se muestran como minutos; los
+  perfiles se deduplican por grupo y globalmente.
+- Ambos filtros interpretan días de `America/Bogota` y consultan los motores con
+  límites UTC semiabiertos. Tabla, indicadores, gráficas y CSV usan el mismo
+  objeto calculado por el servicio.
 
-No incluir credenciales en Git. `SecurityConfig` (`@Order(2)`) autentica a los
-titulares contra `ACCOUNTS` en Oracle (`AccountUserDetailsService` + BCrypt) y
-`AdminSecurityConfig` (`@Order(1)`) aísla el acceso administrativo en MongoDB
-(`/admin/**`, `/api/admin/**`) con su propio contexto de sesión, roles y CSRF.
+La ejecución de solo lectura registrada para noviembre de 2026 encontró dos
+referencias a suscripción sin resolución en Oracle. Se conservaron visibles como
+“Sin plan histórico” y el hallazgo se asignó a Playback/Facturación para
+reconciliación. La evidencia y sus límites están en
+[`docs/evidencias/informes/integracion-real-20261129.md`](docs/evidencias/informes/integracion-real-20261129.md).
+Las capturas renderizadas de informes son una inspección visual; no prueban una
+sesión de navegador iniciada con credenciales administrativas.
+
+Para habilitar de forma optativa las integraciones de informes se usan
+`RUN_REPORT_ORACLE_IT=true` o `RUN_REPORT_POLYGLOT_IT=true`. La segunda requiere
+MongoDB Atlas y su test desactiva la creación de índices. Las pruebas con mocks
+no cuentan como integración real.
+
+## Esquema, facturación y benchmarks
+
+El modelo relacional implementado, el catálogo y el contraste histórico del
+diccionario Oracle están en `docs/modelos/` y `docs/evidencias/oracle/`. Los
+scripts de Santiago en `database/oracle/subscriptions/` incorporan auditoría
+previa, restricciones e informes de verificación. Ejecuta sus verificaciones
+solo con autorización y en el esquema apropiado; algunos tests de facturación
+escriben y limpian registros de prueba.
+
+Los benchmarks Oracle y MongoDB se ejecutan en recursos locales aislados; nunca
+apuntan a Oracle compartido ni a Atlas. Sus scripts, planes, mediciones y
+limitaciones están en `database/oracle/benchmark/`,
+`database/mongodb/benchmark/` y `docs/evidencias/benchmarks/`. PostgreSQL se
+conserva como referencia histórica complementaria, no como benchmark relacional
+principal.
+
+## Documentación de entrega
+
+- [Enunciado oficial](docs/enunciado/EnunciadoPlataformaCineConecta.pdf) y
+  [rúbrica oficial](docs/rubrica/proyecto-Eval3.pdf).
+- [Matriz de trazabilidad de Juan Felipe](docs/specs/juan-felipe/matriz-trazabilidad.md),
+  [matriz de requisitos no funcionales](docs/specs/juan-felipe/matriz-no-funcionales.md)
+  y [matriz de rúbrica](docs/specs/juan-felipe/matriz-rubrica.md).
+- [Evidencias automatizadas](docs/specs/juan-felipe/pruebas.md) y
+  [benchmarks](docs/evidencias/benchmarks/README.md).
+- [Revalidación tras integrar develop](docs/evidencias/informes/revalidacion-post-develop-20261129.md),
+  con resultados, limitaciones y dependencias externas.
+- [Catálogo MongoDB](docs/modelos/catalogo-mongodb.md) y
+  [reflexión de IA](docs/ia/uso-de-ia.md).
+
+Usa `develop` como rama de integración y solicita un Pull Request para integrar
+una rama de trabajo. La integración local de `origin/develop` no publica cambios
+ni realiza merge sobre la rama compartida.

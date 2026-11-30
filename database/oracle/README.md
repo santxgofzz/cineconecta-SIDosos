@@ -1,49 +1,38 @@
 # Scripts Oracle
 
-Fuente: `docs/modelos/modelo-relacional.pdf` (diagrama entregado por el equipo).
-`01_schema.sql` crea las siete tablas del modelo, con sus claves primarias,
-foráneas y restricciones únicas de correo y nombre del plan. Ejecutarlo conectado
-al esquema Oracle que será usado por la aplicación. Solo crea estructura; no
-inserta datos ni cambia objetos existentes.
+Los scripts operativos para el esquema de curso deben ejecutarse con autorización
+y en el esquema dueño adecuado. El perfil Spring `shared` usa `ddl-auto: validate`;
+la aplicación no crea ni modifica tablas al arrancar.
 
-Pendiente de implementar:
+Orden habitual en un esquema vacío de desarrollo/prueba:
 
-1. `02_constraints.sql` - restricciones CHECK y reglas que no representa el MR.
-2. `04_indexes.sql` - índices por consultas y explicación.
-3. `05_benchmark.sql` - comparar una consulta, EXPLAIN PLAN, volumen y mediciones.
+1. `01_schema.sql`: siete tablas, columnas, claves primarias/foráneas y UNIQUE
+   de correo/nombre de plan.
+2. `02_constraints.sql`: checks de dominio, índices funcionales y secuencias
+   `SEQ_ACCOUNTS` / `SEQ_PROFILES`.
+3. `subscriptions/01_reglas_facturacion.sql`: reglas idempotentes de facturación,
+   como máximo un pago por suscripción, referencia única y secuencias para
+   suscripciones/pagos. Requiere que las tablas del paso 1 existan.
+4. `03_seed.sql`: datos sintéticos; ejecutar solo una vez en una base de prueba.
+5. `07_least_privilege_grants.sql`: permisos directos al usuario de aplicación,
+   después de sustituir los propietarios de ejemplo según el curso.
 
-El benchmark comparativo solicitado para PostgreSQL y MongoDB está en
-`database/benchmark/README.md`. PostgreSQL replica las tablas necesarias del
-informe, porque la aplicación operativa sigue usando Oracle; esas mediciones no
-representan el rendimiento de Oracle. La medición específica de Oracle indicada
-como `05_benchmark.sql` continúa pendiente.
+`subscriptions/06_auditoria_previa.sql` y `07_evidencia_integridad.sql` inspeccionan
+registros/constraints antes y después. No correr las pruebas Oracle de facturación
+contra un esquema compartido de otros usuarios: crean y limpian fixtures propios.
 
-`03_seed.sql` agrega datos sinteticos para desarrollo. Ejecutarlo una vez, despues
-de `01_schema.sql`, en un esquema vacio/de prueba. Inserta planes, cuentas, perfiles,
-suscripciones de 30 dias y pagos; no borra ni actualiza filas. Los IDs de perfiles
-(15, 16, 21) y suscripciones (8, 9, 10) coinciden con el fixture de
-`database/mongodb/demo/02_cargar_datos_sinteticos.js`.
-
-Para comprobar el informe, el periodo `2026-10-01` a `2026-12-01` incluye 3
-suscripciones y `$149700` de ingresos. El periodo `2026-11-01` a `2026-12-01`
-incluye 2 suscripciones y `$99800` de ingresos. La fecha final no se incluye.
-Las cuentas usan correos reservados `.invalid` y un hash BCrypt de una clave
-solo de demostracion; no son credenciales para la aplicacion ni para Oracle.
-
-**Reglas críticas:** 30 días, inicio inclusivo/fin exclusivo, pago+suscripción
-atómicos, bloqueo de la cuenta en contratación concurrente, capacidad de perfiles,
-ningún período superpuesto. Las columnas `maxAgeRating` e `isActive` de
-`PROFILES` son directamente las claves foráneas hacia `DM_AGE_RATINGS` y
-`DM_PROFILE_STATES`, evitando columnas duplicadas en el esquema.
-
-Si cambias esos IDs, actualiza las referencias en el fixture Mongo. La demo Mongo
-continua siendo una base aislada y no se transforma por ejecutar la semilla Oracle.
-
-## Informe SQL implementado
+## Consulta administrativa
 
 `06_report_ingresos_y_suscripciones_por_plan.sql` recibe `:fecha_inicio` y
-`:fecha_fin` como parametros `TIMESTAMP` y usa el intervalo `[inicio, fin)`.
-Suma `PAYMENTS.amount` por `PAYMENTS.paidAt` y cuenta suscripciones por
-`SUBSCRIPTIONS.startsAt`, agrupando ambas metricas por el plan de cada
-suscripcion. Devuelve todos los planes, incluidos los que tienen cero
-actividad en el periodo.
+`:fecha_fin` en `[inicio, fin)`. La aplicación usa CTE separadas para agregar pagos
+por `paidAt` y adquisiciones pagadas por `startsAt`, evitando fanout de joins.
+La documentación de integración poliglota y los filtros están en
+`src/main/java/co/edu/icesi/cineconecta/report/README.md`.
+
+## Benchmarks
+
+El benchmark Oracle reproducible está en `database/oracle/benchmark/README.md`.
+Usa Oracle local efímero y no apunta al esquema ESTUD. `EXPLAIN PLAN` estuvo
+disponible; `DBMS_XPLAN.DISPLAY_CURSOR` no lo estuvo por privilegios V$. Los datos,
+planes y limitaciones están en `docs/evidencias/benchmarks/`. Las mediciones de
+PostgreSQL son históricas y complementarias, no sustituyen al benchmark Oracle.

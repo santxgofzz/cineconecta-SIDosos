@@ -1,0 +1,34 @@
+﻿REPORT_DATE_BOUNDARY_JSON_BEGIN
+{
+  "database": "cineconecta_benchmark",
+  "collection": "report_date_boundary_fixture_1796004373090",
+  "boundsUtc": {
+    "fromInclusive": "2026-11-01T05:00:00.000Z",
+    "untilExclusive": "2026-11-02T05:00:00.000Z"
+  },
+  "expected": {
+    "sessions": 3,
+    "watchedSeconds": 210,
+    "distinctProfiles": [
+      7001,
+      7002
+    ]
+  },
+  "actual": {
+    "sessions": 3,
+    "watchedSeconds": 210,
+    "distinctProfiles": [
+      7001,
+      7002
+    ]
+  },
+  "verifies": [
+    "start exactly at lower bound is included",
+    "start before lower bound is excluded even if endedAt is inside",
+    "start just before upper bound is included even if endedAt crosses into next local day",
+    "start exactly at upper bound is excluded",
+    "profile IDs are deduplicated across included sessions"
+  ],
+  "equivalent": true
+}
+REPORT_DATE_BOUNDARY_JSON_END

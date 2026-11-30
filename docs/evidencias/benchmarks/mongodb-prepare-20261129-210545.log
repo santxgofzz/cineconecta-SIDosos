@@ -1,0 +1,9 @@
+﻿{
+  database: 'cineconecta_benchmark',
+  mongoVersion: '8.0.38',
+  collection: 'benchmark_viewing_sessions',
+  documents: 500000,
+  secondaryIndexes: 0,
+  minimumDate: ISODate('2023-01-01T00:00:00.000Z'),
+  maximumDate: ISODate('2026-12-28T16:32:00.000Z')
+}

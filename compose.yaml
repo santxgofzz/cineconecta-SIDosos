@@ -33,6 +33,33 @@ services:
       interval: 5s
       timeout: 3s
       retries: 12
+  mongodb-benchmark:
+    image: mongo:8.0
+    profiles: ["benchmarks"]
+    restart: "no"
+    command: ["mongod", "--bind_ip_all"]
+    volumes:
+      - ./database/mongodb/benchmark:/benchmark:ro
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+  oracle-benchmark:
+    image: gvenzl/oracle-free:23.26.3-slim-faststart
+    profiles: ["benchmarks"]
+    restart: "no"
+    environment:
+      ORACLE_PASSWORD: ${CINE_ORACLE_BENCH_ADMIN_PASSWORD:-}
+      APP_USER: CINE_BENCH
+      APP_USER_PASSWORD: ${CINE_ORACLE_BENCH_APP_PASSWORD:-}
+    volumes:
+      - ./database/oracle/benchmark:/benchmark:ro
+    healthcheck:
+      test: ["CMD", "healthcheck.sh"]
+      interval: 10s
+      timeout: 5s
+      retries: 60
 volumes:
   cineconecta_mongo_data:
   cineconecta_pg_benchmark_data:

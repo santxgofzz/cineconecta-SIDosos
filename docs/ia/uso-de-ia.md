@@ -1,59 +1,61 @@
-# Reflexión sobre el uso de IA (completar como equipo)
+# Reflexión sobre el uso de IA (equipo)
 
-- Herramientas utilizadas y tareas en que ayudaron.
-- Qué sugerencias se aceptaron, modificaron o rechazaron, y por qué.
-- Qué verificamos ejecutando consultas, pruebas y revisiones manuales.
-- Límites: código no probado, referencias Oracle ficticias, riesgos de seguridad.
-- Qué decisiones puede explicar individualmente cada integrante.
+Se utilizó asistencia de IA para inspeccionar código y documentación, proponer
+cambios acotados, generar pruebas, revisar consultas y consolidar evidencia.
+Cada afirmación técnica debe distinguir la inspección de código, los tests con
+mocks y una ejecución contra motores reales. La evidencia compartida no sustituye
+la explicación individual de las decisiones ni permite inferir datos no medidos.
 
+## Catálogo y administración (Johan David Mora Guzmán)
 
-## Catálogo y administración
+Codex asistió la implementación y la revisión del catálogo MongoDB, incluidos
+contratos BSON, clasificación por edad y referencias de episodios. Se compararon
+las proyecciones con datos de prueba y se mantuvieron separadas las pruebas con
+Mongo local y los tests de servicios con mocks. La evidencia de integración React
+con Oracle/Atlas de Aponza documenta un catálogo real y restricciones de perfil;
+la prueba física de dos computadores continúa pendiente según esa evidencia.
 
-Codex asistió la implementación, la revisión de cambios y la ejecución de
-pruebas de la rama de Johan. Contrastó el esquema y la proyección de
-episodios con los ejemplos BSON y contratos de playback. Una prueba detectó
-que la proyección interpretaba el ID de episodio como un ID documental,
-por lo que se fijó el mapeo al campo BSON `id`. La verificación separó los
-resultados de MongoDB real, los de MockMvc y los escenarios con Oracle
-simulado. El recorrido completo en navegador con Oracle y las mediciones
-comparativas quedan pendientes.
+## Informes y persistencia políglota (Juan Felipe Zuñiga)
 
-Las decisiones que Johan debe poder explicar están en el
-[anexo del catálogo](../modelos/catalogo-mongodb.md). La revisión de
-integración por el equipo sigue el flujo del repositorio.
+La asistencia se usó para revisar el enunciado, la rúbrica, la historia Git, los
+modelos, consultas, pruebas y scripts antes de modificar el módulo administrativo.
+Se conservaron los informes Thymeleaf. Se aceptó transformar días locales de
+Bogotá a intervalos UTC semiabiertos, agregar sesiones Mongo por suscripción y
+tipo antes de resolver lotes de IDs en Oracle, y mantener visibles las referencias
+históricas sin correspondencia. Se rechazó presentar PostgreSQL como benchmark
+de Oracle o completar cifras sin mediciones.
 
+La verificación incluyó contratos SQL contra fanout, pruebas del pipeline,
+conversión de segundos a minutos, deduplicación de perfiles, autorización,
+fechas, exportaciones y resultados esperados de fixtures. Se ejecutaron
+benchmarks aislados de Oracle y MongoDB y se conservaron los planes y resultados.
+La integración de informes observada el 29 de noviembre de 2026 fue de solo
+lectura: devolvió diez grupos, 54 sesiones y dos referencias que no resolvían a
+un plan Oracle. Esa ejecución no valida la integridad general de Atlas ni del
+esquema compartido. Los CSV cuentan con cobertura MVC; su nueva comparación
+optativa con resultados reales debe ejecutarse con el entorno Atlas/shared.
 
-## Cuentas, perfiles, seguridad y ajustes de modelo (Juan José Aponza)
+El informe de datos reales y sus limitaciones están en
+[`docs/evidencias/informes/integracion-real-20261129.md`](../evidencias/informes/integracion-real-20261129.md).
+Los benchmarks locales no predicen la latencia compartida: Oracle no permitió
+leer el cursor real con `DBMS_XPLAN.DISPLAY_CURSOR` por privilegios V$, y las
+capturas administrativas existentes son vistas estáticas renderizadas con un
+principal de prueba, no un login administrativo real.
 
-Se utilizó asistencia de IA en los módulos de cuentas y perfiles (`account`,
-`profile`, `SecurityConfig`, `02_constraints.sql`, `07_least_privilege_grants.sql`),
-la interfaz React opcional en `frontend/`, el dataset extendido
-`08_seed_movies_dataset.js` y la resolución de las observaciones del modelo tras
-la revisión del monitor.
+Juan Felipe debe explicar la separación de agregaciones Oracle para evitar
+fanout, `EXISTS`, `$sum`/`$addToSet`, la integración histórica por
+`subscriptionId`, los lotes Oracle de hasta 900 IDs y la diferencia entre un
+plan estimado de Oracle y `executionStats` de MongoDB.
 
-- **Sugerencias aceptadas/modificadas:** se mantuvo `maxAgeRating` e `isActive`
-  como únicas columnas en `PROFILES` apuntando directamente por clave foránea a
-  `DM_AGE_RATINGS` y `DM_PROFILE_STATES`, eliminando las columnas duplicadas
-  `DM_AGE_RATINGS_ageValue` y `DM_PROFILE_STATES_stateCode` junto con sus
-  `CHECK` de sincronización; se eliminó `durationSeconds` de `viewing_progress`
-  para conservarlo únicamente en `contents` y leerlo en `ActivityService`; y se
-  preservó `stateCode` solo en el DTO `ProfileResponse` para mantener compatibilidad
-  con la UI y las pruebas existentes.
-- **Verificación ejecutada:** se validaron los scripts MongoDB contra un
-  contenedor `mongo:8.0` local (`01`..`08`, `05_verificar_playback_activity.js`
-  y 10 pruebas reales de integración MongoDB con Maven), la sintaxis JS/JSON con
-  `node --check` y las pruebas unitarias/MockMvc con `mvn test`, incluyendo el
-  ajuste de `'A'` en `JdbcBillingRepository.SQL_ACTIVE_PROFILES`.
-- **Pendiente de verificación externa:** la ejecución de las pruebas JPA y DDL
-  actualizados contra una instancia real de Oracle (`ddl-auto: validate` y
-  `BillingOracleIntegrationTest` con `RUN_ORACLE_IT=true`) y la exportación
-  definitiva de los archivos visuales (`diagrama-mongo.png` y `modelo-relacional.pdf`).
-- **Integración React completa y entorno compartido (`shared`):** se conectó React
-  (`frontend/`) directamente a todas las APIs REST de Spring Boot con cookies `HttpOnly`,
-  CSRF (`GET /api/auth/csrf`) y CORS; se reemplazó el modo demo/mock local por sesiones
-  reales en Oracle `ESTUD` (`ORACLE_SCHEMA` con permisos mínimos para los integrantes
-  del equipo) y MongoDB Atlas; se añadieron rutas protegidas (`/plans`, `/profiles`,
-  `/mi-lista`, `/profiles/:profileId/catalog`, detalle, actividad y reproductor
-  simulado con guardado periódico cada 5 s); y se corrigió en `application.yml` el
-  mapeo `hibernate.type.preferred_instant_jdbc_type=TIMESTAMP` en UTC tras detectar en
-  vivo el error `ORA-18716` al autenticar cuentas contra Oracle.
+## Cuentas, perfiles, seguridad y frontend (Juan José Aponza)
+
+La evidencia de esta rama documenta el flujo React con Oracle ESTUD y MongoDB
+Atlas, el uso de cookies `HttpOnly`, CSRF, CORS, rutas protegidas y sincronización
+entre sesiones. Durante ese recorrido se detectó y corrigió una conversión UTC
+inconsistente en las consultas de suscripción, y se registraron resultados de
+cuentas, perfiles, catálogo, Mi lista y reproducción. Los detalles verificables
+están en [`docs/evidencias/integracion-react-compartida.md`](../evidencias/integracion-react-compartida.md).
+
+La evidencia de Aponza no demuestra acceso administrativo ni valida los CSV de
+informes. Su prueba física entre dos computadores sigue como pendiente externo.
+No se incluyeron credenciales ni datos de sesión necesarios para autenticarse.

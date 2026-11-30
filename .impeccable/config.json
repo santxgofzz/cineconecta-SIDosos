@@ -29,6 +29,24 @@
         ],
         "createdAt": "2026-11-26T03:44:46.375Z",
         "reason": "Codex review: external catalog.css sets h1 to clamp(2rem,4vw,3.5rem), h2 to 1.35rem, and site.css body to 1rem; detector reports all three as 16px because it does not resolve the stylesheet."
+      },
+      {
+        "rule": "flat-type-hierarchy",
+        "value": "*",
+        "files": [
+          "src/main/resources/templates/report/consumo-por-plan.html"
+        ],
+        "createdAt": "2026-11-30T00:06:31.174Z",
+        "reason": "Agent: report CSS is linked by Thymeleaf th:href; reports.css sets h1 to 2rem and chart h2 to 1.12rem, but the static template scan cannot resolve that link."
+      },
+      {
+        "rule": "broken-image",
+        "value": "*",
+        "files": [
+          "src/main/resources/templates/catalog/fragments.html"
+        ],
+        "createdAt": "2026-11-30T00:06:35.133Z",
+        "reason": "Agent: catalog.js assigns img.src from data-cover; if the URL is invalid the adjacent fallback text remains visible, so the lazy-image markup has no static src by design."
       }
     ]
   }

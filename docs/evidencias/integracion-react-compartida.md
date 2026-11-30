@@ -1,7 +1,8 @@
 # Evidencias de integración React + bases compartidas (Juan José Aponza)
 
-Fecha de verificación: **29 de noviembre de 2026**  
-Rama base: `develop` (`e3a3b70`) + fix de zona horaria UTC en `JdbcAccountDataGateway` y `requireSubscription` en `/profiles` (`frontend/src/App.jsx`).  
+Fecha de verificación: **29 de noviembre de 2026**
+
+Rama base: `develop` (`e3a3b70`) + fix de zona horaria UTC en `JdbcAccountDataGateway` y `requireSubscription` en `/profiles` (`frontend/src/App.jsx`).
 Entorno real: **Oracle ICESI (`ESTUD`, esquema compartido)** + **MongoDB Atlas (`cineconecta`)**, perfil Spring Boot `shared` (`ddl-auto: validate`), cliente React + Vite (`frontend/`).
 
 ---

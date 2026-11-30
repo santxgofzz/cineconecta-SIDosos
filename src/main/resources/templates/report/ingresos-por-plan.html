@@ -1,56 +1,116 @@
 <!doctype html>
 <html lang="es" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{catalog/fragments :: head('Ingresos y suscripciones por plan')}"></head>
-<body class="catalog-ui">
+<body class="catalog-ui report-ui">
   <header th:replace="~{catalog/fragments :: header(true)}"></header>
-  <main class="catalog-main">
-    <nav class="catalog-actions" aria-label="Navegación administrativa">
+  <main class="catalog-main report-main">
+    <nav class="catalog-actions report-nav" aria-label="Navegación administrativa">
       <a th:href="@{/admin/reportes}">Informes y exportaciones</a>
       <a th:href="@{/admin/contents}">Administrar catálogo</a>
       <form method="post" th:action="@{/admin/logout}"><button type="submit">Cerrar sesión</button></form>
     </nav>
-    <h1>Ingresos y suscripciones por plan</h1>
-    <p>El informe suma los pagos recibidos y cuenta las suscripciones iniciadas entre las fechas seleccionadas.</p>
+    <header class="report-heading">
+      <h1>Ingresos y suscripciones por plan</h1>
+      <p>Los ingresos se atribuyen a la fecha del pago registrado. Las adquisiciones se atribuyen a la fecha de inicio de la suscripción y requieren su pago asociado.</p>
+    </header>
 
-    <form class="catalog-filters" method="get" th:action="@{/admin/reportes/ingresos-por-plan}">
+    <form class="catalog-filters report-filters" method="get" th:action="@{/admin/reportes/ingresos-por-plan}" data-report-form>
       <label for="desde">Desde
         <input id="desde" name="desde" type="date" th:value="${desde}" required>
       </label>
       <label for="hasta">Hasta (incluida)
         <input id="hasta" name="hasta" type="date" th:value="${hasta}" required>
       </label>
-      <button class="catalog-primary" type="submit">Generar informe</button>
+      <button class="catalog-primary" type="submit" data-report-submit>Generar informe</button>
+      <p class="report-loading" role="status" aria-live="polite" hidden data-report-loading>Consultando Oracle…</p>
     </form>
 
-    <p class="catalog-panel" role="alert" th:if="${error}" th:text="${error}"></p>
+    <p class="catalog-panel report-error" role="alert" th:if="${error}" th:text="${error}"></p>
 
-    <section th:if="${resultados != null}">
-      <div class="catalog-panel catalog-actions">
-        <h2>Resultados</h2>
-        <a class="catalog-primary"
-           th:href="@{/admin/reportes/ingresos-por-plan.csv(desde=${desde},hasta=${hasta})}">Descargar CSV</a>
+    <section th:if="${informe != null}" aria-labelledby="revenue-results-title">
+      <div class="report-section-heading">
+        <div>
+          <h2 id="revenue-results-title" th:text="|${desde} — ${hasta}|"></h2>
+        </div>
+        <a class="catalog-primary" th:href="@{/admin/reportes/ingresos-por-plan.csv(desde=${desde},hasta=${hasta})}">Descargar CSV</a>
       </div>
-      <p class="catalog-panel" th:if="${#lists.isEmpty(resultados)}">No hay planes registrados para el informe.</p>
-      <div class="catalog-table" th:unless="${#lists.isEmpty(resultados)}">
+
+      <section class="report-kpis" aria-label="Indicadores del informe">
+        <article class="report-kpi">
+          <span>Ingresos totales</span>
+          <strong th:text="${informe.ingresosTotalesCop}"></strong>
+          <small>COP · pagos registrados</small>
+        </article>
+        <article class="report-kpi">
+          <span>Suscripciones adquiridas</span>
+          <strong th:text="${informe.suscripcionesTotales}"></strong>
+          <small>Suscripciones con pago asociado</small>
+        </article>
+        <article class="report-kpi">
+          <span>Plan con mayores ingresos</span>
+          <strong th:text="${informe.planMayorIngresosNombre}"></strong>
+          <small>Según pagos del período</small>
+        </article>
+        <article class="report-kpi">
+          <span>Plan con más contrataciones</span>
+          <strong th:text="${informe.planMasContratacionesNombre}"></strong>
+          <small>Según inicio de suscripción</small>
+        </article>
+      </section>
+
+      <p class="catalog-panel report-empty" role="status" th:if="${informe.periodoSinActividad}">
+        No se registraron pagos ni suscripciones adquiridas en este período. Se muestran todos los planes con valor cero.
+      </p>
+      <p class="catalog-panel report-empty" role="status" th:if="${#lists.isEmpty(informe.filas)}">No hay planes registrados en Oracle para mostrar.</p>
+
+      <div class="report-charts" th:unless="${#lists.isEmpty(informe.filas)}">
+        <section class="report-chart-card" aria-labelledby="revenue-chart-title">
+          <h2 id="revenue-chart-title">Ingresos por plan</h2>
+          <p class="report-chart-caption">Valores en pesos colombianos (COP). La barra más larga representa el mayor ingreso del período.</p>
+          <ol class="report-bars">
+            <li class="report-bar-row" th:each="barra : ${informe.barras}">
+              <div class="report-bar-heading"><span th:text="${barra.nombrePlan}"></span><strong th:text="${barra.ingresosCop}"></strong></div>
+              <div class="report-bar-track" role="meter" aria-valuemin="0" aria-valuemax="100"
+                   th:aria-valuenow="${barra.ingresosPorcentaje}" th:aria-label="|${barra.nombrePlan}: ${barra.ingresosCop}|">
+                <span class="report-bar-fill revenue" th:style="|width: ${barra.ingresosPorcentaje}%;|"></span>
+              </div>
+            </li>
+          </ol>
+        </section>
+
+        <section class="report-chart-card" aria-labelledby="subscriptions-chart-title">
+          <h2 id="subscriptions-chart-title">Suscripciones adquiridas por plan</h2>
+          <p class="report-chart-caption">Se cuentan inicios de suscripción con un pago asociado.</p>
+          <ol class="report-bars">
+            <li class="report-bar-row" th:each="barra : ${informe.barras}">
+              <div class="report-bar-heading"><span th:text="${barra.nombrePlan}"></span><strong th:text="${barra.cantidadSuscripciones}"></strong></div>
+              <div class="report-bar-track" role="meter" aria-valuemin="0" aria-valuemax="100"
+                   th:aria-valuenow="${barra.suscripcionesPorcentaje}" th:aria-label="|${barra.nombrePlan}: ${barra.cantidadSuscripciones} suscripciones|">
+                <span class="report-bar-fill subscriptions" th:style="|width: ${barra.suscripcionesPorcentaje}%;|"></span>
+              </div>
+            </li>
+          </ol>
+        </section>
+      </div>
+
+      <div class="catalog-table report-table" th:unless="${#lists.isEmpty(informe.filas)}">
         <table>
           <caption th:text="|Ingresos y suscripciones desde ${desde} hasta ${hasta}|"></caption>
           <thead>
-            <tr>
-              <th scope="col">Plan</th>
-              <th scope="col">Ingresos</th>
-              <th scope="col">Suscripciones iniciadas</th>
-            </tr>
+            <tr><th scope="col">Plan</th><th scope="col">Ingresos (COP)</th><th scope="col">Suscripciones adquiridas</th></tr>
           </thead>
           <tbody>
-            <tr th:each="fila : ${resultados}">
+            <tr th:each="fila : ${informe.filas}">
               <th scope="row" th:text="${fila.nombrePlan}"></th>
-              <td th:text="${fila.ingresos}"></td>
+              <td th:text="${fila.ingresosCop}"></td>
               <td th:text="${fila.cantidadSuscripciones}"></td>
             </tr>
           </tbody>
+          <tfoot><tr><th scope="row">Total</th><td th:text="${informe.ingresosTotalesCop}"></td><td th:text="${informe.suscripcionesTotales}"></td></tr></tfoot>
         </table>
       </div>
     </section>
   </main>
+  <script defer th:src="@{/js/reports.js}"></script>
 </body>
 </html>

@@ -1,8 +1,9 @@
 -- Informe de ingresos y suscripciones agrupados por plan.
--- Parametros Oracle (TIMESTAMP):
---   :fecha_inicio  incluido
+-- Parámetros Oracle (TIMESTAMP sin zona, enlazados como UTC):
+--   :fecha_inicio incluido
 --   :fecha_fin     excluido
--- Ejemplo: inicio 2026-01-01 00:00:00, fin 2026-02-01 00:00:00.
+-- Para fechas locales de Bogotá 2026-01-01 a 2026-01-31, enlazar
+-- [2026-01-01 05:00:00, 2026-02-01 05:00:00) como UTC wall-clock.
 -- Los ingresos se atribuyen por PAYMENTS.paidAt; las suscripciones, por
 -- SUBSCRIPTIONS.startsAt. El monto reportado es el pago recibido, no PLANS.price.
 
@@ -18,6 +19,11 @@ suscripciones_periodo AS (
     CROSS JOIN parametros p
     WHERE s.startsAt >= p.fecha_inicio
       AND s.startsAt <  p.fecha_fin
+      AND EXISTS (
+          SELECT 1
+          FROM PAYMENTS pago_confirmado
+          WHERE pago_confirmado.SUBSCRIPTIONS_subscriptionId = s.subscriptionId
+      )
     GROUP BY s.PLANS_planId
 ),
 ingresos_periodo AS (

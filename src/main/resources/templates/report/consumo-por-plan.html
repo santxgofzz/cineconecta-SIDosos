@@ -1,62 +1,146 @@
 <!doctype html>
 <html lang="es" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{catalog/fragments :: head('Consumo por plan')}"></head>
-<body class="catalog-ui">
-<header th:replace="~{catalog/fragments :: header(true)}"></header>
-<main class="catalog-main">
-  <nav class="catalog-actions" aria-label="Navegación administrativa">
-    <a th:href="@{/admin/reportes}">Informes y exportaciones</a>
-    <a th:href="@{/admin/contents}">Administrar catálogo</a>
-    <form method="post" th:action="@{/admin/logout}"><button type="submit">Cerrar sesión</button></form>
-  </nav>
-  <h1>Consumo por plan histórico</h1>
-  <p>Las sesiones se atribuyen al plan de la suscripción guardada en Oracle. El rango se aplica a la fecha de inicio de cada sesión y es inclusivo.</p>
+<body class="catalog-ui report-ui">
+  <header th:replace="~{catalog/fragments :: header(true)}"></header>
+  <main class="catalog-main report-main">
+    <nav class="catalog-actions report-nav" aria-label="Navegación administrativa">
+      <a th:href="@{/admin/reportes}">Informes y exportaciones</a>
+      <a th:href="@{/admin/contents}">Administrar catálogo</a>
+      <form method="post" th:action="@{/admin/logout}"><button type="submit">Cerrar sesión</button></form>
+    </nav>
+    <header class="report-heading">
+      <h1>Consumo por plan histórico</h1>
+      <p>El consumo se asigna al plan de la suscripción registrada al iniciar cada sesión. Los límites de fecha corresponden al día local de Bogotá; los segundos se conservan como unidad exacta.</p>
+    </header>
 
-  <form class="catalog-filters" method="get" th:action="@{/admin/reportes/consumo-por-plan}">
-    <label for="desde">Desde
-      <input id="desde" name="desde" type="date" th:value="${desde}" required>
-    </label>
-    <label for="hasta">Hasta (incluida)
-      <input id="hasta" name="hasta" type="date" th:value="${hasta}" required>
-    </label>
-    <button class="catalog-primary" type="submit">Generar informe</button>
-  </form>
+    <form class="catalog-filters report-filters" method="get" th:action="@{/admin/reportes/consumo-por-plan}" data-report-form>
+      <label for="desde">Desde
+        <input id="desde" name="desde" type="date" th:value="${desde}" required>
+      </label>
+      <label for="hasta">Hasta (incluida)
+        <input id="hasta" name="hasta" type="date" th:value="${hasta}" required>
+      </label>
+      <button class="catalog-primary" type="submit" data-report-submit>Generar informe</button>
+      <p class="report-loading" role="status" aria-live="polite" hidden data-report-loading>Consultando MongoDB y Oracle…</p>
+    </form>
 
-  <p class="catalog-panel" role="alert" th:if="${error}" th:text="${error}"></p>
+    <p class="catalog-panel report-error" role="alert" th:if="${error}" th:text="${error}"></p>
 
-  <section th:if="${informe != null}">
-    <div class="catalog-panel catalog-actions">
-      <p><strong>Sesiones:</strong> <span th:text="${informe.sesionesTotales}"></span></p>
-      <p><strong>Tiempo consumido:</strong> <span th:text="${informe.tiempoTotal}"></span> (hh:mm:ss)</p>
-      <a class="catalog-primary"
-         th:href="@{/admin/reportes/consumo-por-plan.csv(desde=${desde},hasta=${hasta})}">Descargar CSV</a>
-    </div>
+    <section th:if="${informe != null}" aria-labelledby="consumption-results-title">
+      <div class="report-section-heading">
+        <div>
+          <h2 id="consumption-results-title" th:text="|${desde} — ${hasta}|"></h2>
+      <p class="report-chart-caption">Rango de fechas inclusivo en America/Bogota</p>
+        </div>
+        <a class="catalog-primary" th:href="@{/admin/reportes/consumo-por-plan.csv(desde=${desde},hasta=${hasta})}">Descargar CSV</a>
+      </div>
 
-    <p class="catalog-panel" th:if="${#lists.isEmpty(informe.filas)}">No se encontraron sesiones en ese rango.</p>
-    <div class="catalog-table" th:unless="${#lists.isEmpty(informe.filas)}">
-      <table>
-        <caption th:text="|Consumo desde ${desde} hasta ${hasta}|"></caption>
-        <thead>
-          <tr>
-            <th scope="col">Plan histórico</th>
-            <th scope="col">Tipo de contenido</th>
-            <th scope="col">Sesiones</th>
-            <th scope="col">Tiempo consumido (hh:mm:ss)</th>
-            <th scope="col">Perfiles distintos</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr th:each="fila : ${informe.filas}">
-            <td th:text="${fila.nombrePlan}"></td>
-            <td th:text="${fila.tipoContenido}"></td>
-            <td th:text="${fila.sesiones}"></td>
-            <td th:text="${fila.tiempoConsumido}"></td>
-            <td th:text="${fila.perfilesUnicos}"></td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
-  </section>
-</main>
+      <p class="catalog-panel report-warning" role="status" th:if="${informe.suscripcionesSinPlan > 0}">
+        <strong>Referencias que requieren revisión:</strong>
+        <span th:text="${informe.suscripcionesSinPlan}"></span>
+        <span>suscripciones de MongoDB no se encontraron en Oracle. Su consumo permanece visible como “Sin plan histórico”.</span>
+      </p>
+
+      <section class="report-kpis" aria-label="Indicadores del informe">
+        <article class="report-kpi">
+          <span>Minutos visualizados</span>
+          <strong th:text="${informe.minutosTotalesFormateados}"></strong>
+          <small th:text="|${informe.segundosTotales} segundos exactos|"></small>
+        </article>
+        <article class="report-kpi">
+          <span>Perfiles únicos</span>
+          <strong th:text="${informe.perfilesUnicos}"></strong>
+          <small>Deduplicados en todo el período</small>
+        </article>
+        <article class="report-kpi">
+          <span>Tipo más consumido</span>
+          <strong th:text="${informe.tipoMasConsumidoLabel}"></strong>
+          <small>Por minutos visualizados</small>
+        </article>
+        <article class="report-kpi">
+          <span>Plan con más consumo</span>
+          <strong th:text="${informe.planConMayorConsumoLabel}"></strong>
+          <small>Se omiten sesiones sin plan de esta comparación</small>
+        </article>
+      </section>
+      <p class="report-session-total"><strong>Sesiones iniciadas:</strong> <span th:text="${informe.sesionesTotales}"></span></p>
+
+      <p class="catalog-panel report-empty" role="status" th:if="${#lists.isEmpty(informe.filas)}">No se encontraron sesiones iniciadas en el rango seleccionado.</p>
+
+      <div class="report-charts" th:unless="${#lists.isEmpty(informe.filas)}">
+        <section class="report-chart-card report-chart-wide" aria-labelledby="consumption-plan-chart-title">
+          <h2 id="consumption-plan-chart-title">Minutos visualizados por plan y tipo</h2>
+          <p class="report-chart-caption">Cada grupo compara películas, series y documentales en la misma escala.</p>
+          <div class="report-plan-charts">
+            <article class="report-plan-chart" th:each="plan : ${informe.minutosPorPlanYTipo}">
+              <h3 th:text="${plan.nombrePlan}"></h3>
+              <ol class="report-bars report-bars-compact">
+                <li class="report-bar-row" th:each="barra : ${plan.tipos}">
+                  <div class="report-bar-heading"><span th:text="${barra.etiqueta}"></span><strong th:text="|${barra.minutosFormateados} min|"></strong></div>
+                  <div class="report-bar-track" role="meter" aria-valuemin="0" aria-valuemax="100"
+                       th:aria-valuenow="${barra.porcentaje}" th:aria-label="|${plan.nombrePlan}, ${barra.etiqueta}: ${barra.minutosFormateados} minutos|">
+                    <span class="report-bar-fill" th:classappend="| ${barra.cssClass}|" th:style="|width: ${barra.porcentaje}%;|"></span>
+                  </div>
+                </li>
+              </ol>
+            </article>
+          </div>
+        </section>
+
+        <section class="report-chart-card" aria-labelledby="consumption-type-chart-title">
+          <h2 id="consumption-type-chart-title">Distribución del consumo</h2>
+          <p class="report-chart-caption">Minutos acumulados por tipo de contenido.</p>
+          <ol class="report-bars">
+            <li class="report-bar-row" th:each="barra : ${informe.distribucionPorTipo}">
+              <div class="report-bar-heading"><span th:text="${barra.etiqueta}"></span><strong th:text="|${barra.minutosFormateados} min|"></strong></div>
+              <div class="report-bar-track" role="meter" aria-valuemin="0" aria-valuemax="100"
+                   th:aria-valuenow="${barra.porcentaje}" th:aria-label="|${barra.etiqueta}: ${barra.minutosFormateados} minutos|">
+                <span class="report-bar-fill" th:classappend="| ${barra.cssClass}|" th:style="|width: ${barra.porcentaje}%;|"></span>
+              </div>
+            </li>
+          </ol>
+        </section>
+
+        <section class="report-chart-card" aria-labelledby="consumption-profiles-chart-title">
+          <h2 id="consumption-profiles-chart-title">Perfiles distintos por plan</h2>
+          <p class="report-chart-caption">Cada perfil se cuenta una sola vez por plan, aunque haya iniciado varias sesiones o tipos de contenido.</p>
+          <ol class="report-bars">
+            <li class="report-bar-row" th:each="barra : ${informe.perfilesPorPlan}">
+              <div class="report-bar-heading"><span th:text="${barra.nombrePlan}"></span><strong th:text="${barra.perfilesUnicos}"></strong></div>
+              <div class="report-bar-track" role="meter" aria-valuemin="0" aria-valuemax="100"
+                   th:aria-valuenow="${barra.porcentaje}" th:aria-label="|${barra.nombrePlan}: ${barra.perfilesUnicos} perfiles distintos|">
+                <span class="report-bar-fill profiles" th:style="|width: ${barra.porcentaje}%;|"></span>
+              </div>
+            </li>
+          </ol>
+        </section>
+      </div>
+
+      <div class="catalog-table report-table" th:unless="${#lists.isEmpty(informe.filas)}">
+        <table>
+          <caption th:text="|Consumo por plan histórico desde ${desde} hasta ${hasta}|"></caption>
+          <thead>
+            <tr>
+              <th scope="col">Plan histórico</th><th scope="col">Tipo de contenido</th>
+              <th scope="col">Sesiones</th><th scope="col">Minutos visualizados</th>
+              <th scope="col">Tiempo (hh:mm:ss)</th><th scope="col">Perfiles distintos</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr th:each="fila : ${informe.filas}">
+              <td th:text="${fila.nombrePlan}"></td><td th:text="${fila.tipoContenido}"></td>
+              <td th:text="${fila.sesiones}"></td><td th:text="${fila.minutosFormateados}"></td>
+              <td th:text="${fila.tiempoConsumido}"></td><td th:text="${fila.perfilesUnicos}"></td>
+            </tr>
+          </tbody>
+          <tfoot><tr><th scope="row" colspan="2">Total</th><td th:text="${informe.sesionesTotales}"></td>
+            <td th:text="${informe.minutosTotalesFormateados}"></td><td th:text="${informe.tiempoTotal}"></td>
+            <td th:text="${informe.perfilesUnicos}"></td></tr></tfoot>
+        </table>
+      </div>
+    </section>
+  </main>
+  <script defer th:src="@{/js/reports.js}"></script>
 </body>
 </html>
