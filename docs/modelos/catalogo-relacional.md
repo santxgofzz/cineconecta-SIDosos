@@ -1,74 +1,80 @@
 # Catálogo de objetos relacionales
 
-Este inventario distingue objetos definidos en los scripts versionados de los objetos observados en Oracle. Se ejecutó una consulta opt-in y de solo lectura al diccionario el 2026-11-29; el resumen verificable está en `docs/evidencias/oracle/catalogo-esquema-20261129.md`.
+Este catálogo separa la definición del código versionado del estado observado en
+Oracle. La definición actual corresponde a `origin/develop` integrado en
+`fix/reports-benchmarks-documentation` (`852f4f0`). El inventario de diccionario
+post-develop se ejecutó en modo de solo lectura el 2026-11-29; sus diferencias
+con el DDL quedan documentadas y no se presume que los scripts estén desplegados.
 
-| Nombre | Tipo | Propósito/regla | Definición/evidencia |
+## Tablas
+
+| Nombre | Tipo | Propósito | Definición |
 |---|---|---|---|
-| `ACCOUNTS` | Tabla | Titulares y hash de contraseña | `database/oracle/01_schema.sql` |
-| `PROFILES` | Tabla | Perfiles, límite por edad/estado y dueño | `database/oracle/01_schema.sql`, `02_constraints.sql` |
-| `PLANS` | Tabla | Precio y cupos de perfiles | `database/oracle/01_schema.sql`, `02_constraints.sql` |
-| `SUBSCRIPTIONS` | Tabla | Vigencia histórica por cuenta y plan | `database/oracle/01_schema.sql`, `02_constraints.sql` |
-| `PAYMENTS` | Tabla | Pago simulado asociado a suscripción | `database/oracle/01_schema.sql`, `02_constraints.sql` |
-| `DM_AGE_RATINGS` | Tabla auxiliar | Catálogo de clasificación de edad | `database/oracle/01_schema.sql` |
-| `DM_PROFILE_STATES` | Tabla auxiliar | Catálogo de estados de perfil | `database/oracle/01_schema.sql` |
-| `DM_AGE_RATINGS_PK` | PRIMARY KEY | Identifica la clasificación de edad | `DM_AGE_RATINGS(ageValue)`; `01_schema.sql` |
-| `DM_PROFILE_STATES_PK` | PRIMARY KEY | Identifica el estado del perfil | `DM_PROFILE_STATES(stateCode)`; `01_schema.sql` |
-| `ACCOUNTS_PK` | PRIMARY KEY | Identifica una cuenta | `ACCOUNTS(accountId)`; `01_schema.sql` |
-| `ACCOUNTS_EMAIL_UK` | UNIQUE | Correo exacto único | `ACCOUNTS(email)`; `01_schema.sql` |
-| `PLANS_PK` | PRIMARY KEY | Identifica un plan | `PLANS(planId)`; `01_schema.sql` |
-| `PLANS_NAME_UK` | UNIQUE | Nombre exacto de plan único | `PLANS(name)`; `01_schema.sql` |
-| `SUBSCRIPTIONS_PK` | PRIMARY KEY | Identifica una suscripción histórica | `SUBSCRIPTIONS(subscriptionId)`; `01_schema.sql` |
-| `SUBS_ACCOUNTS_FK` | FOREIGN KEY | Cada suscripción pertenece a una cuenta | `SUBSCRIPTIONS(ACCOUNTS_accountId)` → `ACCOUNTS`; `01_schema.sql` |
-| `SUBS_PLANS_FK` | FOREIGN KEY | Cada suscripción conserva el plan contratado | `SUBSCRIPTIONS(PLANS_planId)` → `PLANS`; `01_schema.sql` |
-| `PROFILES_PK` | PRIMARY KEY | Identifica un perfil | `PROFILES(profileId)`; `01_schema.sql` |
-| `PROFILES_ACCOUNTS_FK` | FOREIGN KEY | Cada perfil pertenece a una cuenta | `PROFILES(ACCOUNTS_accountId)` → `ACCOUNTS`; `01_schema.sql` |
-| `PROFILES_AGE_RATINGS_FK` | FOREIGN KEY | Vincula el límite de edad con su catálogo | `PROFILES(DM_AGE_RATINGS_ageValue)`; `01_schema.sql` |
-| `PROFILES_STATES_FK` | FOREIGN KEY | Vincula el estado con su catálogo | `PROFILES(DM_PROFILE_STATES_stateCode)`; `01_schema.sql` |
-| `PAYMENTS_PK` | PRIMARY KEY | Identifica un pago | `PAYMENTS(paymentId)`; `01_schema.sql` |
-| `PAYMENTS_SUBSCRIPTIONS_FK` | FOREIGN KEY | Todo pago refiere a una suscripción existente | `PAYMENTS(SUBSCRIPTIONS_subscriptionId)` → `SUBSCRIPTIONS`; `01_schema.sql` |
-| `PROFILES_IS_ACTIVE_CK` | CHECK | Estado activo admite `A` o `I` | `PROFILES(isActive)`; `02_constraints.sql` |
-| `PROFILES_STATE_SYNC_CK` | CHECK | `isActive` coincide con el catálogo de estados | `PROFILES(isActive, DM_PROFILE_STATES_stateCode)`; `02_constraints.sql` |
-| `PROFILES_AGE_SYNC_CK` | CHECK | La clasificación duplicada coincide con el catálogo | `PROFILES(maxAgeRating, DM_AGE_RATINGS_ageValue)`; `02_constraints.sql` |
-| `PLANS_PRICE_CK` | CHECK | El precio no es negativo | `PLANS(price)`; `02_constraints.sql` |
-| `PLANS_MAX_PROFILES_CK` | CHECK | Todo plan permite al menos un perfil | `PLANS(maxProfiles)`; `02_constraints.sql` |
-| `SUBSCRIPTIONS_WINDOW_CK` | CHECK | La fecha final es posterior a la inicial | `SUBSCRIPTIONS(endsAt, startsAt)`; `02_constraints.sql` |
-| `PAYMENTS_AMOUNT_CK` | CHECK | El importe no es negativo | `PAYMENTS(amount)`; `02_constraints.sql` |
-| `PAYMENTS_SUBS_UK` | UNIQUE local sin confirmar | Limita pagos por suscripción a cero o uno | Diff preexistente en `01_schema.sql`; no se atribuye a este cambio ni se afirma desplegado |
-| `ACCOUNTS_EMAIL_LOWER_UK` | Índice único funcional | Evita correo duplicado ignorando mayúsculas | `database/oracle/02_constraints.sql` |
-| `PROFILES_ACC_NAME_UK` | Índice único funcional | Evita nombres de perfil repetidos por cuenta ignorando mayúsculas | `database/oracle/02_constraints.sql` |
-| Índices de soporte de PK/UNIQUE | Índices B-tree que respaldan claves | Protegen las claves de constraints; Oracle decide/reutiliza el índice al crear la constraint | Creación implícita en `01_schema.sql`; nombres y estado exactos requieren `USER_INDEXES` |
-| `SEQ_ACCOUNTS` | Secuencia | Asignación de IDs de cuenta | `database/oracle/02_constraints.sql` |
-| `SEQ_PROFILES` | Secuencia | Asignación de IDs de perfil | `database/oracle/02_constraints.sql` |
-| `CC_SUBSCRIPTIONS_SEQ` | Referencia a secuencia | El repositorio de facturación espera IDs de suscripción | Referenciada en Java y script verificador; no se encontró DDL creador |
-| `CC_PAYMENTS_SEQ` | Referencia a secuencia | El repositorio de facturación espera IDs de pago | Referenciada en Java y script verificador; no se encontró DDL creador |
+| `ACCOUNTS` | Tabla | Titulares y hashes de contraseña | `database/oracle/01_schema.sql` |
+| `PROFILES` | Tabla | Perfiles, edad, estado y cuenta dueña | `01_schema.sql`; FKs directas a catálogos |
+| `PLANS` | Tabla | Precio y capacidad del plan | `01_schema.sql`, `02_constraints.sql` |
+| `SUBSCRIPTIONS` | Tabla | Historial de plan y vigencia | `01_schema.sql`, `02_constraints.sql`, `subscriptions/01_reglas_facturacion.sql` |
+| `PAYMENTS` | Tabla | Pago vinculado a la suscripción | `01_schema.sql`, `02_constraints.sql`, `subscriptions/01_reglas_facturacion.sql` |
+| `DM_AGE_RATINGS` | Tabla auxiliar | Clasificaciones permitidas | `01_schema.sql` |
+| `DM_PROFILE_STATES` | Tabla auxiliar | Estados permitidos (`A`, `I`) | `01_schema.sql` |
 
-## Privilegios y categorías sin implementación encontrada
+Las columnas, tipos y nulabilidad se detallan en
+[`modelo-relacional-implementado.md`](modelo-relacional-implementado.md).
 
-`database/oracle/07_least_privilege_grants.sql` declara privilegios directos a los nombres de usuario/esquema de ejemplo `CINECONECTA_APP` y `CINECONECTA_OWNER`: `CREATE SESSION`; SELECT sobre catálogos, planes y suscripciones; SELECT/INSERT/UPDATE en cuentas y perfiles; SELECT en `SEQ_ACCOUNTS` y `SEQ_PROFILES`. No crea usuarios ni roles y no declara grants de lectura para `PAYMENTS`, ni privilegios de escritura/secuencias para facturación. El catálogo de solo lectura consulta privilegios directos recibidos y concedidos, grants de columna y roles visibles para distinguir el DDL del estado desplegado.
+## Constraints, índices y secuencias
 
-No se encontraron DDL persistentes para **views, triggers, procedimientos almacenados, funciones almacenadas ni roles**. Los bloques PL/SQL de verificación/prueba son anónimos, no objetos persistentes. El catálogo debe marcar estos tipos como ausentes mientras el diccionario no pruebe lo contrario.
+| Nombre | Tipo | Regla | Fuente |
+|---|---|---|---|
+| `DM_AGE_RATINGS_PK`, `DM_PROFILE_STATES_PK` | PK | Identidad de catálogos | `01_schema.sql` |
+| `ACCOUNTS_PK`, `PROFILES_PK`, `PLANS_PK`, `SUBSCRIPTIONS_PK`, `PAYMENTS_PK` | PK | Identidad de entidades | `01_schema.sql` |
+| `ACCOUNTS_EMAIL_UK`, `PLANS_NAME_UK` | UNIQUE | Correo y nombre exactos únicos | `01_schema.sql` |
+| `SUBS_ACCOUNTS_FK`, `SUBS_PLANS_FK` | FK | Cuenta y plan históricos de la suscripción | `01_schema.sql` |
+| `PROFILES_ACCOUNTS_FK`, `PROFILES_AGE_RATINGS_FK`, `PROFILES_STATES_FK` | FK | Titular, clasificación y estado del perfil | `01_schema.sql` |
+| `PAYMENTS_SUBSCRIPTIONS_FK` | FK | Pago debe apuntar a una suscripción | `01_schema.sql` |
+| `PROFILES_IS_ACTIVE_CK` | CHECK | `isActive` es `A` o `I` | `02_constraints.sql` |
+| `PLANS_PRICE_CK`, `PLANS_MAX_PROFILES_CK` | CHECK | Precio no negativo y capacidad mínima 1 | `02_constraints.sql` |
+| `SUBSCRIPTIONS_WINDOW_CK` | CHECK | `endsAt > startsAt` | `02_constraints.sql` |
+| `PAYMENTS_AMOUNT_CK` | CHECK | Monto no negativo | `02_constraints.sql` |
+| `CK_CC_PLANS_PRICE`, `CK_CC_PLANS_PROFILES`, `CK_CC_SUBS_DATES`, `CK_CC_SUBS_30_DAYS`, `CK_CC_PAY_AMOUNT` | CHECK | Reglas de facturación; incluye períodos de exactamente 30 días | `subscriptions/01_reglas_facturacion.sql` |
+| `UK_CC_PAY_SUB` | UNIQUE | Máximo un pago por suscripción | `subscriptions/01_reglas_facturacion.sql` |
+| `UK_CC_PAY_REFERENCE` | UNIQUE | Referencia de pago no reutilizable | `subscriptions/01_reglas_facturacion.sql` |
+| `ACCOUNTS_EMAIL_LOWER_UK` | Índice único funcional | Correo único sin distinguir mayúsculas | `02_constraints.sql` |
+| `PROFILES_ACC_NAME_UK` | Índice único funcional | Nombre único por cuenta sin distinguir mayúsculas | `02_constraints.sql` |
+| `SEQ_ACCOUNTS`, `SEQ_PROFILES` | Secuencia | IDs para cuenta y perfil | `02_constraints.sql` |
+| `CC_SUBSCRIPTIONS_SEQ`, `CC_PAYMENTS_SEQ` | Secuencia | IDs de suscripción y pago después del máximo registrado | `subscriptions/01_reglas_facturacion.sql` |
 
-## Estado observado en Oracle
+El índice físico que respalda una PK/UNIQUE puede ser gestionado por Oracle.
+Los nombres y estados físicos deben confirmarse con `USER_INDEXES`; el DDL por sí
+solo no prueba el despliegue. Los scripts generales y de facturación declaran
+checks equivalentes bajo nombres diferentes para precio, capacidad, ventana y
+monto. Esa redundancia de definición debe consolidarse con Santiago.
 
-En la conexión verificada aparecen 15 tablas en total: las siete tablas
-CineConecta y otras ocho tablas académicas fuera del alcance. Las columnas y
-claves principales/foráneas de CineConecta están presentes. Todas las
-constraints observadas están habilitadas y validadas, pero las reglas CHECK
-funcionales de `02_constraints.sql` no están desplegadas. Tampoco aparecen los
-índices funcionales ni `PAYMENTS_SUBS_UK`. `USER_SEQUENCES` está vacío; cuatro
-secuencias referenciadas son visibles en otro esquema, sin sinónimos resolubles
-desde el esquema actual. El código de facturación debe confirmar cómo resuelve
-esos nombres simples. La evidencia detalla el inventario, tipos, nulabilidad,
-índices, grants y roles sin divulgar credenciales.
+## Objetos ausentes o no definidos como objetos persistentes
 
-No se encontraron vistas, triggers, procedimientos, funciones, paquetes ni
-secuencias propias del esquema consultado. El usuario recibe `CONNECT` y varios
-privilegios de creación; se documentan como estado observado, no como política
-recomendada para la aplicación.
+- No hay DDL de vistas, triggers, procedimientos almacenados, funciones
+  almacenadas, paquetes ni `CREATE ROLE` en estos scripts.
+- `07_least_privilege_grants.sql` declara grants directos a los nombres de
+  ejemplo `CINECONECTA_APP`/`CINECONECTA_OWNER`; no crea esos usuarios ni roles.
+  Incluye sesión, lectura de catálogos, permisos de operación de cuenta/perfil,
+  lectura e inserción transaccional de suscripciones/pagos y lectura de
+  secuencias. El script debe revisarse contra los propietarios reales antes de
+  ejecutarlo.
+- Los bloques PL/SQL de auditoría y pruebas son anónimos; no son procedimientos
+  persistentes.
 
-El script `database/oracle/09_catalogo_objetos.sql` consulta las vistas del
-diccionario y no modifica datos, objetos ni privilegios. La prueba
-`RelationalObjectCatalogOracleIntegrationTest` repite las consultas relevantes
-en modo opt-in. El snapshot describe el entorno al momento de la medición y no
-se debe confundir con el DDL del repositorio ni sustituir por mocks o por el
-modelo PDF.
+## Evidencia de existencia
+
+El test `RelationalObjectCatalogOracleIntegrationTest` lee `USER_*`/`ALL_*` sin
+modificar el esquema. Se repitió después de integrar `develop`, con el perfil
+`shared`, contra Oracle `ESTUD/ESTUD`: 15 tablas en el esquema consultado (siete
+CineConecta y ocho académicas). Se confirmó que el DDL integrado aún no está
+desplegado por completo: las columnas redundantes de `PROFILES` permanecen,
+faltan checks funcionales e índices funcionales, no se encontraron las reglas
+UNIQUE de pagos ni secuencias propias. Las cuatro secuencias conocidas son
+visibles en otro owner; no se observaron sinónimos. Santiago debe coordinar la
+alineación; este catálogo no ejecutó DDL.
+
+La evidencia previa al merge se conserva en
+[`catalogo-esquema-20261129.md`](../evidencias/oracle/catalogo-esquema-20261129.md).
+El resultado verificado después de `develop` está en
+[`catalogo-post-develop-20261129.md`](../evidencias/oracle/catalogo-post-develop-20261129.md).

@@ -150,4 +150,16 @@ class AccountSecurityTest {
 
         verifyNoInteractions(accountService, profileService);
     }
+
+    @Test
+    void csrfEndpointIsPublicAndJsonUnauthenticatedReturns401() throws Exception {
+        mvc.perform(get("/api/auth/csrf").accept(MediaType.APPLICATION_JSON))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.headerName").value("X-CSRF-TOKEN"))
+                .andExpect(jsonPath("$.token").isNotEmpty());
+
+        mvc.perform(get("/api/accounts/me").accept(MediaType.APPLICATION_JSON))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value("UNAUTHENTICATED"));
+    }
 }

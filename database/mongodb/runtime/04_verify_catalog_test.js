@@ -30,6 +30,7 @@
     ["contents", { ...missingDuration, _id: invalidId }, 121],
     ["contents", { ...movie, _id: invalidId, status: "unknown" }, 121],
     ["contents", { ...movie, _id: invalidId, type: "unknown" }, 121],
+    ["contents", { ...movie, _id: invalidId, ageRating: Int32(13) }, 121],
     ["contents", { ...movie, _id: invalidId, seasons: series.seasons }, 121],
     ["contents", { ...series, _id: invalidId, seasons: [incompleteSeason] }, 121],
     ["admin_users", { ...admin, _id: new ObjectId() }, 11000],
@@ -41,5 +42,6 @@
   }
   assert.strictEqual(contents.countDocuments({}), 8);
   assert(admins.getIndexes().some(index => index.name === "uq_admin_username" && index.unique));
-  print("Catálogo verificado: 8 títulos, tres tipos y estados, 7 escrituras inválidas rechazadas.");
+  print("Catálogo verificado: 8 títulos, tres tipos y estados, " + invalidDocuments.length
+    + " escrituras inválidas rechazadas.");
 }());

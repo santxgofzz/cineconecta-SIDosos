@@ -1,0 +1,8 @@
+# Perfil de pruebas aisladas (usar una BD separada de la compartida de demostración).
+spring:
+  jpa:
+    hibernate:
+      ddl-auto: validate
+cineconecta:
+  mongo:
+    ensure-indexes: false

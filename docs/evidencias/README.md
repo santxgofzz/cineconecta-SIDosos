@@ -5,7 +5,9 @@ solo lectura, benchmarks locales aislados, capturas y planes reproducibles. Cada
 documento distingue datos observados, fixtures y limitaciones; no subir `.env`,
 hashes reales, tokens ni credenciales de usuarios reales.
 
-- [Integración real de informes Oracle + MongoDB Atlas](informes/integracion-real-20261129.md).
+- [Integración real de informes Oracle + MongoDB Atlas, pre-merge](informes/integracion-real-20261129.md).
+- [Revalidación de informes y perfil tras integrar develop](informes/revalidacion-post-develop-20261129.md).
+- [Catálogo Oracle verificado después de integrar develop](oracle/catalogo-post-develop-20261129.md).
 - [Resultados, explain, mediciones y fixture de límites MongoDB](benchmarks/README.md).
 - [Modelo y catálogo observados en Oracle](oracle/catalogo-esquema-20261129.md).
 - [Resultados del módulo de catálogo y administración](catalogo-mongodb.md).

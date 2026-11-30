@@ -1,0 +1,11 @@
+# Perfil de ejecución compartida (Oracle ESTUD + MongoDB Atlas).
+# Nunca elimina ni sobrescribe datos existentes al arrancar.
+spring:
+  jpa:
+    hibernate:
+      ddl-auto: validate
+  thymeleaf:
+    cache: true
+cineconecta:
+  mongo:
+    ensure-indexes: true

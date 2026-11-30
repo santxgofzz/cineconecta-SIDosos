@@ -1,7 +1,7 @@
 // CineConecta: datos sinteticos, DEMO (no son datos reales de Oracle).
 // IDs SQL de ejemplo: profileId 15, 16 y 21; subscriptionId 8, 9 y 10.
 // EJECUTAR despues de 01_crear_colecciones_validadores_indices.js.
-// Reejecutable: replaceOne por _id evita duplicar registros al correrlo de nuevo.
+// Reejecutable: inserta por _id y conserva los documentos existentes.
 (function () {
   const demo = db.getSiblingDB("cineconecta_modelo_demo");
   const datasets = {
@@ -283,7 +283,7 @@
         "en"
       ],
       "ageRating": {
-        "$numberInt": "16"
+        "$numberInt": "18"
       },
       "coverUrl": "https://example.org/covers/cnt-006.jpg",
       "status": "draft",
@@ -360,7 +360,7 @@
         "en"
       ],
       "ageRating": {
-        "$numberInt": "13"
+        "$numberInt": "15"
       },
       "coverUrl": "https://example.org/covers/cnt-008.jpg",
       "status": "published",
@@ -747,9 +747,6 @@
       "lastPositionSeconds": {
         "$numberInt": "1200"
       },
-      "durationSeconds": {
-        "$numberInt": "2400"
-      },
       "completed": false,
       "lastActivityAt": {
         "$date": "2026-11-02T15:20:00.000Z"
@@ -769,9 +766,6 @@
       "lastPositionSeconds": {
         "$numberInt": "5000"
       },
-      "durationSeconds": {
-        "$numberInt": "5820"
-      },
       "completed": false,
       "lastActivityAt": {
         "$date": "2026-11-09T19:25:00.000Z"
@@ -789,9 +783,6 @@
       "unitKey": "CNT-003",
       "lastPositionSeconds": {
         "$numberInt": "3000"
-      },
-      "durationSeconds": {
-        "$numberInt": "3300"
       },
       "completed": true,
       "lastActivityAt": {
@@ -811,9 +802,6 @@
       "lastPositionSeconds": {
         "$numberInt": "1200"
       },
-      "durationSeconds": {
-        "$numberInt": "5400"
-      },
       "completed": false,
       "lastActivityAt": {
         "$date": "2026-11-04T17:25:00.000Z"
@@ -832,9 +820,6 @@
       "lastPositionSeconds": {
         "$numberInt": "6500"
       },
-      "durationSeconds": {
-        "$numberInt": "7200"
-      },
       "completed": true,
       "lastActivityAt": {
         "$date": "2026-11-05T21:00:00.000Z"
@@ -852,9 +837,6 @@
       "unitKey": "EP-002-02",
       "lastPositionSeconds": {
         "$numberInt": "2450"
-      },
-      "durationSeconds": {
-        "$numberInt": "2520"
       },
       "completed": true,
       "lastActivityAt": {
@@ -875,9 +857,6 @@
       "lastPositionSeconds": {
         "$numberInt": "1000"
       },
-      "durationSeconds": {
-        "$numberInt": "2280"
-      },
       "completed": false,
       "lastActivityAt": {
         "$date": "2026-11-10T14:20:00.000Z"
@@ -897,9 +876,6 @@
       "lastPositionSeconds": {
         "$numberInt": "600"
       },
-      "durationSeconds": {
-        "$numberInt": "3600"
-      },
       "completed": false,
       "lastActivityAt": {
         "$date": "2026-11-11T10:15:00.000Z"
@@ -917,9 +893,6 @@
       "unitKey": "EP-008-01",
       "lastPositionSeconds": {
         "$numberInt": "1000"
-      },
-      "durationSeconds": {
-        "$numberInt": "2640"
       },
       "completed": false,
       "lastActivityAt": {
@@ -949,7 +922,8 @@
     const collection = demo.getCollection(name);
     for (const raw of docs) {
       const doc = EJSON.deserialize(raw, {relaxed:false});
-      collection.replaceOne({_id:doc._id}, doc, {upsert:true});
+      const { _id, ...fields } = doc;
+      collection.updateOne({ _id }, { $setOnInsert: fields }, { upsert: true });
     }
     print(name + ": " + collection.countDocuments({}) + " documentos en la base de prueba");
   }

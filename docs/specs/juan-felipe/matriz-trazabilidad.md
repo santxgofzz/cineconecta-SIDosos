@@ -27,17 +27,15 @@ de rúbrica.
 | PERF-MONGO-01 | Benchmark Mongo antes/después y explain JSON | Optimización (5%) | Runner aislado de 500k, explain completo, métricas/equivalencia y fixture temporal | JSON/log `mongodb-plans-20261129-191854` y `mongodb-plans-20261129-210545` | Dos corridas guardadas; segunda explain 158→40 ms, mediana 246→82 ms, docs -97,94%; equivalencia y fixture de límites correctas |
 | MR-01 | Modelo actualizado de 7 tablas y constraints | Modelo relacional (5%) | Modelo Markdown con tipos, nulabilidad y cardinalidades, más snapshot Oracle | DDL y consulta `USER_*` de 2026-11-29 | 7 tablas CineConecta verificadas; checks de negocio e índices funcionales del DDL no están desplegados |
 | CAT-01 | Inventario de tablas/constraints/indexes/sequences/grants | Integración (10%) | Catálogo documental y query/test de solo lectura `USER_*`/`ALL_*` | `catalogo-esquema-20261129.md` y test opt-in | Verificado; 15 tablas totales, 8 ajenas; secuencias visibles fuera del esquema y sin sinónimos observados |
-| QA-01 | Pruebas e integridad final | General | Suite y pruebas optativas contra motores reales | `mvn -B test`, informes reales y test de catálogo | Suite completa; 3 clases de integración real (4 casos) ejecutadas aparte; ver `pruebas.md` |
-| DOC-01 | Consolidar docs, decisión y trazabilidad | General | README, modelos, catálogo, specs, evidencia, reflexión IA | Git diff, logs, JSON y capturas reproducibles | Implementado; confirmaciones de otros responsables pendientes |
+| QA-01 | Pruebas e integridad final | General | Suite y pruebas optativas contra motores reales | `mvn -B test`, `npm.cmd run build`, `pruebas.md` | 249/0/0/20 y build React; 3 integraciones poliglotas actuales omitidas sin Atlas/shared; resultados reales anteriores son históricos |
+| DOC-01 | Consolidar docs, decisión y trazabilidad | General | README, modelos, catálogo, specs, evidencia, reflexión IA | Git diff, logs, JSON, capturas y revalidación post-develop | Documentación integrada; faltan referencias históricas confirmadas y sesión administrativa real |
 
 ## Restricciones de atribución
 
 - Rúbrica oficial revisada en `docs/rubrica/proyecto-Eval3.pdf`; la matriz no
   afirma una nota ni un porcentaje obtenido.
-- La restricción `PAYMENTS_SUBS_UK` en el archivo Oracle es una edición local
-  preexistente y no está incluida en nuestros commits.
-- La discrepancia horaria de la semilla se documentó para Santiago. No se
-  modificó su archivo de seed.
+- El diff local `PAYMENTS_SUBS_UK` está preservado en stash. `develop` implementa la regla equivalente `UK_CC_PAY_SUB` en el script de facturación; no se debe restaurar como segunda restricción sin revisión de Santiago.
+- La semilla integrada usa IDs 8/9/10 coincidentes entre Oracle y Mongo, con sesiones dentro de sus vigencias. Las dos referencias históricas del Atlas siguen pendientes de confirmar.
 - Los informes de ingresos y consumo se ejecutaron en modo de solo lectura
   contra Oracle real y MongoDB Atlas, con creación de índices desactivada. El
   período de consumo real produjo 2 referencias `subscriptionId` sin
@@ -48,3 +46,21 @@ de rúbrica.
   está limitado por privilegios V$. Las capturas de informes reales están en
   `output/playwright/`; Quality Gate no cerrado por las dependencias de datos y
   DDL compartido aún no resueltas.
+
+## Revalidación después de integrar `origin/develop`
+
+- Oracle remoto con perfil `shared`: el test real de ingresos pasó 1/1 y volvió
+  a confirmar 3 planes, COP 69.900, 1 adquisición y cero pagos huérfanos o
+  múltiples. El test de catálogo pasó 1/1 en modo read-only.
+- El catálogo posterior a develop encontró 30 columnas en las siete tablas
+  CineConecta; `PROFILES` desplegado conserva dos columnas redundantes. También
+  faltan los checks funcionales, constraints de pagos e índices funcionales del
+  DDL integrado. La evidencia está en
+  `docs/evidencias/oracle/catalogo-post-develop-20261129.md`.
+- `develop` contiene el ajuste de JDBC de Fajardo a UTC y los scripts de
+  integridad de Santiago, pero la consulta no acredita que se hayan conciliado
+  las dos referencias históricas de Playback ni que el DDL de Santiago esté
+  desplegado.
+- URI Atlas y sesión admin real no disponibles en el entorno actual. Por eso
+  siguen pendientes los tres tests poliglotas, la comparación real de CSV y la
+  interacción de gráficas/filtros/descargas en navegador.

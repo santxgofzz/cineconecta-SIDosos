@@ -16,13 +16,16 @@ runners reproducibles de benchmark aislado.
 
 ## Pruebas ejecutadas
 
-- `mvn -B test`: BUILD SUCCESS, 214 pruebas, 0 fallos, 0 errores, 14 omitidas.
+- `mvn -B test`: BUILD SUCCESS, 249 pruebas, 0 fallos, 0 errores, 20 omitidas.
 - 14 pruebas nuevas de informes: servicio, contrato SQL, agregación Mongo
   simulada, controlador/autorización, filtros y CSV; 0 fallos.
-- 14 omitidas por defecto: 6 integraciones Mongo y 3 Oracle preexistentes,
-  además de 5 casos optativos. Cuatro casos previos se ejecutaron aparte
-  contra Oracle real/Atlas; la comparación nueva de CSV compila, pero quedó
-  omitida porque el .env local no apunta a Atlas ni activa shared.
+- 20 omitidas por opt-in: ocho Mongo, siete Oracle de facturación, una integración
+  de ingresos, una lectura del catálogo y tres poliglotas Oracle+Mongo. Las
+  integraciones reales de informe descritas en el corte anterior son históricas;
+  no se repitieron porque el `.env` local no apunta a Atlas ni activa `shared`.
+- `npm.cmd run build`: BUILD SUCCESS, 2.196 módulos transformados.
+- `origin/develop` aporta una evidencia E2E Oracle/Atlas de Aponza, pero no valida
+  informes ni autenticación administrativa.
 - Parser PowerShell, `node --check` y validación de configuración Compose:
   exitosos.
 - Tests MVC/repositorio usan mocks; no se cuentan como integración real.
@@ -44,6 +47,24 @@ runners reproducibles de benchmark aislado.
   Detalle: `docs/evidencias/oracle/catalogo-esquema-20261129.md`.
   El resumen reproducible está en
   [integracion-real-20261129.md](../../evidencias/informes/integracion-real-20261129.md).
+
+## Revalidación de Oracle después de integrar develop
+
+Con `SPRING_PROFILES_ACTIVE=shared` se ejecutaron dos pruebas opt-in de solo
+lectura contra Oracle remoto. La prueba de ingresos aprobó y volvió a observar
+3 planes, COP 69.900, 1 adquisición, cero pagos huérfanos y cero suscripciones
+con más de un pago. La consulta del catálogo también aprobó, pero reveló que el
+esquema real conserva las dos columnas redundantes de `PROFILES`, carece de
+checks funcionales, reglas UNIQUE de pagos e índices funcionales, y no contiene
+secuencias propias. Por tanto, Santiago aún debe coordinar la alineación del
+esquema compartido con los scripts de `develop`; no se ejecutó DDL.
+
+El proceso local no tiene URI Atlas ni inicia el perfil `shared` desde `.env`.
+No se ejecutaron los tres tests poliglotas posteriores al merge ni se validaron
+CSV real o visualizaciones desde un navegador con sesión administrativa. No se
+usó Mongo local como sustituto. Ver
+[`revalidacion-post-develop-20261129.md`](../../evidencias/informes/revalidacion-post-develop-20261129.md)
+y [`catalogo-post-develop-20261129.md`](../../evidencias/oracle/catalogo-post-develop-20261129.md).
 
 ## Resultados de bases y benchmarks
 
@@ -127,8 +148,9 @@ discrepancia.
    2026-11-29; repetirlas si cambian las fuentes antes de la sustentación.
 7. `DBMS_XPLAN.DISPLAY_CURSOR` no entregó los cursores reales Oracle por el
    privilegio faltante sobre V$; se conservaron los planes estimados.
-8. Se pegaron credenciales de bases en el chat; se recomienda rotarlas antes
-   de la sustentación y del despliegue.
+8. Para cerrar informes integrados faltan variables Atlas/shared en el proceso y
+   una sesión administrativa de navegador; las dos ejecuciones Oracle de esta
+   revisión fueron limitadas a lecturas.
 
 ## Comandos de reproducción
 
@@ -166,10 +188,11 @@ git diff --check
   Los resultados funcionales se compararon; la variación temporal de cinco
   muestras se conserva y no se extrapola a producción.
 
-## Propuesta de commits
+## Commits y estado de publicación
 
-Commits propios existentes: `e3aa8f8`, `ddf944d`, `457f165`, `489caf9`,
-`32bd716`, `abcc9ba` y `05f18ff`. El cierre pendiente agrega cobertura optativa
-de integración real y actualiza la trazabilidad de esa ejecución.
-Los cambios preexistentes en `database/oracle/01_schema.sql` y
-`frontend/package-lock.json` quedan fuera. No se hizo push ni merge.
+La rama conserva los commits de implementación de informes, pruebas y
+benchmarks (`e3aa8f8`, `ddf944d`, `457f165`, `489caf9`, `32bd716`, `abcc9ba`,
+`05f18ff`, entre otros). El commit local más reciente integra `origin/develop`
+y registra la revalidación; no se hizo push. Los cambios ajenos de
+`database/oracle/01_schema.sql` y `frontend/package-lock.json` siguen preservados
+en `stash@{0}` y fuera de la rama.

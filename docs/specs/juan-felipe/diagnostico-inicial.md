@@ -1,8 +1,8 @@
 # Diagnóstico inicial — CineConecta
 
-**Responsable:** Juan Felipe Zuñiga  
-**Corte de auditoría:** 2026-11-29  
-**Rama de trabajo:** `fix/reports-benchmarks-documentation`  
+**Responsable:** Juan Felipe Zuñiga
+**Corte de auditoría:** 2026-11-29
+**Rama de trabajo:** `fix/reports-benchmarks-documentation`
 **Base auditada:** `main` en `4e52a37` más el estado de trabajo local ya existente.
 
 ## Alcance revisado

@@ -9,7 +9,10 @@
 // (durationSecondsSnapshot, completedSnapshot, lastEventSeq, lastEventAt) usados por
 // el backend para reintentos idempotentes y para limitar el tiempo visto declarado.
 (function () {
-  const target = db.getSiblingDB("cineconecta");
+  const envDb = typeof process !== "undefined" && process.env ? process.env.CINE_MONGO_TARGET_DB : null;
+  const currentDb = db.getName();
+  const targetName = envDb || (currentDb && currentDb !== "test" ? currentDb : "cineconecta");
+  const target = db.getSiblingDB(targetName);
 
   const schemas = {
     my_list: {
@@ -52,7 +55,7 @@
     viewing_progress: {
       bsonType: "object",
       required: ["_id", "profileId", "contentId", "unitKey", "lastPositionSeconds",
-                 "durationSeconds", "completed", "lastActivityAt", "lastSessionId"],
+                 "completed", "lastActivityAt", "lastSessionId"],
       properties: {
         _id: { bsonType: "objectId" },
         profileId: { bsonType: "long" },
@@ -60,7 +63,6 @@
         episodeId: { bsonType: "string", minLength: 1 },
         unitKey: { bsonType: "string", minLength: 1 },
         lastPositionSeconds: { bsonType: "int", minimum: 0 },
-        durationSeconds: { bsonType: "int", minimum: 1 },
         completed: { bsonType: "bool" },
         lastActivityAt: { bsonType: "date" },
         lastSessionId: { bsonType: "string", minLength: 1 }

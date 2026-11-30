@@ -5,6 +5,7 @@ import co.edu.icesi.cineconecta.subscription.BillingModels.Plan;
 import co.edu.icesi.cineconecta.subscription.BillingModels.PurchaseReceipt;
 import co.edu.icesi.cineconecta.subscription.BillingModels.PurchaseRequest;
 import co.edu.icesi.cineconecta.subscription.BillingModels.SubscriptionHistory;
+import org.springframework.dao.PessimisticLockingFailureException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -52,8 +53,14 @@ public class BillingService {
         }
 
         // bloquear la cuenta serializa las compras que usan este servicio para el mismo titular.
-        if (!repository.lockAccount(accountId)) {
-            throw ApiException.notFound("ACCOUNT_NOT_FOUND", "La cuenta autenticada no existe.");
+        // el tiempo de espera del bloqueo es finito, no dejamos compras colgadas.
+        try {
+            if (!repository.lockAccount(accountId)) {
+                throw ApiException.notFound("ACCOUNT_NOT_FOUND", "La cuenta autenticada no existe.");
+            }
+        } catch (PessimisticLockingFailureException ex) {
+            throw ApiException.conflict("PURCHASE_BUSY",
+                    "Hay otra operacion en curso para esta cuenta. Intenta de nuevo.");
         }
         Plan plan = repository.findPlan(request.planId()).orElseThrow(() ->
                 ApiException.notFound("PLAN_NOT_FOUND", "El plan seleccionado no existe."));
@@ -78,6 +85,12 @@ public class BillingService {
         // si el pago falla, spring revierte tambien la suscripcion.
         repository.insertSubscription(subscriptionId, accountId, plan.planId(), startsAt, endsAt);
         repository.insertPayment(paymentId, subscriptionId, plan.price(), reference, startsAt);
+        // revisamos lo que quedo en oracle antes de responder compra exitosa.
+        // un resultado diferente a uno cancela la transaccion completa.
+        int pagos = repository.countPaymentsForSubscription(subscriptionId);
+        if (pagos != 1) {
+            throw new IllegalStateException("La suscripcion no tiene exactamente un pago registrado");
+        }
 
         return new PurchaseReceipt(subscriptionId, plan.planId(), plan.name(),
                 plan.price(), reference, startsAt, endsAt);

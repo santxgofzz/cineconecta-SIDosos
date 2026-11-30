@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="_csrf" th:content="${_csrf?.token}">
+  <meta name="_csrf_header" th:content="${_csrf?.headerName}">
+  <title>Mi lista · CineConecta</title>
+  <link rel="stylesheet" th:href="@{/css/site.css}">
+  <link rel="stylesheet" th:href="@{/css/catalog.css}">
+</head>
+<body class="catalog-ui">
+<header class="catalog-header">
+  <a class="catalog-brand" th:href="@{/}">CineConecta</a>
+  <nav class="catalog-actions">
+    <a th:href="@{/profiles/{profileId}/catalog(profileId=${profileId})}">Catálogo</a>
+    <a th:href="@{/profiles/{profileId}/activity(profileId=${profileId})}">Actividad</a>
+  </nav>
+</header>
+
+<main class="catalog-main" id="mylist-page" th:attr="data-profile=${profileId}">
+  <h1>Mi lista</h1>
+  <p class="catalog-muted">Perfil <code th:text="${profileId}">0</code></p>
+
+  <form class="row" id="mylist-add-form">
+    <input id="mylist-content-id" maxlength="128" placeholder="ID de contenido (ej. CNT-001)" required>
+    <button class="catalog-primary" type="submit">Agregar</button>
+    <button type="button" id="mylist-refresh">Sincronizar</button>
+  </form>
+
+  <p id="mylist-feedback" class="msg" role="status" aria-live="polite"></p>
+
+  <p class="catalog-panel" id="mylist-empty" th:hidden="${!items.empty}">
+    Aún no has guardado títulos en este perfil.
+  </p>
+
+  <ul class="catalog-grid" id="mylist-items" th:hidden="${items.empty}">
+    <li class="catalog-card" th:each="entry : ${items}" th:attr="data-content-id=${entry.contentId}">
+      <div class="catalog-card-info">
+        <h2 th:text="${entry.title != null ? entry.title : entry.contentId}"></h2>
+        <p>
+          <span th:if="${entry.available}" class="tag" th:text="${entry.type}"></span>
+          <span th:if="${!entry.available and entry.availability == 'RETIRED'}" class="tag off">Retirado del catálogo</span>
+          <span th:if="${!entry.available and entry.availability != 'RETIRED'}" class="tag off">No disponible</span>
+          <span th:if="${entry.releaseYear != null}" th:text="| · ${entry.releaseYear}|"></span>
+          <span th:if="${entry.ageRating != null}" th:text="| · ${entry.ageRating}+|"></span>
+        </p>
+        <div class="catalog-actions">
+          <a th:if="${entry.available}" th:href="@{/profiles/{profileId}/catalog/{id}(profileId=${profileId},id=${entry.contentId})}">Ver ficha</a>
+          <a th:if="${entry.available and entry.type != 'series'}" th:href="@{/profiles/{profileId}/player(profileId=${profileId},contentId=${entry.contentId})}">Reproducir</a>
+          <button type="button" th:attr="data-remove=${entry.contentId}">Quitar</button>
+        </div>
+      </div>
+    </li>
+  </ul>
+</main>
+
+<script>
+(() => {
+  const root = document.getElementById('mylist-page');
+  if (!root) return;
+  const profileId = root.dataset.profile;
+  const base = `/api/profiles/${encodeURIComponent(profileId)}/my-list`;
+  const csrfToken = document.querySelector('meta[name="_csrf"]')?.content;
+  const csrfHeader = document.querySelector('meta[name="_csrf_header"]')?.content;
+  const listEl = document.getElementById('mylist-items');
+  const emptyEl = document.getElementById('mylist-empty');
+  const feedbackEl = document.getElementById('mylist-feedback');
+  const inputEl = document.getElementById('mylist-content-id');
+
+  const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  }[c]));
+
+  function headers(json = false) {
+    const h = { Accept: 'application/json' };
+    if (json) h['Content-Type'] = 'application/json';
+    if (csrfHeader && csrfToken) h[csrfHeader] = csrfToken;
+    return h;
+  }
+
+  function showMessage(text, isError = false) {
+    feedbackEl.textContent = text || '';
+    feedbackEl.classList.toggle('error', Boolean(isError));
+  }
+
+  function render(items) {
+    emptyEl.hidden = items.length > 0;
+    listEl.hidden = items.length === 0;
+    listEl.innerHTML = items.map(entry => {
+      const id = encodeURIComponent(entry.contentId);
+      const badge = entry.available
+        ? `<span class="tag">${esc(entry.type)}</span>`
+        : `<span class="tag off">${entry.availability === 'RETIRED' ? 'Retirado del catálogo' : 'No disponible'}</span>`;
+      const meta = [
+        entry.releaseYear != null ? ` · ${esc(entry.releaseYear)}` : '',
+        entry.ageRating != null ? ` · ${esc(entry.ageRating)}+` : ''
+      ].join('');
+      const links = entry.available
+        ? `<a href="/profiles/${encodeURIComponent(profileId)}/catalog/${id}">Ver ficha</a>` +
+          (entry.type !== 'series' ? ` <a href="/profiles/${encodeURIComponent(profileId)}/player?contentId=${id}">Reproducir</a>` : '')
+        : '';
+      return `<li class="catalog-card" data-content-id="${esc(entry.contentId)}">
+        <div class="catalog-card-info">
+          <h2>${esc(entry.title || entry.contentId)}</h2>
+          <p>${badge}${meta}</p>
+          <div class="catalog-actions">
+            ${links}
+            <button type="button" data-remove="${esc(entry.contentId)}">Quitar</button>
+          </div>
+        </div>
+      </li>`;
+    }).join('');
+  }
+
+  async function sync(silent = false) {
+    try {
+      const res = await fetch(base, { headers: headers(), cache: 'no-store' });
+      const body = await res.json().catch(() => null);
+      if (!res.ok) throw body || { message: 'No se pudo consultar Mi lista.' };
+      render(body);
+      if (!silent) showMessage('');
+    } catch (err) {
+      if (!silent) showMessage(err.message || 'No se pudo sincronizar Mi lista.', true);
+    }
+  }
+
+  document.getElementById('mylist-add-form').addEventListener('submit', async ev => {
+    ev.preventDefault();
+    const id = inputEl.value.trim();
+    if (!id) return;
+    try {
+      const res = await fetch(`${base}/${encodeURIComponent(id)}`, { method: 'PUT', headers: headers() });
+      const body = await res.json().catch(() => null);
+      if (!res.ok) throw body || { message: 'No se pudo agregar el contenido.' };
+      inputEl.value = '';
+      showMessage(res.status === 201 ? 'Título agregado a Mi lista.' : 'El título ya estaba en Mi lista.');
+      await sync(true);
+    } catch (err) {
+      showMessage(err.message || 'No se pudo agregar el contenido.', true);
+    }
+  });
+
+  listEl.addEventListener('click', async ev => {
+    const button = ev.target.closest('button[data-remove]');
+    if (!button) return;
+    button.disabled = true;
+    try {
+      const res = await fetch(`${base}/${encodeURIComponent(button.dataset.remove)}`, {
+        method: 'DELETE', headers: headers()
+      });
+      if (!res.ok) {
+        const body = await res.json().catch(() => null);
+        throw body || { message: 'No se pudo quitar el contenido.' };
+      }
+      showMessage('Título retirado de Mi lista.');
+      await sync(true);
+    } catch (err) {
+      showMessage(err.message || 'No se pudo quitar el contenido.', true);
+      button.disabled = false;
+    }
+  });
+
+  document.getElementById('mylist-refresh').addEventListener('click', () => sync(false));
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') sync(true);
+  });
+})();
+</script>
+</body>
+</html>

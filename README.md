@@ -1,140 +1,132 @@
 # CineConecta — Sistemas Intensivos de Datos II
 
-Proyecto universitario de plataforma de streaming con persistencia políglota.
-La aplicación combina Java 21, Spring Boot, Thymeleaf para administración,
-React en el cliente y Oracle/MongoDB. Los datos de cuentas, perfiles,
-suscripciones y pagos pertenecen al modelo Oracle; MongoDB conserva el catálogo
-y la actividad de reproducción. Cada módulo mantiene sus contratos y fuentes
-de verdad documentados.
+Plataforma universitaria de streaming con Java 21, Spring Boot, React, Thymeleaf,
+Oracle y MongoDB. Oracle es fuente de verdad para cuentas, perfiles,
+suscripciones y pagos; MongoDB conserva catálogo y actividad de reproducción.
 
-## Requisitos y ejecución
+## Configurar y ejecutar
 
-- JDK 21 y Maven.
-- MongoDB de desarrollo local o de pruebas.
-- Acceso autorizado a un esquema Oracle de desarrollo.
-- Docker Desktop es opcional para MongoDB local y los benchmarks aislados.
+Se requieren JDK 21, Maven y acceso a los motores configurados. Spring Boot no
+carga `.env` automáticamente: las variables deben existir en el entorno del
+proceso o en la configuración del IDE.
 
-Spring no carga el archivo `.env` automáticamente. Define en el entorno de la
-aplicación `ORACLE_JDBC_URL`, `ORACLE_USERNAME`, `ORACLE_PASSWORD` y
-`MONGO_URI`; usa `.env.example` solo como referencia, sin guardar credenciales
-reales en Git.
+`application.yml` exige `ORACLE_JDBC_URL`, `ORACLE_USERNAME`,
+`ORACLE_PASSWORD` y `MONGO_URI`; no contiene fallback a Mongo local. El perfil
+`shared` conserva `ddl-auto: validate` y toma las conexiones remotas del entorno.
+También reconoce `ORACLE_SCHEMA`, `SERVER_PORT` y `CORS_ALLOWED_ORIGINS`. No
+incluyas credenciales en Git ni en las evidencias.
 
-Para levantar MongoDB local:
+En PowerShell, para ejecutar el perfil compartido con un `.env` local autorizado:
 
 ```powershell
-docker compose up -d mongodb
-```
-
-En el esquema Oracle de desarrollo, revisa y ejecuta en orden
-`database/oracle/01_schema.sql`, `02_constraints.sql` y, una sola vez,
-`03_seed.sql`. La semilla usa registros sintéticos identificados como tales.
-Para la estructura de actividad MongoDB, consulta
-`database/mongodb/runtime/README.md`; las semillas de actividad y catálogo
-deben mantenerse en sus bases de prueba autorizadas.
-
-Con las cuatro variables anteriores en el entorno:
-
-```powershell
+Get-Content .env | ForEach-Object {
+  if ($_ -match '^\s*([^#][^=]+)=(.*)$') {
+    [Environment]::SetEnvironmentVariable($matches[1].Trim(), $matches[2].Trim(), 'Process')
+  }
+}
+$env:SPRING_PROFILES_ACTIVE = 'shared'
 mvn spring-boot:run
 ```
 
-La aplicación arranca con conexiones configuradas a ambos motores. La batería
-automatizada se ejecuta con:
+`application-shared.yml` deja `cineconecta.mongo.ensure-indexes=true`; al iniciar
+la aplicación puede crear índices en Atlas. Las pruebas optativas de informes
+sobrescriben esa opción a `false` para hacer lecturas sin cambiar índices. No
+uses un URI `mongodb://localhost` como evidencia del entorno compartido.
+
+Para desarrollo local, separa el perfil y las bases de prueba según
+[`docs/despliegue-compartido.md`](docs/despliegue-compartido.md). La demostración
+Mongo tiene scripts aislados en `database/mongodb/demo/`; la aplicación compartida
+usa los scripts de `database/mongodb/runtime/` solo cuando el equipo lo autoriza.
 
 ```powershell
 mvn -B test
+Set-Location frontend
+npm ci
+npm run build
 ```
 
-Algunas pruebas de integración usan `CINE_CATALOG_TEST_URI` o
-`RUN_ORACLE_IT=true` y se omiten si no hay una base de pruebas real
-configurada. Un resultado de MockMvc o Mockito no demuestra conectividad ni
-integridad entre motores.
+El frontend React y el backend pueden ejecutarse por separado; la guía de
+conexión entre ambos y los motores está en
+[`docs/despliegue-compartido.md`](docs/despliegue-compartido.md).
 
-Las verificaciones de solo lectura de los informes usan
-`RUN_REPORT_ORACLE_IT=true` y `RUN_REPORT_POLYGLOT_IT=true`; la segunda también
-requiere `MONGO_URI` y desactiva la creación automática de índices. Resultados
-observados y limitaciones están en
-[`docs/evidencias/informes/integracion-real-20261129.md`](docs/evidencias/informes/integracion-real-20261129.md).
-El catálogo Oracle tiene una lectura optativa separada con
-`RUN_RELATIONAL_CATALOG_ORACLE_IT=true`; requiere elevar el timeout de lectura
-solo para esa consulta de metadatos.
+## Módulos y responsabilidades
+
+- `frontend/`: autenticación, planes, perfiles, catálogo, Mi lista y reproducción.
+- `src/main/java/.../account`, `profile`, `subscription`, `catalog`, `watchlist`,
+  `playback`, `admin` e `integration`: backend modular.
+- `src/main/java/.../report` y `src/main/resources/templates/report/`: informes
+  administrativos Thymeleaf y exportaciones CSV.
+- `database/oracle/`: esquema, restricciones, semillas, facturación e informe
+  SQL de ingresos.
+- `database/mongodb/`: modelo documental, catálogo, sesiones y fixtures.
+- `docs/`: enunciado, rúbrica, modelos, despliegue, pruebas y evidencias.
+
+El trabajo de cada módulo permanece a cargo de su responsable. La evidencia de
+Aponza sobre el flujo React con Oracle ESTUD y MongoDB Atlas está en
+[`docs/evidencias/integracion-react-compartida.md`](docs/evidencias/integracion-react-compartida.md).
+Esa evidencia cubre cuentas, perfiles, catálogo y reproducción; no equivale a
+una sesión administrativa de informes.
 
 ## Informes administrativos
 
-`GET /admin/reportes` y las dos páginas de informe requieren una sesión
-administrativa. Las rutas y parámetros están descritos en
-[`src/main/java/co/edu/icesi/cineconecta/report/README.md`](src/main/java/co/edu/icesi/cineconecta/report/README.md).
+`/admin/reportes` y las páginas bajo `/admin/reportes/**` requieren una sesión
+con rol administrativo. La configuración de seguridad del administrador está
+aislada de las sesiones de titulares.
 
-- Ingresos y adquisiciones por plan: Oracle, rango de días local inclusivo,
-  pagos asociados, totales COP y CSV.
-- Consumo por plan histórico y tipo: agregación de sesiones en MongoDB,
-  integración por `subscriptionId` hacia la suscripción/plan histórico de
-  Oracle, minutos derivados de segundos y perfiles deduplicados.
-- Los rangos de informe se interpretan en `America/Bogota` y se convierten a
-  límites UTC semiabiertos para consultar los dos motores.
-- Tabla, KPIs, gráficas horizontales y CSV se generan a partir del mismo
-  resultado del servicio.
-- La lectura integrada de noviembre 2026 encontró dos sesiones cuyo
-  `subscriptionId` no se resolvió a un plan en Oracle. El informe mantiene esas
-  filas visibles como “Sin plan histórico”; los responsables de Playback y
-  Oracle deben reconciliar esas referencias.
+- **Ingresos por plan:** Oracle, pagos asociados a suscripciones, período de días
+  locales, totales COP, contrataciones, indicadores, tabla, gráficas horizontales
+  y CSV.
+- **Consumo por plan y tipo:** agregado Mongo de sesiones por
+  `subscriptionId`/tipo; Oracle resuelve la suscripción y su plan histórico. Los
+  segundos se conservan para el cálculo y también se muestran como minutos; los
+  perfiles se deduplican por grupo y globalmente.
+- Ambos filtros interpretan días de `America/Bogota` y consultan los motores con
+  límites UTC semiabiertos. Tabla, indicadores, gráficas y CSV usan el mismo
+  objeto calculado por el servicio.
 
-El cambio de plan de una cuenta no reescribe la suscripción referenciada por la
-sesión. Playback guarda `subscriptionId` al iniciar; su `watchedSeconds`
-acumula eventos `WATCH`, mientras que `SEEK` mueve la posición y `PAUSE`
-cierra la sesión. El informe agrega ese tiempo persistido.
+La ejecución de solo lectura registrada para noviembre de 2026 encontró dos
+referencias a suscripción sin resolución en Oracle. Se conservaron visibles como
+“Sin plan histórico” y el hallazgo se asignó a Playback/Facturación para
+reconciliación. La evidencia y sus límites están en
+[`docs/evidencias/informes/integracion-real-20261129.md`](docs/evidencias/informes/integracion-real-20261129.md).
+Las capturas renderizadas de informes son una inspección visual; no prueban una
+sesión de navegador iniciada con credenciales administrativas.
 
-Los resultados matemáticos esperados para las semillas disponibles, incluida
-una discrepancia UTC en fechas del seed de facturación que debe confirmar su
-responsable, están en
-[`docs/specs/juan-felipe/datos-sinteticos-esperados.md`](docs/specs/juan-felipe/datos-sinteticos-esperados.md).
+Para habilitar de forma optativa las integraciones de informes se usan
+`RUN_REPORT_ORACLE_IT=true` o `RUN_REPORT_POLYGLOT_IT=true`. La segunda requiere
+MongoDB Atlas y su test desactiva la creación de índices. Las pruebas con mocks
+no cuentan como integración real.
 
-## Esquema relacional y catálogo
+## Esquema, facturación y benchmarks
 
-El modelo del profesor se conserva como referencia. El esquema declarado en los
-scripts se documenta en
-[`docs/modelos/modelo-relacional-implementado.md`](docs/modelos/modelo-relacional-implementado.md);
-el inventario de objetos y las ausencias observadas en DDL están en
-[`docs/modelos/catalogo-relacional.md`](docs/modelos/catalogo-relacional.md).
-El script de solo lectura `database/oracle/09_catalogo_objetos.sql` permite
-contrastar estos documentos con el diccionario de un Oracle autorizado. El
-snapshot del esquema consultado y sus diferencias frente al DDL están en
-[`docs/evidencias/oracle/catalogo-esquema-20261129.md`](docs/evidencias/oracle/catalogo-esquema-20261129.md).
+El modelo relacional implementado, el catálogo y el contraste histórico del
+diccionario Oracle están en `docs/modelos/` y `docs/evidencias/oracle/`. Los
+scripts de Santiago en `database/oracle/subscriptions/` incorporan auditoría
+previa, restricciones e informes de verificación. Ejecuta sus verificaciones
+solo con autorización y en el esquema apropiado; algunos tests de facturación
+escriben y limpian registros de prueba.
 
-## Benchmarks
+Los benchmarks Oracle y MongoDB se ejecutan en recursos locales aislados; nunca
+apuntan a Oracle compartido ni a Atlas. Sus scripts, planes, mediciones y
+limitaciones están en `database/oracle/benchmark/`,
+`database/mongodb/benchmark/` y `docs/evidencias/benchmarks/`. PostgreSQL se
+conserva como referencia histórica complementaria, no como benchmark relacional
+principal.
 
-Oracle es el benchmark relacional principal porque es el motor de la aplicación.
-MongoDB se mide por separado con `explain("executionStats")`. Ambos runners
-crean servicios Docker locales sin volúmenes persistentes ni acceso a bases
-compartidas; no se debe apuntar sus scripts de preparación a una base externa.
-Consulta:
+## Documentación de entrega
 
-- [Benchmark Oracle](database/oracle/benchmark/README.md)
-- [Benchmark MongoDB](database/mongodb/benchmark/README.md)
-- [Evidencias y estado de ejecución](docs/evidencias/benchmarks/README.md)
+- [Enunciado oficial](docs/enunciado/EnunciadoPlataformaCineConecta.pdf) y
+  [rúbrica oficial](docs/rubrica/proyecto-Eval3.pdf).
+- [Matriz de trazabilidad de Juan Felipe](docs/specs/juan-felipe/matriz-trazabilidad.md),
+  [matriz de requisitos no funcionales](docs/specs/juan-felipe/matriz-no-funcionales.md)
+  y [matriz de rúbrica](docs/specs/juan-felipe/matriz-rubrica.md).
+- [Evidencias automatizadas](docs/specs/juan-felipe/pruebas.md) y
+  [benchmarks](docs/evidencias/benchmarks/README.md).
+- [Revalidación tras integrar develop](docs/evidencias/informes/revalidacion-post-develop-20261129.md),
+  con resultados, limitaciones y dependencias externas.
+- [Catálogo MongoDB](docs/modelos/catalogo-mongodb.md) y
+  [reflexión de IA](docs/ia/uso-de-ia.md).
 
-Última repetición local aislada (2026-11-29): Oracle, 200k pagos/suscripciones,
-mediana 70→60 ms con resultado equivalente y cambio a índices de rango en el
-plan estimado; MongoDB, 500k sesiones, en dos corridas explain 321→62 ms y
-158→40 ms, con 500k→10.290 documentos examinados en ambas. Los tiempos calientes
-variaron y se conservan ambos. Oracle no permitió leer el cursor real mediante
-`DISPLAY_CURSOR`; los detalles, fixture temporal y gráfica están en la evidencia
-enlazada. Estas medidas no representan rendimiento de producción.
-
-Las cifras históricas de PostgreSQL se conservan únicamente como referencia
-complementaria. No sustituyen una medición Oracle ni predicen su rendimiento.
-
-## Documentación y trazabilidad
-
-- [Enunciado oficial](docs/enunciado/EnunciadoPlataformaCineConecta.pdf)
-- [Rúbrica oficial](docs/rubrica/proyecto-Eval3.pdf)
-- [Decisiones y modelos](docs/modelos/)
-- [Especificación, pruebas y trazabilidad de Juan Felipe](docs/specs/juan-felipe/)
-- [Matriz de requisitos no funcionales](docs/specs/juan-felipe/matriz-no-funcionales.md)
-- [Matriz de cumplimiento de la rúbrica](docs/specs/juan-felipe/matriz-rubrica.md)
-- [Pruebas documentadas de otros módulos](docs/pruebas/)
-- [Reflexión del equipo sobre uso de IA](docs/ia/uso-de-ia.md)
-
-Los requisitos de los demás responsables se describen únicamente según código,
-pruebas y documentos disponibles; la matriz de trazabilidad registra las
-integraciones que requieren confirmación en motores o ramas externas.
+Usa `develop` como rama de integración y solicita un Pull Request para integrar
+una rama de trabajo. La integración local de `origin/develop` no publica cambios
+ni realiza merge sobre la rama compartida.

@@ -49,6 +49,7 @@ class BillingAdvancedRulesTest {
         prepararCuentaYPlan(plan);
         when(repositorio.nextSubscriptionId()).thenReturn(100L);
         when(repositorio.nextPaymentId()).thenReturn(200L);
+        lenient().when(repositorio.countPaymentsForSubscription(100L)).thenReturn(1);
     }
 
     @Test

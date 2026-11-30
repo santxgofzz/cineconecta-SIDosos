@@ -4,8 +4,8 @@
 |---|---|---|---|---|
 | Auditoría inicial y cumplimiento | 2026-11-29 | Enunciado, rúbrica, código y Git | diagnostico-inicial.md, commit e3aa8f8 | Revisado antes de cambios |
 | Suite base | 2026-11-29 | 195 pruebas, 9 omitidas | Diagnóstico inicial y reporte Surefire local | BUILD SUCCESS |
-| Suite completa posterior | 2026-11-29 | 214 pruebas, 14 omitidas | pruebas.md, target/surefire-reports | BUILD SUCCESS; 0 fallos |
-| Tests de informes | 2026-11-29 | 14 unitarias/MVC con mocks | src/test/java/.../report, pruebas.md | 0 fallos; no integra motores |
+| Suite completa tras integrar develop | 2026-11-29 | 249 pruebas, 20 omitidas | `pruebas.md`, `target/surefire-reports` | BUILD SUCCESS; 0 fallos ni errores |
+| Tests de informes | 2026-11-29 | 14 unitarias/MVC; 3 opt-in omitidos | `src/test/java/.../report`, `pruebas.md` | 14 pasaron; 3 integraciones del árbol integrado omitidas sin Atlas/shared |
 | Dataset con resultado esperado | 2026-11-29 | 10 sesiones y 3 suscripciones de fixture | datos-sinteticos-esperados.md | Cálculo manual reproducible; seed UTC discrepante documentado |
 | Benchmark PostgreSQL | 2026-11-25 | 250k suscripciones/500k pagos | database/benchmark/measurements-local.md | Histórica; complementaria |
 | Benchmark Mongo previo | 2026-11-25 | 500k sesiones | database/benchmark/measurements-local.md | Histórica; no se declara reproducida |
@@ -15,14 +15,14 @@
 | Modelo/catálogo relacional | 2026-11-29 | DDL y diccionario Oracle en solo lectura | docs/modelos/modelo-relacional-implementado.md, catalogo-relacional.md y `docs/evidencias/oracle/catalogo-esquema-20261129.md` | 7 tablas CineConecta verificadas; diferencias frente a scripts registradas |
 | Gráfica comparativa antes/después | 2026-11-29 | JSON Oracle y segunda corrida Mongo | `docs/evidencias/benchmarks/comparacion-oracle-mongodb-20261129-210703.svg` | Generada desde resultados medidos |
 | Conexión de motores | 2026-11-29 | Perfil shared; Hibernate `validate` | Log inicial y luego integraciones opt-in | Oracle conectó; el `.env` local inicial apuntaba Mongo a localhost; la integración posterior sí conectó con Atlas |
-| Informe ingresos con Oracle real | 2026-11-29 | Oracle, período noviembre 2026 | `PlanRevenueReportOracleIntegrationTest`; `docs/evidencias/informes/integracion-real-20261129.md` | 3 planes, COP 69.900, 1 adquisición, 0 pagos huérfanos/duplicados; 0 fallos |
-| Informe poliglota con Atlas y Oracle | 2026-11-29 | MongoDB Atlas + Oracle, noviembre 2026 | `ConsumptionReportPolyglotIntegrationTest`; `docs/evidencias/informes/integracion-real-20261129.md` | 2 casos reales ejecutados; 10 grupos, 54 sesiones, 19.525 s, 6 perfiles, 2 referencias sin plan; comparación CSV real añadida, pendiente de ejecución |
-| Catálogo real de objetos Oracle | 2026-11-29 | Vistas `USER_*`/`ALL_*`, sin filas de negocio | `RelationalObjectCatalogOracleIntegrationTest`; `docs/evidencias/oracle/catalogo-esquema-20261129.md` | 1 test optativo; 0 fallos; diferencias con `02_constraints.sql` identificadas |
+| Informe ingresos con Oracle real | 2026-11-29 | Oracle, período noviembre 2026 | `PlanRevenueReportOracleIntegrationTest`; `docs/evidencias/informes/integracion-real-20261129.md`; reejecución post-develop | 3 planes, COP 69.900, 1 adquisición, 0 pagos huérfanos/múltiples; test opt-in 1/1 aprobado |
+| Informe poliglota con Atlas y Oracle | 2026-11-29 | Pruebas reales pre-merge; salida de noviembre 2026 | `integracion-real-20261129.md` | 10 grupos, 54 sesiones, 19.525 s, 6 perfiles, 2 referencias sin plan; árbol post-develop no revalidado porque `.env` no apunta a Atlas/shared |
+| Catálogo real de objetos Oracle | 2026-11-29 | Vistas `USER_*`/`ALL_*`, sin filas de negocio | `RelationalObjectCatalogOracleIntegrationTest`; evidencias pre y post-develop bajo `docs/evidencias/oracle/` | Dos lecturas opt-in 1/1 aprobadas; post-develop confirma que el esquema compartido no tiene aplicado el DDL actual |
 | Vista de ingresos real | 2026-11-29 | Oracle; noviembre 2026 | `output/playwright/ingresos-por-plan-real.png` | Render administrativo real; tabla, KPIs y barras coinciden |
 | Vista poliglota real | 2026-11-29 | Atlas + Oracle; noviembre 2026 | `output/playwright/consumo-por-plan-real.png` | Render administrativo real; muestra filtros, KPIs, grupos, referencias pendientes y tabla |
 | Vista poliglota móvil | 2026-11-29 | Atlas + Oracle; viewport 390 px | `output/playwright/consumo-por-plan-real-mobile.png` | Sin desbordamiento de página: viewport y documento 390 px; tabla con desplazamiento interno 370/672 px |
 | Matriz de requisitos no funcionales | 2026-11-29 | Evidencia de informes y límites de alcance | `matriz-no-funcionales.md` | Estados y limitaciones explícitos |
-| Matriz de cumplimiento de rúbrica | 2026-11-29 | Rúbrica oficial de Eval 3 | `matriz-rubrica.md` | Pesos relacionados con evidencia y responsables; sin nota inventada |
+| Revalidación post-develop | 2026-11-29 | Suite/build, Oracle real de solo lectura, perfil shared | `docs/evidencias/informes/revalidacion-post-develop-20261129.md` y `docs/evidencias/oracle/catalogo-post-develop-20261129.md` | 249/0/0/20, build y 2 tests Oracle 1/1; sin Atlas, CSV integrado ni sesión admin real |
 
 Las capturas son PNG de páginas estáticas generadas a partir de las vistas
 Thymeleaf renderizadas por Spring con datos de los motores reales. El detalle

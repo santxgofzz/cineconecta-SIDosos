@@ -9,7 +9,7 @@ export function Footer() {
         width="136"
         height="36"
       />
-      <p>CineConecta · Plataforma de streaming con Oracle y MongoDB · Sistemas Intensivos de Datos II (Icesi)</p>
+      <p>CineConecta · Películas, series y documentales</p>
     </footer>
   );
 }

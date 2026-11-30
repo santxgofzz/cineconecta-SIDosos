@@ -23,25 +23,44 @@ document.querySelectorAll("[data-cover]").forEach(image => {
     }
 });
 
-document.querySelectorAll("[data-list-url]").forEach(button => {
-    button.hidden = false;
-    button.addEventListener("click", async () => {
-        const feedback = document.querySelector("#catalog-feedback");
-        button.disabled = true;
-        try {
-            const response = await fetch(button.dataset.listUrl, {
-                method: button.dataset.listMethod, headers: requestHeaders()
-            });
-            if (!response.ok || response.redirected) throw new Error();
-            feedback.textContent = button.dataset.listMethod === "PUT"
-                ? "Agregado a Mi lista." : "Quitado de Mi lista.";
-        } catch {
-            feedback.textContent = "No se pudo actualizar Mi lista. Verifica tu sesión y vuelve a intentar.";
-        } finally {
-            button.disabled = false;
+const listButtons = Array.from(document.querySelectorAll("[data-list-url]"));
+if (listButtons.length) {
+    const addBtn = listButtons.find(b => b.dataset.listMethod === "PUT");
+    const removeBtn = listButtons.find(b => b.dataset.listMethod === "DELETE");
+    const applyState = inList => {
+        if (addBtn && removeBtn && typeof inList === "boolean") {
+            addBtn.hidden = inList;
+            removeBtn.hidden = !inList;
+        } else {
+            listButtons.forEach(b => { b.hidden = false; });
         }
+    };
+    const statusUrl = listButtons[0].dataset.listUrl;
+    fetch(statusUrl, { headers: requestHeaders(), cache: "no-store" })
+        .then(res => res.ok ? res.json() : null)
+        .then(data => applyState(data && typeof data.inList === "boolean" ? data.inList : null))
+        .catch(() => applyState(null));
+
+    listButtons.forEach(button => {
+        button.addEventListener("click", async () => {
+            const feedback = document.querySelector("#catalog-feedback");
+            button.disabled = true;
+            try {
+                const response = await fetch(button.dataset.listUrl, {
+                    method: button.dataset.listMethod, headers: requestHeaders()
+                });
+                if (!response.ok || response.redirected) throw new Error();
+                const added = button.dataset.listMethod === "PUT";
+                applyState(added);
+                feedback.textContent = added ? "Agregado a Mi lista." : "Quitado de Mi lista.";
+            } catch {
+                feedback.textContent = "No se pudo actualizar Mi lista. Verifica tu sesión y vuelve a intentar.";
+            } finally {
+                button.disabled = false;
+            }
+        });
     });
-});
+}
 
 const editor = document.querySelector("#catalog-editor");
 if (editor) initEditor(editor);
@@ -89,7 +108,9 @@ function initEditor(form) {
         if (input.hasAttribute("data-list")) {
             return input.value.split(",").map(value => value.trim()).filter(Boolean);
         }
-        if (input.type === "number") return input.value ? Number(input.value) : null;
+        if (input.type === "number" || input.hasAttribute("data-number")) {
+            return input.value ? Number(input.value) : null;
+        }
         if (input.type === "hidden" && !input.value) return null;
         return input.value;
     }

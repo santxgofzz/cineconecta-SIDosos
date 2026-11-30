@@ -22,7 +22,13 @@
       <label>Título <input name="title" data-root maxlength="250" required></label>
       <label>Sinopsis <textarea name="synopsis" data-root rows="4" maxlength="5000"></textarea></label>
       <label>Año <input name="releaseYear" data-root type="number" min="1888" max="2100" required></label>
-      <label>Clasificación por edad <input name="ageRating" data-root type="number" min="0" max="18" required></label>
+      <label>Clasificación por edad
+        <select name="ageRating" data-root data-number required>
+          <option value="">Selecciona una clasificación</option>
+          <option th:each="rating : ${ageRatings}" th:value="${rating}"
+                  th:text="${rating == 0 ? 'Todo público' : rating + '+'}"></option>
+        </select>
+      </label>
       <label>Dirección de portada <input name="coverUrl" data-root type="url" maxlength="2048" required></label>
       <p class="catalog-muted">Separa los géneros, países e idiomas por comas.</p>
       <label>Géneros <input name="genres" data-root data-list required></label>

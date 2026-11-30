@@ -13,6 +13,11 @@ import co.edu.icesi.cineconecta.persistence.mongo.document.ViewingProgressDocume
 import co.edu.icesi.cineconecta.persistence.mongo.document.ViewingSessionDocument;
 import co.edu.icesi.cineconecta.persistence.mongo.repository.ContentRepository;
 import co.edu.icesi.cineconecta.persistence.mongo.repository.MyListRepository;
+import co.edu.icesi.cineconecta.persistence.mongo.repository.ViewingProgressRepository;
+import co.edu.icesi.cineconecta.persistence.mongo.repository.ViewingProgressStore;
+import co.edu.icesi.cineconecta.persistence.mongo.repository.ViewingSessionRepository;
+import co.edu.icesi.cineconecta.persistence.mongo.repository.ViewingSessionStore;
+import co.edu.icesi.cineconecta.playback.ActivityService;
 import co.edu.icesi.cineconecta.playback.PlaybackAuthorizationService;
 import co.edu.icesi.cineconecta.watchlist.MyListService;
 import com.mongodb.ConnectionString;
@@ -25,6 +30,7 @@ import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.springframework.boot.DefaultApplicationArguments;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.repository.support.MongoRepositoryFactory;
+import org.springframework.data.repository.core.support.RepositoryComposition.RepositoryFragments;
 
 import java.time.Clock;
 import java.time.Instant;
@@ -63,6 +69,12 @@ class CatalogRetirementMongoTest {
             var watchlist = new MyListService(repositories.getRepository(MyListRepository.class), gateway,
                     profileGuard, new TransientRetry(1, 0), clock);
             var playback = new PlaybackAuthorizationService(profileGuard, oracle, gateway);
+            var activity = new ActivityService(profileGuard,
+                    repositories.getRepository(ViewingProgressRepository.class,
+                            RepositoryFragments.just(mock(ViewingProgressStore.class))),
+                    repositories.getRepository(ViewingSessionRepository.class,
+                            RepositoryFragments.just(mock(ViewingSessionStore.class))),
+                    gateway, new TransientRetry(1, 0));
 
             var content = admin.publish(admin.create(series()).id());
             String id = content.id();
@@ -78,13 +90,29 @@ class CatalogRetirementMongoTest {
             session.setWatchedSeconds(30);
             session.close(NOW, "paused");
             mongo.insert(session);
-            mongo.insert(ViewingProgressDocument.of(41L, id, episode, episode, 30, 120, false, NOW, sessionId));
+            mongo.insert(ViewingProgressDocument.of(41L, id, episode, episode, 30, false, NOW, sessionId));
 
             var before = snapshots(mongo, id);
             assertThat(before).allSatisfy(rows -> assertThat(rows).hasSize(1));
+            assertThat(activity.continueWatching(7, 41, 10)).extracting(ActivityService.ContinueItem::contentId)
+                    .contains(id);
+            when(oracle.findProfile(41)).thenReturn(Optional.of(new ProfileAccess(41, 7, 7, true)));
+            assertThat(activity.continueWatching(7, 41, 10)).extracting(ActivityService.ContinueItem::contentId)
+                    .doesNotContain(id);
+            assertThatThrownBy(() -> playback.authorize(7, 41, id, episode, NOW))
+                    .isInstanceOfSatisfying(ApiException.class,
+                            error -> assertThat(error.code()).isEqualTo("AGE_RATING_EXCEEDED"));
+            when(oracle.findProfile(41)).thenReturn(Optional.of(new ProfileAccess(41, 7, 12, true)));
             admin.retire(id);
 
             assertThat(snapshots(mongo, id)).isEqualTo(before);
+            assertThat(activity.continueWatching(7, 41, 10)).extracting(ActivityService.ContinueItem::contentId)
+                    .doesNotContain(id);
+            assertThat(activity.history(7, 41, 0, 20).items()).filteredOn(row -> row.sessionId().equals(sessionId))
+                    .singleElement().satisfies(row -> {
+                        assertThat(row.title()).isEqualTo(content.details().title());
+                        assertThat(row.contentAvailable()).isFalse();
+                    });
             assertThat(watchlist.list(7, 41).stream().filter(row -> row.contentId().equals(id)))
                     .singleElement().satisfies(row -> {
                         assertThat(row.available()).isFalse();

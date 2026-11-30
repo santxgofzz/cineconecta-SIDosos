@@ -7,13 +7,23 @@ Fecha de ejecuciones: 2026-11-29.
 Comando: `mvn -B test`
 
 - Resultado: `BUILD SUCCESS`.
-- Total: 214 pruebas; 0 fallidas; 0 errores; 14 omitidas.
-- Las 9 omitidas preexistentes son integraciones: 6 requieren
-  `CINE_CATALOG_TEST_URI` y 3 requieren `RUN_ORACLE_IT=true`.
-- Las otras 5 son casos opt-in: una prueba de ingresos Oracle, tres pruebas
-  poliglota (agregación, renderizado real de las vistas y CSV real) y lectura del
-  catálogo Oracle. Cuatro se ejecutaron por separado; el caso CSV se omitió
-  porque el .env local no apunta a Atlas ni activa el perfil shared.
+- Total: 249 pruebas; 0 fallidas; 0 errores; 20 omitidas.
+- Las 20 omitidas son opt-in: ocho integraciones Mongo (catálogo y Mi lista),
+  siete pruebas Oracle de facturación, una de ingresos Oracle, una de catálogo
+  Oracle y tres poliglotas Oracle+Mongo. Las tres poliglotas (agregación real,
+  render Thymeleaf y comparación exacta de CSV) quedaron omitidas en esta
+  ejecución porque el entorno no apunta a Atlas/shared.
+
+Fuera de la suite completa se ejecutaron, ya con `develop` integrado, dos casos
+Oracle opt-in de solo lectura: informe de ingresos y catálogo del esquema. Ambos
+pasaron (1/1 cada uno). Sus resultados actuales están en
+[`revalidacion-post-develop-20261129.md`](../../evidencias/informes/revalidacion-post-develop-20261129.md)
+y [`catalogo-post-develop-20261129.md`](../../evidencias/oracle/catalogo-post-develop-20261129.md).
+
+La revalidación posterior a `origin/develop` está en
+[`revalidacion-post-develop-20261129.md`](../../evidencias/informes/revalidacion-post-develop-20261129.md).
+`npm.cmd run build` terminó con 2.196 módulos. No se repitió la integración
+poliglota Atlas ni los benchmarks; no se usó Mongo local como sustituto de Atlas.
 
 ## Pruebas añadidas de informes
 
@@ -40,7 +50,7 @@ Los tests MVC y de repositorio usan Mockito; no son integración real. Las prueb
 opt-in se ejecutaron contra las fuentes reales; el inventario Oracle se consultó
 por separado. Se detallan a continuación.
 
-## Integraciones reales de informes (opt-in)
+## Integraciones reales de informes ejecutadas antes de integrar develop
 
 - **Ingresos Oracle:** `PlanRevenueReportOracleIntegrationTest`, período
   2026-11-01–2026-11-30; 1 prueba, 0 fallos, 0 errores, 0 omitidas. Consultó el
@@ -73,7 +83,9 @@ por separado. Se detallan a continuación.
   el esquema. Resultado en
   [catalogo-esquema-20261129.md](../../evidencias/oracle/catalogo-esquema-20261129.md).
 
-Durante el desarrollo del lector hubo tres intentos fallidos, todos sin
+La consulta repetida después de integrar `develop` volvió a detectar la
+desalineación del esquema descrita en la evidencia post-develop. Durante el
+desarrollo del lector hubo tres intentos fallidos, todos sin
 efectos en Oracle: `ORA-18730` por el timeout de 5 s; `ORA-00942` al consultar
 `USER_ROLES`, vista que no existe en este Oracle; y `ORA-00904` al asumir que
 ambas vistas de privilegios de columnas exponían `OWNER`. Se elevó el timeout,
@@ -125,5 +137,9 @@ interacción persistente.
 
 - Reconciliar las 2 referencias de sesión sin suscripción histórica con
   Fajardo (Playback) y Santiago (Oracle/facturación).
-- Alinear con Santiago las fechas del seed; el benchmark Oracle aislado no
-  comprueba el cursor real del entorno compartido.
+- La semilla sintética integrada alinea Oracle y Mongo en suscripciones 8/9/10;
+  las dos referencias históricas del Atlas compartido siguen sin consulta actual.
+- Actualizar el `.env` local a Atlas/shared y ejecutar los tres casos poliglotas,
+  incluida la comparación de CSV, con índices automáticos desactivados.
+- Verificar filtros, indicadores, gráficas y descargas desde una sesión admin
+  real. Las capturas actuales son renders estáticos con principal de prueba.
