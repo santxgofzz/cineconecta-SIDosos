@@ -115,11 +115,11 @@ Consulta:
 
 Última repetición local aislada (2026-11-29): Oracle, 200k pagos/suscripciones,
 mediana 70→60 ms con resultado equivalente y cambio a índices de rango en el
-plan estimado; MongoDB, 500k sesiones, explain 321→62 ms y documentos
-examinados 500k→10.290 con resultados equivalentes. Oracle no permitió leer el
-cursor real mediante `DISPLAY_CURSOR`; los detalles, variación de muestras y
-gráfica están en la evidencia enlazada. Estas medidas no representan
-rendimiento de producción.
+plan estimado; MongoDB, 500k sesiones, en dos corridas explain 321→62 ms y
+158→40 ms, con 500k→10.290 documentos examinados en ambas. Los tiempos calientes
+variaron y se conservan ambos. Oracle no permitió leer el cursor real mediante
+`DISPLAY_CURSOR`; los detalles, fixture temporal y gráfica están en la evidencia
+enlazada. Estas medidas no representan rendimiento de producción.
 
 Las cifras históricas de PostgreSQL se conservan únicamente como referencia
 complementaria. No sustituyen una medición Oracle ni predicen su rendimiento.
@@ -130,6 +130,8 @@ complementaria. No sustituyen una medición Oracle ni predicen su rendimiento.
 - [Rúbrica oficial](docs/rubrica/proyecto-Eval3.pdf)
 - [Decisiones y modelos](docs/modelos/)
 - [Especificación, pruebas y trazabilidad de Juan Felipe](docs/specs/juan-felipe/)
+- [Matriz de requisitos no funcionales](docs/specs/juan-felipe/matriz-no-funcionales.md)
+- [Matriz de cumplimiento de la rúbrica](docs/specs/juan-felipe/matriz-rubrica.md)
 - [Pruebas documentadas de otros módulos](docs/pruebas/)
 - [Reflexión del equipo sobre uso de IA](docs/ia/uso-de-ia.md)
 

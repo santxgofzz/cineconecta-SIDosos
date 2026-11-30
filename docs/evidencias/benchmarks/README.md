@@ -34,18 +34,24 @@ Evidencias completas:
 
 ## MongoDB
 
-| Medida | Antes (`COLLSCAN`) | Con índice (`IXSCAN`) | Cambio |
-|---|---:|---:|---:|
-| `executionTimeMillis` de explain | 321 ms | 62 ms | -80,69% |
-| Mediana de 5 ejecuciones calientes | 434 ms | 127 ms | -70,74% |
-| Documentos examinados | 500.000 | 10.290 | -97,94% |
-| Llaves examinadas | 0 | 10.290 | índice consultado |
+| Corrida | Explain (`COLLSCAN`→`IXSCAN`) | Mediana caliente (5 lecturas) | Docs examinados | Equivalencia |
+|---|---:|---:|---:|---|
+| 2026-11-29 19:18 | 321→62 ms (-80,69%) | 434→127 ms (-70,74%) | 500.000→10.290 (-97,94%) | 10.290 grupos; sesiones y segundos equivalentes |
+| 2026-11-29 21:05 | 158→40 ms (-74,68%) | 246→82 ms (-66,67%) | 500.000→10.290 (-97,94%) | 10.290 grupos; sesiones y segundos equivalentes |
 
-La pipeline devolvió 10.290 grupos en ambas fases; sesiones y segundos
-agregados coinciden exactamente (19.144.935 segundos). Se usó
+Los dos ensayos usaron el mismo volumen sintético y la misma definición de
+consulta, pero sus tiempos variaron; se conservan ambos para no ocultar esa
+variación. La corrida de 19:18 devolvió 19.144.935 segundos agregados. Se usó
 `ix_benchmark_period_subscription_type` con prefijo `startedAt` y luego
 `subscriptionId`/`contentTypeSnapshot`. El volumen fue de 500.000 sesiones en
 `mongo:8.0` (servidor 8.0.38), en la base aislada `cineconecta_benchmark`.
+
+La corrida de 21:05 también ejecutó `03_verify_report_date_boundaries.js` en
+una colección efímera separada. El intervalo del 1 de noviembre local, de
+`05:00:00.000Z` inclusivo a `05:00:00.000Z` del día siguiente exclusivo,
+devolvió 3 sesiones, 210 segundos y 2 perfiles. Se comprobó el inicio justo en
+ambos bordes, 1 ms antes del inicio y una sesión cuya finalización cruza el
+límite superior. La colección de prueba se borró dentro del contenedor efímero.
 
 Evidencias completas:
 
@@ -54,20 +60,25 @@ Evidencias completas:
 - `mongodb-20261129-191854.log`
 - `mongodb-prepare-20261129-191854.log`
 - `mongodb-start-20261129-191854.log`
+- `mongodb-plans-20261129-210545.json` (segunda corrida, explain, mediciones y
+  fixture de límites horarios)
+- `mongodb-20261129-210545.log`
+- `mongodb-boundary-20261129-210545.log`
+- `mongodb-prepare-20261129-210545.log`
+- `mongodb-start-20261129-210545.log`
 
 ## Gráfica comparativa
 
-[Abrir SVG antes/después](comparacion-oracle-mongodb-20261129-194932.svg). La
+[Abrir SVG antes/después](comparacion-oracle-mongodb-20261129-210703.svg). La
 figura se genera desde los JSON, con escala independiente para cada panel.
 
 ## Referencia histórica y límites
 
 PostgreSQL se conserva únicamente como referencia histórica y no sustituye el
 benchmark Oracle, motor relacional de la aplicación. Las cifras Mongo del
-25 de noviembre tampoco sustituyen esta repetición. La integración de los
-informes contra instancias reales del curso sigue pendiente; el arranque de
-Spring validó Oracle en modo solo lectura, mientras que el `.env` local apuntó
-MongoDB a `localhost:27017`, donde no había servidor.
+25 de noviembre tampoco sustituyen estas corridas. Las integraciones reales de
+los informes contra Oracle/Atlas fueron pruebas separadas de solo lectura; no
+son benchmarks de esos servicios compartidos.
 
 Los runners no guardan contraseñas: Oracle recibe claves aleatorias efímeras
 por proceso y los contenedores no conservan volúmenes de datos.

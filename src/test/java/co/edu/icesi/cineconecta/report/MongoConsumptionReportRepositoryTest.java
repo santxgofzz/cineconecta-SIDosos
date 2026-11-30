@@ -9,6 +9,7 @@ import org.springframework.data.mongodb.core.aggregation.Aggregation;
 import org.springframework.data.mongodb.core.aggregation.AggregationResults;
 
 import java.time.Instant;
+import java.util.Date;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -38,6 +39,11 @@ class MongoConsumptionReportRepositoryTest {
         ArgumentCaptor<Aggregation> aggregation = ArgumentCaptor.forClass(Aggregation.class);
         verify(mongo).aggregate(aggregation.capture(), eq("viewing_sessions"), eq(Document.class));
         assertEquals(3, aggregation.getValue().getPipeline().getOperations().size());
+        List<Document> pipeline = aggregation.getValue().toPipeline(Aggregation.DEFAULT_CONTEXT);
+        Document match = (Document) pipeline.get(0).get("$match");
+        Document startedAt = (Document) match.get("startedAt");
+        assertEquals(Date.from(Instant.parse("2026-11-01T05:00:00Z")), startedAt.get("$gte"));
+        assertEquals(Date.from(Instant.parse("2026-12-01T05:00:00Z")), startedAt.get("$lt"));
         assertEquals(1, buckets.size());
         assertEquals(77, buckets.get(0).subscriptionId());
         assertEquals("series", buckets.get(0).contentType());

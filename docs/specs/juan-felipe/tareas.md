@@ -9,9 +9,9 @@
 | T-05 | Presentación administrativa adaptativa | Juan Felipe | Barras horizontales, KPIs, tablas, filtros, carga/error/vacío | Implementada; vistas Thymeleaf verificadas y capturadas con datos reales |
 | T-06 | Pruebas de informes, CSV, filtros y autorización | Juan Felipe | Servicios/repositorio/controladores con casos deterministas | 14 pruebas unitarias/MVC y 4 casos opt-in reales pasan; suite 213/0/0/13 |
 | T-07 | Benchmark Oracle real, aislado | Juan Felipe | Mismo SQL, 200k suscripciones/pagos, DBMS_XPLAN, 5 mediciones, resultado equivalente | Ejecutado; 70→60 ms mediana, planes estimados; `DISPLAY_CURSOR` limitado por privilegios V$ |
-| T-08 | Benchmark MongoDB aislado | Juan Felipe | 500k sesiones, explain JSON, métricas antes/después, equivalencia exacta | Ejecutado; 500k, explain 321→62 ms, docs -97,94%, equivalencia exacta |
+| T-08 | Benchmark MongoDB aislado | Juan Felipe | 500k sesiones, explain JSON, métricas antes/después, equivalencia exacta y bordes horarios | Dos corridas ejecutadas; explain 321→62 y 158→40 ms; docs -97,94%; fixture temporal exacta |
 | T-09 | Modelo relacional y catálogo | Juan Felipe | Modelo Markdown basado en DDL; inventario explícito y consulta de diccionario | Modelo y snapshot verificados; discrepancias desplegadas documentadas para Santiago |
-| T-10 | README, requisitos, decisiones, IA y evidencias | Juan Felipe | Documentación separa evidencia real, mocks e históricos | Actualizada con logs, JSON, figura, capturas y trazabilidad; faltan confirmaciones externas |
+| T-10 | README, requisitos, decisiones, IA y evidencias | Juan Felipe | Documentación separa evidencia real, mocks e históricos | README, reflexión IA, matrices funcional/NR/rúbrica, logs, JSON y capturas; faltan confirmaciones externas |
 | T-11 | Integridad de fechas del seed de facturación | Santiago (dependencia) | Confirmar UTC frente a medianoche Bogotá y alinear seed/comentario | Hallazgo documentado; cambio externo no aplicado |
 
 ## Restricciones y límites

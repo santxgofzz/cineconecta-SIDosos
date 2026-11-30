@@ -24,22 +24,39 @@ integración por el equipo sigue el flujo del repositorio.
 
 ## Registro de Juan Felipe — informes y persistencia políglota
 
-Codex ayudó a inspeccionar el enunciado, la rúbrica, el historial Git, los
-informes, las consultas, los esquemas y los scripts de benchmark; propuso y
-editó cambios acotados al módulo de reportes y su documentación. Revisé
-manualmente el SQL del informe, la agregación MongoDB, el mapeo de sesiones,
-la conversión de zona horaria y el flujo de Playback antes de integrar esos
-cambios.
+La asistencia de Codex se utilizó para inspeccionar el enunciado, la rúbrica,
+el historial Git, los informes, los modelos, las consultas, las pruebas y los
+scripts; después ayudó a implementar cambios acotados, ejecutar pruebas reales
+y preparar evidencias reproducibles. La decisión de conservar Thymeleaf y usar
+barras horizontales fue revisada y aceptada. También se aceptó convertir los
+días locales de Bogotá a intervalos UTC semiabiertos, agregar Mongo antes de
+resolver suscripciones por lotes en Oracle y mantener visibles los IDs sin
+correspondencia. No se aceptó presentar PostgreSQL como benchmark de Oracle ni
+inferir datos ausentes: se ejecutaron benchmarks aislados en ambos motores y
+se dejaron sin modificar el seed de Santiago, Playback, React y los cambios
+preexistentes del DDL.
 
-Acepté mantener Thymeleaf y usar barras horizontales como solicitó el integrante.
-La integración conserva Oracle como fuente de planes/suscripciones y MongoDB
-como fuente de sesiones; los perfiles se deduplican desde los IDs reunidos por
-la agregación. No reemplacé los cambios preexistentes en el DDL Oracle ni el
-lockfile de React.
+Verifiqué las decisiones contrastando el SQL, el pipeline, el flujo de sesiones,
+los resultados matemáticos del fixture, los planes de ejecución y los resultados
+de `mvn -B test`. Además ejecuté integraciones de solo lectura contra Oracle y
+Atlas, una lectura del diccionario Oracle y renders de los informes con esos
+servicios. Las pruebas de controlador y CSV con mocks se reportan como tales,
+no como integración real. La medición de Oracle es de una instancia local
+aislada: se guardó `EXPLAIN PLAN`, pero no se obtuvo el cursor real por falta de
+privilegios sobre `V$`. Mongo se midió localmente con 500.000 documentos; esos
+tiempos no predicen producción ni Atlas.
 
-Las pruebas unitarias y de controlador usan datos de fixture y mocks, por lo que
-no prueban conectividad real. El benchmark PostgreSQL existente no se atribuye
-a Oracle. Los runners Oracle/Mongo locales quedaron preparados para producir
-planes y mediciones reproducibles, pero sus resultados solo se registrarán
-después de ejecutar los contenedores. Juan Felipe debe explicar los límites de
-esa evidencia y la diferencia entre un mock, el explain y una ejecución real.
+La evidencia real también tiene límites: dos sesiones apuntan a suscripciones
+que Oracle no resolvió; las vistas capturadas se generaron con un principal de
+prueba y luego se inspeccionaron como HTML estático; el filtro Mongo tiene una
+prueba de límites BSON `gte`/`lt`, pero no se insertaron sesiones sintéticas
+cercanas a medianoche en Atlas compartido. El diccionario Oracle no coincide
+por completo con las reglas e índices del DDL versionado. Estos hallazgos se
+documentaron como pendientes de Fajardo y Santiago, sin atribuir sus módulos a
+Juan Felipe ni declarar el Quality Gate cerrado.
+
+Juan Felipe debe poder explicar la separación de agregaciones Oracle para
+evitar fanout, el uso de `EXISTS`, la agregación `$sum`/`$addToSet`, la unión
+políglota por `subscriptionId` histórico, el lote Oracle de hasta 900 IDs, los
+índices medidos y la diferencia entre un plan estimado de Oracle y las
+estadísticas `executionStats` de MongoDB.

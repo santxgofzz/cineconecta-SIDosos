@@ -4,6 +4,7 @@ $stamp = Get-Date -Format "yyyyMMdd-HHmmss"
 $evidenceDir = Join-Path $repoRoot "docs\evidencias\benchmarks"
 $measureLog = Join-Path $evidenceDir "mongodb-$stamp.log"
 $prepareLog = Join-Path $evidenceDir "mongodb-prepare-$stamp.log"
+$boundaryLog = Join-Path $evidenceDir "mongodb-boundary-$stamp.log"
 $plansFile = Join-Path $evidenceDir "mongodb-plans-$stamp.json"
 
 function Invoke-DockerLogged([string[]]$DockerArgs, [string]$LogPath) {
@@ -68,8 +69,11 @@ try {
 
     Invoke-DockerLogged ($compose + @("exec", "-T", "mongodb-benchmark", "mongosh", "--quiet", "mongodb://127.0.0.1:27017/cineconecta_benchmark", "--file", "/benchmark/01_prepare_volume.js")) $prepareLog
     Invoke-DockerLogged ($compose + @("exec", "-T", "mongodb-benchmark", "mongosh", "--quiet", "mongodb://127.0.0.1:27017/cineconecta_benchmark", "--file", "/benchmark/02_measure_before_after.js")) $measureLog
+    Invoke-DockerLogged ($compose + @("exec", "-T", "mongodb-benchmark", "mongosh", "--quiet", "mongodb://127.0.0.1:27017/cineconecta_benchmark", "--file", "/benchmark/03_verify_report_date_boundaries.js")) $boundaryLog
 
     $raw = Get-Content -LiteralPath $measureLog -Raw -Encoding utf8
+    $boundaryRaw = Get-Content -LiteralPath $boundaryLog -Raw -Encoding utf8
+    $boundaryVerification = Read-MarkedJson $boundaryRaw "REPORT_DATE_BOUNDARY_JSON_BEGIN" "REPORT_DATE_BOUNDARY_JSON_END"
     $beforeMeasurement = Read-MarkedJson $raw "MEASUREMENT_JSON_BEGIN_BEFORE" "MEASUREMENT_JSON_END_BEFORE"
     $afterMeasurement = Read-MarkedJson $raw "MEASUREMENT_JSON_BEGIN_AFTER" "MEASUREMENT_JSON_END_AFTER"
     $comparison = Read-MarkedJson $raw "METRICS_COMPARISON_JSON_BEGIN" "METRICS_COMPARISON_JSON_END"
@@ -81,6 +85,8 @@ try {
         database = "cineconecta_benchmark"
         volumeLog = [System.IO.Path]::GetFileName($prepareLog)
         fullOutputLog = [System.IO.Path]::GetFileName($measureLog)
+        dateBoundaryLog = [System.IO.Path]::GetFileName($boundaryLog)
+        reportDateBoundaryVerification = $boundaryVerification
         beforeExplain = Read-MarkedJson $raw "EXPLAIN_JSON_BEGIN_BEFORE" "EXPLAIN_JSON_END_BEFORE"
         beforeMeasurement = $beforeMeasurement
         afterExplain = Read-MarkedJson $raw "EXPLAIN_JSON_BEGIN_AFTER" "EXPLAIN_JSON_END_AFTER"
@@ -91,6 +97,9 @@ try {
     $evidence | ConvertTo-Json -Depth 100 | Set-Content -LiteralPath $plansFile -Encoding utf8
     if (-not $evidence.resultEquivalence.equivalent) {
         throw "MongoDB results differ before/after. Evidence: $plansFile"
+    }
+    if (-not $evidence.reportDateBoundaryVerification.equivalent) {
+        throw "MongoDB report date boundary fixture failed. Evidence: $boundaryLog"
     }
 
     Write-Output "MongoDB benchmark complete. Evidence: $plansFile"

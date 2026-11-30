@@ -32,7 +32,8 @@ runners reproducibles de benchmark aislado.
   desactivada: 10 grupos, 54 sesiones, 19.525 segundos, 6 perfiles globales y
   2 suscripciones sin plan resoluble. Una segunda prueba poliglota renderizó
   ambas vistas administrativas reales; las capturas revisadas están en
-  `output/playwright/`.
+  `output/playwright/`. La revisión móvil a 390 px no encontró desbordamiento
+  de página; la tabla se desplaza dentro de su contenedor.
 - El catálogo real verificó 7 tablas CineConecta dentro de un esquema con 15
   tablas. Sus PK/FK y UNIQUE básicas están presentes, pero no los checks
   funcionales, índices funcionales ni `PAYMENTS_SUBS_UK` de los scripts.
@@ -57,12 +58,15 @@ efímeros. No usaron Atlas ni el esquema Oracle compartido.
   plan real del cursor: `DBMS_XPLAN.DISPLAY_CURSOR` negó acceso a `V$SESSION`
   incluso en el contenedor después de grants locales. No se reportan lecturas
   lógicas/físicas reales.
-- **MongoDB 8.0.38:** 500.000 sesiones. `executionTimeMillis` de explain
-  321→62 ms (-80,69%); mediana de cinco ejecuciones calientes 434→127 ms
-  (-70,74%); documentos examinados 500.000→10.290 (-97,94%); llaves
-  examinadas 0→10.290. `COLLSCAN` pasó a `IXSCAN` por
-  `ix_benchmark_period_subscription_type`. Los 10.290 grupos y 19.144.935
-  segundos agregados fueron equivalentes antes/después.
+- **MongoDB 8.0.38:** 500.000 sesiones, dos corridas. La primera midió explain
+  321→62 ms y mediana caliente 434→127 ms; la segunda 158→40 ms y 246→82 ms.
+  En ambas los documentos examinados bajaron 500.000→10.290 (-97,94%), las
+  llaves pasaron 0→10.290 y `COLLSCAN` pasó a `IXSCAN` con
+  `ix_benchmark_period_subscription_type`. Los resultados antes/después fueron
+  equivalentes en ambas corridas. La segunda además pasó la fixture Mongo de
+  límites: 3 sesiones, 210 segundos y 2 perfiles; se incluyó el inicio exacto
+  inferior, se excluyó el superior y se probó una sesión terminada después del
+  día local. No se modificó Atlas.
 - [JSON, logs, comparación gráfica SVG y límites](../../evidencias/benchmarks/README.md).
 - PostgreSQL y las cifras Mongo históricas permanecen como referencias, no
   como resultados de esta ejecución.

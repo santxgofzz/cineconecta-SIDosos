@@ -76,8 +76,9 @@ privilegios. El test final pasó después de esas correcciones.
 
 ## Validación de scripts
 
-- Parser PowerShell: 3 runners validan sintaxis.
-- `node --check`: scripts JavaScript de benchmark válidos sintácticamente.
+- Parser PowerShell: los runners Oracle/Mongo validan sintaxis; el runner Mongo
+  ejecutó la medición y el fixture nuevo de fechas.
+- `node --check`: script JavaScript de bordes horarios válido sintácticamente.
 - `docker compose --profile benchmarks config --quiet`: configuración YAML
   válida.
 - Ambos runners también se ejecutaron contra contenedores locales aislados; ver
@@ -93,12 +94,26 @@ privilegios. El test final pasó después de esas correcciones.
   índices candidatos. `DBMS_XPLAN.DISPLAY_CURSOR` reportó que faltaba acceso a
   una vista V$ incluso con grants locales; el runner conserva esa limitación y
   no presenta un plan estimado como si fuera el cursor real.
-- **MongoDB 8.0.38:** 500.000 sesiones en `cineconecta_benchmark`. Explain
-  `executionTimeMillis`: 321→62 ms; mediana de cinco ejecuciones calientes:
-  434→127 ms; documentos examinados: 500.000→10.290 (reducción 97,94%); llaves:
-  0→10.290. `COLLSCAN` pasó a `IXSCAN` y grupos/sesiones/segundos fueron
-  equivalentes. Estos son resultados locales sintéticos, no Atlas.
+- **MongoDB 8.0.38:** dos corridas con 500.000 sesiones en
+  `cineconecta_benchmark`. Primera: explain 321→62 ms, mediana caliente
+  434→127 ms. Segunda: 158→40 ms, mediana 246→82 ms. Ambas redujeron
+  documentos examinados 500.000→10.290 (97,94%), cambiaron `COLLSCAN` a
+  `IXSCAN` y conservaron resultados equivalentes. La segunda también ejecutó
+  la fixture de fecha en contenedor desechable: 3 sesiones/210 s/2 perfiles,
+  comprobando el límite inferior inclusivo, el superior exclusivo, 1 ms antes
+  de cada borde y un final que cruza el día local. No se escribió en Atlas.
 - [Planes, logs, límites y gráfica SVG](../../evidencias/benchmarks/README.md).
+
+## Revisión visual adaptable
+
+Las vistas de ingresos y consumo se renderizaron con los servicios conectados a
+Oracle/Atlas y se capturaron a 1440 px. La vista poliglota también se revisó a
+390 px: Playwright midió `documentElement.clientWidth=390` y
+`scrollWidth=390`. La tabla mantiene un contenedor de 370 px con 672 px de
+contenido desplazable, sin ensanchar la página. Ver
+`output/playwright/consumo-por-plan-real-mobile.png`. Es una previsualización
+estática de una vista renderizada por Spring, no una prueba E2E de login o
+interacción persistente.
 
 ## Pendiente
 
