@@ -8,10 +8,10 @@
 | T-04 | Agregación de consumo, minutos, plan histórico y perfiles | Juan Felipe | Mongo agrupa por suscripción/tipo; Oracle resuelve IDs en lotes de 900; CSV/minutos | Implementada; servicio probado con mocks |
 | T-05 | Presentación administrativa adaptativa | Juan Felipe | Barras horizontales, KPIs, tablas, filtros, carga/error/vacío | Implementada; Thymeleaf/MVC; captura visual real pendiente |
 | T-06 | Pruebas de informes, CSV, filtros y autorización | Juan Felipe | Servicios/repositorio/controladores con casos deterministas | 14 nuevas pruebas pasan; 0 integraciones reales de informes |
-| T-07 | Benchmark Oracle real, aislado | Juan Felipe | Mismo SQL, 200k suscripciones/pagos, DBMS_XPLAN, 5 mediciones, resultado equivalente | Runner/script reproducible listo; ejecución pendiente de Docker |
-| T-08 | Benchmark MongoDB aislado | Juan Felipe | 500k sesiones, explain JSON, métricas antes/después, equivalencia exacta | Runner/script reproducible listo; ejecución pendiente de Docker |
+| T-07 | Benchmark Oracle real, aislado | Juan Felipe | Mismo SQL, 200k suscripciones/pagos, DBMS_XPLAN, 5 mediciones, resultado equivalente | Ejecutado; 70→60 ms mediana, planes estimados; `DISPLAY_CURSOR` limitado por privilegios V$ |
+| T-08 | Benchmark MongoDB aislado | Juan Felipe | 500k sesiones, explain JSON, métricas antes/después, equivalencia exacta | Ejecutado; 500k, explain 321→62 ms, docs -97,94%, equivalencia exacta |
 | T-09 | Modelo relacional y catálogo | Juan Felipe | Modelo Markdown basado en DDL; inventario explícito y consulta de diccionario | Basado en scripts; diccionario Oracle real pendiente |
-| T-10 | README, requisitos, decisiones, IA y evidencias | Juan Felipe | Documentación separa evidencia real, mocks e históricos | Actualizada; cierre de la matriz y gráfico dependen de benchmarks |
+| T-10 | README, requisitos, decisiones, IA y evidencias | Juan Felipe | Documentación separa evidencia real, mocks e históricos | Actualizada con logs, JSON y figura; falta cerrar dependencias externas |
 | T-11 | Integridad de fechas del seed de facturación | Santiago (dependencia) | Confirmar UTC frente a medianoche Bogotá y alinear seed/comentario | Hallazgo documentado; cambio externo no aplicado |
 
 ## Restricciones y límites

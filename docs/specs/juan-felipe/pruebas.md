@@ -44,13 +44,40 @@ benchmarks.
 - `node --check`: scripts JavaScript de benchmark válidos sintácticamente.
 - `docker compose --profile benchmarks config --quiet`: configuración YAML
   válida.
-- Estos chequeos de sintaxis no ejecutan SQL Oracle ni la pipeline contra Mongo.
+- Ambos runners también se ejecutaron contra contenedores locales aislados; ver
+  los resultados reproducibles más abajo.
+
+## Benchmarks ejecutados en motores locales
+
+- **Oracle Free 23.26.3:** 200.000 cuentas, 200.000 suscripciones y 200.000
+  pagos; cero pagos faltantes/duplicados y cero períodos superpuestos. Cinco
+  ejecuciones calientes dieron medianas de 70 ms antes y 60 ms después
+  (-14,29%). Ambos `MINUS` devolvieron cero diferencias. El plan estimado
+  cambió de full scans de `PAYMENTS`/`SUBSCRIPTIONS` a range scans por los
+  índices candidatos. `DBMS_XPLAN.DISPLAY_CURSOR` reportó que faltaba acceso a
+  una vista V$ incluso con grants locales; el runner conserva esa limitación y
+  no presenta un plan estimado como si fuera el cursor real.
+- **MongoDB 8.0.38:** 500.000 sesiones en `cineconecta_benchmark`. Explain
+  `executionTimeMillis`: 321→62 ms; mediana de cinco ejecuciones calientes:
+  434→127 ms; documentos examinados: 500.000→10.290 (reducción 97,94%); llaves:
+  0→10.290. `COLLSCAN` pasó a `IXSCAN` y grupos/sesiones/segundos fueron
+  equivalentes. Estos son resultados locales sintéticos, no Atlas.
+- [Planes, logs, límites y gráfica SVG](../../evidencias/benchmarks/README.md).
+
+## Arranque de la aplicación contra Oracle
+
+Se ejecutó `mvn spring-boot:run` con `SPRING_PROFILES_ACTIVE=shared` y
+`cineconecta.mongo.ensure-indexes=false`. Hikari conectó al Oracle configurado
+y Hibernate completó `ddl-auto: validate` sin cambios DDL. La variable local
+`MONGO_URI` apuntó a `localhost:27017`; el driver no conectó y por eso no se
+ejecutaron los informes completos ni una integración Oracle/Mongo. No se
+modificaron índices compartidos; el servidor local se detuvo al terminar.
 
 ## Pendiente
 
-- Compilar y ejecutar cada script SQL en Oracle Free aislado.
-- Repetir MongoDB explain en el servicio local, guardar JSON y verificar
-  equivalencia antes/después.
 - Repetir la suite con integraciones existentes cuando se entregue una URI
   aislada y las variables de ejecución necesarias.
-- Revisar capturas visuales con las bases conectadas.
+- Ejecutar el informe de consumo con Oracle/Mongo conectados a fuentes reales y
+  revisar una captura visual del informe administrativo.
+- Consultar el catálogo `USER_*` en el Oracle del curso cuando haya acceso
+  autorizado; el benchmark local no valida el diccionario desplegado.

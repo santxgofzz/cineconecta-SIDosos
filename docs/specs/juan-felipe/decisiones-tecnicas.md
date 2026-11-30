@@ -1,4 +1,4 @@
-# Decisiones técnicas iniciales
+# Decisiones técnicas y resultados medidos
 
 1. **Oracle guarda UTC como TIMESTAMP sin zona.** `JdbcBillingRepository.asUtcTimestamp` convierte `Instant` a `LocalDateTime` UTC antes de insertar y su lector interpreta el mismo valor como UTC. Los parámetros de ingresos deben respetar esa convención; no se cambia el almacenamiento existente.
 2. **Fechas de filtro son días civiles de Bogotá.** `desde` empieza a medianoche local inclusiva; `hasta` se convierte a medianoche local del día siguiente exclusiva. Después se transforma el instante a UTC para Mongo y a la representación UTC `TIMESTAMP` para Oracle. Esto incluye el día final incluso alrededor de medianoche.
@@ -8,11 +8,11 @@
 6. **Segundos son la magnitud exacta persistida.** Minutos se presentan como `segundos / 60` con dos decimales para evitar pérdida de unidades; `hh:mm:ss` puede permanecer como dato auxiliar de lectura.
 7. **Referencias huérfanas se muestran y se cuentan.** No se descarta consumo por falta de correspondencia Oracle; la vista identifica la suscripción sin plan y advierte la inconsistencia.
 8. **Gráficas renderizadas con Thymeleaf/CSS.** No se agrega una biblioteca remota que dependa de red; barras accesibles y responsivas consumen los mismos objetos del modelo que la tabla/CSV.
-9. **Índice Oracle candidato se decidirá con el plan real.** La hipótesis inicial son índices con fecha como prefijo para las ventanas (`PAYMENTS(paidAt, subscriptionId, amount)` y `SUBSCRIPTIONS(startsAt, planId)`), en un esquema de benchmark. No se instalarán en el esquema operativo sin evidencia ni autorización.
-10. **Mongo actual ya propone un índice por fecha y suscripción.** La medición aislada compara `COLLSCAN` con índice compuesto en colección benchmark; no se quita ningún índice de `cineconecta` o Atlas.
+9. **Índices Oracle medidos solo en el esquema efímero.** Los índices candidatos son `PAYMENTS(paidAt, SUBSCRIPTIONS_subscriptionId, amount)` y `SUBSCRIPTIONS(startsAt, PLANS_planId)`. El plan estimado pasó de full scans a range scans en ambos índices; la mediana local cambió de 70 a 60 ms (-14,29%) con variación entre las cinco muestras. `DISPLAY_CURSOR` no obtuvo acceso a V$; no se instalarán índices operativos sin medir el Oracle del curso.
+10. **Índice Mongo compuesto medido en colección efímera.** `startedAt` es prefijo por el rango; `subscriptionId` y `contentTypeSnapshot` cubren dimensiones de agrupación. Con 500.000 sesiones, `COLLSCAN` pasó a `IXSCAN`; `executionTimeMillis` fue 321→62 ms y la mediana caliente 434→127 ms; documentos examinados 500.000→10.290. No se quitó ni modificó ningún índice de Atlas.
 
 11. **Los benchmarks nunca se ejecutan contra recursos compartidos.** Oracle y Mongo se levantan como servicios locales efímeros; solo el esquema/colección nombrado por cada script permite DDL o drop. Las credenciales Oracle son aleatorias por proceso y no se escriben en archivos.
-12. **Los resultados históricos no se reutilizan.** PostgreSQL y las cifras Mongo anteriores sirven de contexto; solo los logs y JSON creados por los nuevos runners pueden demostrar una repetición.
+12. **Los resultados históricos no se reutilizan.** PostgreSQL y las cifras Mongo anteriores sirven de contexto; los nuevos logs y JSON miden ejecuciones locales con equivalencia funcional comprobada. Los tiempos no predicen producción.
 13. **La semilla Oracle y el contrato UTC no están alineados.** El runtime de facturación persiste UTC en `TIMESTAMP` sin zona, mientras que los inserts de la semilla usan medianoche sin conversión. No se corrige unilateralmente el seed de Santiago; el resultado esperado con UTC está documentado en `datos-sinteticos-esperados.md`.
 
 ## Dependencias de otros responsables

@@ -1,7 +1,8 @@
 # Informe de finalización — responsabilidades de Juan Felipe Zuñiga
 
-**Estado:** implementación de informes y documentación disponible; Quality Gate
-**abierto** por benchmarks Oracle/Mongo y verificación contra motores reales.
+**Estado:** implementación y benchmarks aislados ejecutados; Quality Gate
+**abierto** porque falta probar los informes integrados con las fuentes reales,
+consultar el diccionario del Oracle del curso y capturar la interfaz en navegador.
 
 ## Resumen
 
@@ -23,19 +24,34 @@ runners reproducibles de benchmark aislado.
 - Parser PowerShell, `node --check` y validación de configuración Compose:
   exitosos.
 - Tests MVC/repositorio usan mocks; no se contó ninguno como integración real.
+- Arranque de Spring en perfil `shared`: Hikari conectó a Oracle y Hibernate
+  validó el esquema sin ejecutar DDL. `MONGO_URI` del `.env` local apuntaba a
+  `localhost:27017`; el driver no conectó. El arranque desactivó
+  `cineconecta.mongo.ensure-indexes`, por lo que no intentó crear índices.
 
 ## Resultados de bases y benchmarks
 
-No se ejecutaron nuevas consultas contra Oracle/Mongo reales. El engine Docker
-local estaba apagado y no estaban disponibles SQL*Plus ni mongosh en PATH. Los
-runners ya están preparados en `database/oracle/benchmark/` y
-`database/mongodb/benchmark/`; los archivos de `measurements-local.md` siguen
-marcados como históricos y PostgreSQL sigue como referencia complementaria.
-No hay comparación antes/después de esta rama ni gráfica generada.
+Los benchmarks nuevos sí se ejecutaron en contenedores Docker locales
+efímeros. No usaron Atlas ni el esquema Oracle compartido.
 
-Las instrucciones para una ejecución local están en los README de cada
-benchmark. Después de ambas ejecuciones, se genera la gráfica derivada de los
-JSON con `database/benchmark/render_comparison.ps1`.
+- **Oracle Free:** 200.000 cuentas, suscripciones y pagos; pagos completos y
+  únicos, sin períodos superpuestos. La mediana de cinco ejecuciones pasó de
+  70 ms a 60 ms (-14,29%). La variación incluyó 90 ms en una muestra posterior
+  a los índices, así que el efecto fue modesto. Ambos `MINUS` devolvieron cero
+  diferencias. El plan estimado cambió de full scans a range scans con
+  `IX_BENCH_PAY_PAID_SUB_AMT` y `IX_BENCH_SUBS_START_PLAN`. No se pudo leer el
+  plan real del cursor: `DBMS_XPLAN.DISPLAY_CURSOR` negó acceso a `V$SESSION`
+  incluso en el contenedor después de grants locales. No se reportan lecturas
+  lógicas/físicas reales.
+- **MongoDB 8.0.38:** 500.000 sesiones. `executionTimeMillis` de explain
+  321→62 ms (-80,69%); mediana de cinco ejecuciones calientes 434→127 ms
+  (-70,74%); documentos examinados 500.000→10.290 (-97,94%); llaves
+  examinadas 0→10.290. `COLLSCAN` pasó a `IXSCAN` por
+  `ix_benchmark_period_subscription_type`. Los 10.290 grupos y 19.144.935
+  segundos agregados fueron equivalentes antes/después.
+- [JSON, logs, comparación gráfica SVG y límites](../../evidencias/benchmarks/README.md).
+- PostgreSQL y las cifras Mongo históricas permanecen como referencias, no
+  como resultados de esta ejecución.
 
 ## Resultados matemáticos del fixture
 
@@ -61,8 +77,9 @@ COP 99 800 y 2. El cambio debe coordinarse con Santiago.
 
 ## Dependencias y riesgos pendientes
 
-1. Iniciar Docker Desktop con aprobación local para ejecutar los dos
-   contenedores. Debe generarse y revisarse la evidencia JSON/log real.
+1. Actualizar de forma segura el `.env` local con la URI Atlas vigente si se
+   requiere probar el informe integrado; no se copiarán credenciales del chat
+   al repositorio ni a los logs. El `.env` actual dirige Mongo al loopback.
 2. Ejecutar el catálogo SQL de solo lectura en Oracle autorizado y comprobar el
    DDL del esquema desplegado.
 3. Santiago debe confirmar si los timestamps en el seed significan UTC o
@@ -74,7 +91,11 @@ COP 99 800 y 2. El cambio debe coordinarse con Santiago.
 5. Se conserva sin stage el cambio preexistente `PAYMENTS_SUBS_UK` de
    `database/oracle/01_schema.sql` y el diff ajeno de
    `frontend/package-lock.json`.
-6. No hay captura con navegador y bases reales conectadas.
+6. Falta una captura con navegador; los tests de vista actuales son MockMvc.
+7. `DBMS_XPLAN.DISPLAY_CURSOR` no entregó los cursores reales Oracle por el
+   privilegio faltante sobre V$; se conservaron los planes estimados.
+8. Se pegaron credenciales de bases en el chat; se recomienda rotarlas antes
+   de la sustentación y del despliegue.
 
 ## Comandos de reproducción
 
@@ -99,18 +120,20 @@ git diff --check
 - **Tiempo:** se elige el día local Bogotá; los extremos se convierten al
   intervalo UTC semiabierto. Oracle `TIMESTAMP` no lleva zona, así que la
   aplicación escribe/lee horas UTC; BSON Date representa instantes UTC.
-- **Índices:** `startsAt`/`paidAt` son prefijos porque filtran rangos; las
-  columnas posteriores cubren plan, llave de unión e importe. En Mongo el
-  prefijo es `startedAt`, seguido de las dimensiones de agrupación. Un índice
-  no se considera útil hasta revisar el plan real y mediciones.
-- **Planes:** `DBMS_XPLAN` muestra operaciones/filas/lecturas en Oracle;
-  `explain("executionStats")` aporta docs/keys/time/stages en Mongo. Los
-  runners fallan si la salida funcional cambia; el tiempo no se extrapola al
-  Oracle del curso sin medirlo.
+- **Índices:** `paidAt` y `startsAt` son prefijos Oracle por los predicados de
+  rango; las columnas restantes cubren unión, plan e importe. El plan estimado
+  sí eligió los dos range scans. Mongo usa `startedAt` como prefijo del rango y
+  luego las dimensiones de agrupación. No se alteraron índices compartidos.
+- **Planes:** Oracle produjo `EXPLAIN PLAN` estimado antes/después; el cursor
+  real no estuvo disponible por permisos en V$ y la limitación queda en el
+  JSON. Mongo `explain("executionStats")` sí devolvió docs/keys/time/stages.
+  Los resultados funcionales se compararon; la variación temporal de cinco
+  muestras se conserva y no se extrapola a producción.
 
 ## Propuesta de commits
 
-El commit inicial de auditoría ya existe (`e3aa8f8`). Los cambios restantes
-siguen sin commit para no mezclar mediciones pendientes. Propuesta: reportes y
-pruebas; benchmark Oracle/Mongo y evidencia después de ejecutarlos; documentación
-relacional y de cierre. No se hizo push ni merge.
+Commits propios existentes: `e3aa8f8`, `ddf944d`, `457f165`, `489caf9` y
+`32bd716`. El cierre agrega `perf: record isolated Oracle and MongoDB benchmark
+results` y `docs: update final benchmark evidence and rubric traceability`.
+Los cambios preexistentes en `database/oracle/01_schema.sql` y
+`frontend/package-lock.json` quedan fuera. No se hizo push ni merge.

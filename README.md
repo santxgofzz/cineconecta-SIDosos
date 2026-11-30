@@ -98,6 +98,14 @@ Consulta:
 - [Benchmark MongoDB](database/mongodb/benchmark/README.md)
 - [Evidencias y estado de ejecución](docs/evidencias/benchmarks/README.md)
 
+Última repetición local aislada (2026-11-29): Oracle, 200k pagos/suscripciones,
+mediana 70→60 ms con resultado equivalente y cambio a índices de rango en el
+plan estimado; MongoDB, 500k sesiones, explain 321→62 ms y documentos
+examinados 500k→10.290 con resultados equivalentes. Oracle no permitió leer el
+cursor real mediante `DISPLAY_CURSOR`; los detalles, variación de muestras y
+gráfica están en la evidencia enlazada. Estas medidas no representan
+rendimiento de producción.
+
 Las cifras históricas de PostgreSQL se conservan únicamente como referencia
 complementaria. No sustituyen una medición Oracle ni predicen su rendimiento.
 
