@@ -1,6 +1,6 @@
 # Catálogo de objetos relacionales
 
-Este inventario describe objetos con definición encontrada en scripts versionados. Los resultados de `USER_*` aún no se recopilaron de un esquema Oracle real en esta sesión.
+Este inventario distingue objetos definidos en los scripts versionados de los objetos observados en Oracle. Se ejecutó una consulta opt-in y de solo lectura al diccionario el 2026-11-29; el resumen verificable está en `docs/evidencias/oracle/catalogo-esquema-20261129.md`.
 
 | Nombre | Tipo | Propósito/regla | Definición/evidencia |
 |---|---|---|---|
@@ -48,6 +48,27 @@ Este inventario describe objetos con definición encontrada en scripts versionad
 
 No se encontraron DDL persistentes para **views, triggers, procedimientos almacenados, funciones almacenadas ni roles**. Los bloques PL/SQL de verificación/prueba son anónimos, no objetos persistentes. El catálogo debe marcar estos tipos como ausentes mientras el diccionario no pruebe lo contrario.
 
-## Evidencia de Oracle
+## Estado observado en Oracle
 
-Ejecutar `database/oracle/09_catalogo_objetos.sql` como dueño del esquema en Oracle autorizado para obtener tablas, columnas, constraints, índices, secuencias, código almacenado, triggers, vistas, privilegios y roles. El script solo consulta vistas de diccionario y no cambia datos ni objetos. No se debe sustituir esta evidencia por mocks ni por el modelo PDF.
+En la conexión verificada aparecen 15 tablas en total: las siete tablas
+CineConecta y otras ocho tablas académicas fuera del alcance. Las columnas y
+claves principales/foráneas de CineConecta están presentes. Todas las
+constraints observadas están habilitadas y validadas, pero las reglas CHECK
+funcionales de `02_constraints.sql` no están desplegadas. Tampoco aparecen los
+índices funcionales ni `PAYMENTS_SUBS_UK`. `USER_SEQUENCES` está vacío; cuatro
+secuencias referenciadas son visibles en otro esquema, sin sinónimos resolubles
+desde el esquema actual. El código de facturación debe confirmar cómo resuelve
+esos nombres simples. La evidencia detalla el inventario, tipos, nulabilidad,
+índices, grants y roles sin divulgar credenciales.
+
+No se encontraron vistas, triggers, procedimientos, funciones, paquetes ni
+secuencias propias del esquema consultado. El usuario recibe `CONNECT` y varios
+privilegios de creación; se documentan como estado observado, no como política
+recomendada para la aplicación.
+
+El script `database/oracle/09_catalogo_objetos.sql` consulta las vistas del
+diccionario y no modifica datos, objetos ni privilegios. La prueba
+`RelationalObjectCatalogOracleIntegrationTest` repite las consultas relevantes
+en modo opt-in. El snapshot describe el entorno al momento de la medición y no
+se debe confundir con el DDL del repositorio ni sustituir por mocks o por el
+modelo PDF.

@@ -1,8 +1,8 @@
 # Informe de finalización — responsabilidades de Juan Felipe Zuñiga
 
-**Estado:** implementación y benchmarks aislados ejecutados; Quality Gate
-**abierto** porque falta probar los informes integrados con las fuentes reales,
-consultar el diccionario del Oracle del curso y capturar la interfaz en navegador.
+**Estado:** implementación, benchmarks aislados, informes, capturas y catálogo
+Oracle verificados; Quality Gate **abierto** por referencias de suscripción sin
+resolver y reglas/secuencias Oracle no alineadas con el DDL.
 
 ## Resumen
 
@@ -16,18 +16,32 @@ runners reproducibles de benchmark aislado.
 
 ## Pruebas ejecutadas
 
-- `mvn -B test`: BUILD SUCCESS, 209 pruebas, 0 fallos, 0 errores, 9 omitidas.
+- `mvn -B test`: BUILD SUCCESS, 213 pruebas, 0 fallos, 0 errores, 13 omitidas.
 - 14 pruebas nuevas de informes: servicio, contrato SQL, agregación Mongo
   simulada, controlador/autorización, filtros y CSV; 0 fallos.
-- 9 omitidas: 6 integraciones Mongo y 3 Oracle preexistentes que necesitan
-  variables/instancias de pruebas.
+- 13 omitidas por defecto: 6 integraciones Mongo y 3 Oracle preexistentes,
+  además de 4 casos optativos. Los informes y la lectura del catálogo se
+  ejecutaron aparte contra Oracle real y MongoDB Atlas.
 - Parser PowerShell, `node --check` y validación de configuración Compose:
   exitosos.
-- Tests MVC/repositorio usan mocks; no se contó ninguno como integración real.
-- Arranque de Spring en perfil `shared`: Hikari conectó a Oracle y Hibernate
-  validó el esquema sin ejecutar DDL. `MONGO_URI` del `.env` local apuntaba a
-  `localhost:27017`; el driver no conectó. El arranque desactivó
-  `cineconecta.mongo.ensure-indexes`, por lo que no intentó crear índices.
+- Tests MVC/repositorio usan mocks; no se cuentan como integración real.
+- La prueba de ingresos consultó Oracle: 3 planes, COP 69.900, 1 adquisición,
+  0 pagos huérfanos y 0 suscripciones con pagos múltiples en noviembre.
+  Verificó filas únicas e igualdad entre totales y filas. La prueba poliglota
+  consultó Atlas y Oracle en modo de solo lectura, con creación de índices
+  desactivada: 10 grupos, 54 sesiones, 19.525 segundos, 6 perfiles globales y
+  2 suscripciones sin plan resoluble. Una segunda prueba poliglota renderizó
+  ambas vistas administrativas reales; las capturas revisadas están en
+  `output/playwright/`.
+- El catálogo real verificó 7 tablas CineConecta dentro de un esquema con 15
+  tablas. Sus PK/FK y UNIQUE básicas están presentes, pero no los checks
+  funcionales, índices funcionales ni `PAYMENTS_SUBS_UK` de los scripts.
+  `USER_SEQUENCES` no encuentra secuencias propias; los cuatro nombres usados
+  por la aplicación son visibles en otro esquema y no tienen sinónimos
+  observados. No se probaron con `NEXTVAL` porque eso mutaría contadores.
+  Detalle: `docs/evidencias/oracle/catalogo-esquema-20261129.md`.
+  El resumen reproducible está en
+  [integracion-real-20261129.md](../../evidencias/informes/integracion-real-20261129.md).
 
 ## Resultados de bases y benchmarks
 
@@ -62,6 +76,17 @@ desde Bogotá; con el contrato UTC, noviembre produce COP 69 900 y 1 adquisició
 en los IDs sintéticos disponibles, mientras el comentario del seed espera
 COP 99 800 y 2. El cambio debe coordinarse con Santiago.
 
+## Resultado de informes con fuentes reales
+
+La lectura poliglota para noviembre de 2026 confirmó que el pipeline Mongo y la
+resolución de planes históricos se ejecutan de punta a punta. Dos referencias
+de `subscriptionId` presentes en las sesiones no resolvieron a un plan en
+Oracle. Se muestran como “Sin plan histórico” y forman parte del indicador de
+inconsistencias; no se les asignó un plan actual ni se excluyeron en silencio.
+Fajardo debe verificar las referencias escritas por Playback y Santiago debe
+confirmar el histórico de suscripciones de Oracle antes de cerrar esta
+discrepancia.
+
 ## Archivos principales
 
 - Informes: servicios, repositorios, DTOs, controladores, templates y
@@ -77,21 +102,24 @@ COP 99 800 y 2. El cambio debe coordinarse con Santiago.
 
 ## Dependencias y riesgos pendientes
 
-1. Actualizar de forma segura el `.env` local con la URI Atlas vigente si se
-   requiere probar el informe integrado; no se copiarán credenciales del chat
-   al repositorio ni a los logs. El `.env` actual dirige Mongo al loopback.
-2. Ejecutar el catálogo SQL de solo lectura en Oracle autorizado y comprobar el
-   DDL del esquema desplegado.
+1. Reconciliar las dos referencias huérfanas del período de prueba: Fajardo
+   confirma los `subscriptionId` guardados en sesiones; Santiago confirma que
+   esos IDs existen y conservan suscripciones/planes en Oracle.
+2. Santiago debe confirmar el despliegue de reglas CHECK, índices funcionales y
+   unicidad de pago, y verificar cómo se resuelven los cuatro nombres de
+   secuencias visibles fuera del esquema.
 3. Santiago debe confirmar si los timestamps en el seed significan UTC o
    medianoche de Bogotá y alinear los inserts/comentario. No se modificaron sus
    archivos.
-4. No existe DDL creador confirmado para `CC_SUBSCRIPTIONS_SEQ` ni
-   `CC_PAYMENTS_SEQ`, ni grants de facturación a `PAYMENTS`; Santiago debe
-   entregar/confirmar el script.
+4. No existe DDL creador confirmado localmente para `CC_SUBSCRIPTIONS_SEQ` ni
+   `CC_PAYMENTS_SEQ`. Oracle reporta privilegios directos de lectura/escritura
+   sobre nombres de tablas y secuencias de otro esquema, pero no sinónimos para
+   las secuencias; Santiago debe confirmar la resolución y el despliegue.
 5. Se conserva sin stage el cambio preexistente `PAYMENTS_SUBS_UK` de
    `database/oracle/01_schema.sql` y el diff ajeno de
    `frontend/package-lock.json`.
-6. Falta una captura con navegador; los tests de vista actuales son MockMvc.
+6. Las capturas con navegador reflejan los datos compartidos consultados el
+   2026-11-29; repetirlas si cambian las fuentes antes de la sustentación.
 7. `DBMS_XPLAN.DISPLAY_CURSOR` no entregó los cursores reales Oracle por el
    privilegio faltante sobre V$; se conservaron los planes estimados.
 8. Se pegaron credenciales de bases en el chat; se recomienda rotarlas antes
@@ -101,6 +129,9 @@ COP 99 800 y 2. El cambio debe coordinarse con Santiago.
 
 ```powershell
 mvn -B test
+powershell -NoProfile -Command "$env:RUN_REPORT_ORACLE_IT='true'; mvn -B -Dtest=PlanRevenueReportOracleIntegrationTest test"
+powershell -NoProfile -Command "$env:RUN_REPORT_POLYGLOT_IT='true'; mvn -B -Dtest=ConsumptionReportPolyglotIntegrationTest test"
+powershell -NoProfile -Command "$env:ORACLE_READ_TIMEOUT_MS='60000'; $env:RUN_RELATIONAL_CATALOG_ORACLE_IT='true'; mvn -B -Dtest=RelationalObjectCatalogOracleIntegrationTest test"
 powershell -NoProfile -ExecutionPolicy Bypass -File database/oracle/benchmark/run-local.ps1
 powershell -NoProfile -ExecutionPolicy Bypass -File database/mongodb/benchmark/run-local.ps1
 powershell -NoProfile -ExecutionPolicy Bypass -File database/benchmark/render_comparison.ps1
@@ -132,8 +163,8 @@ git diff --check
 
 ## Propuesta de commits
 
-Commits propios existentes: `e3aa8f8`, `ddf944d`, `457f165`, `489caf9` y
-`32bd716`. El cierre agrega `perf: record isolated Oracle and MongoDB benchmark
-results` y `docs: update final benchmark evidence and rubric traceability`.
+Commits propios existentes: `e3aa8f8`, `ddf944d`, `457f165`, `489caf9`,
+`32bd716`, `abcc9ba` y `05f18ff`. El cierre pendiente agrega cobertura optativa
+de integración real y actualiza la trazabilidad de esa ejecución.
 Los cambios preexistentes en `database/oracle/01_schema.sql` y
 `frontend/package-lock.json` quedan fuera. No se hizo push ni merge.

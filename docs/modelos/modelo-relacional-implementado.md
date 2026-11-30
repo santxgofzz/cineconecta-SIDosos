@@ -1,8 +1,10 @@
 # Modelo relacional implementado de CineConecta
 
-**Fuente de verdad de este documento:** DDL del repositorio en `database/oracle/01_schema.sql` y `02_constraints.sql`. La ejecución contra un servidor Oracle del curso no se verificó en esta sesión. El estado local contiene un cambio sin confirmar que se identifica por separado.
+**Fuente de las definiciones:** DDL del repositorio en `database/oracle/01_schema.sql` y `02_constraints.sql`. Además, se leyó el diccionario del Oracle del curso el 2026-11-29. Las reglas listadas en las tablas siguientes describen el DDL; el snapshot desplegado y sus diferencias se separan al final. El árbol local incluye un cambio sin confirmar que se identifica por separado.
 
-El PDF del profesor sigue siendo la base conceptual. Este documento amplía el diagrama con columnas, tipos Oracle, nulabilidad, restricciones y deltas realmente presentes en los scripts.
+El PDF del profesor sigue siendo la base conceptual. Este documento amplía el diagrama con columnas, tipos Oracle, nulabilidad, restricciones declaradas en los scripts y diferencias comprobadas en el diccionario actual.
+
+En este entorno `INTEGER` se observa en `USER_TAB_COLUMNS` como `NUMBER` de escala cero sin precisión declarada; `TIMESTAMP` como `TIMESTAMP(6)`. No se infieren objetos desplegados solo porque aparezcan en el DDL.
 
 ## Diagrama y cardinalidades
 
@@ -71,7 +73,7 @@ En el DDL versionado en `main`, una suscripción puede tener cero o varios pagos
 | `paidAt` | `TIMESTAMP` | No | — |
 | `amount` | `NUMBER(12,2)` | No | CHECK `PAYMENTS_AMOUNT_CK` |
 | `reference` | `VARCHAR2(1200)` | No | Sin UNIQUE en los scripts confirmados |
-| `SUBSCRIPTIONS_subscriptionId` | `INTEGER` | No | FK `PAYMENTS_SUBSCRIPTIONS_FK` → `SUBSCRIPTIONS.subscriptionId`; UNIQUE aparece en diff local sin confirmar |
+| `SUBSCRIPTIONS_subscriptionId` | `INTEGER` | No | FK `PAYMENTS_SUBSCRIPTIONS_FK` → `SUBSCRIPTIONS.subscriptionId`; UNIQUE aparece en diff local sin confirmar y no se observó en Oracle |
 
 ### Catálogos auxiliares
 
@@ -99,4 +101,28 @@ En el DDL versionado en `main`, una suscripción puede tener cero o varios pagos
 6. `PAYMENTS_SUBS_UK` existe únicamente en el diff local previo de `01_schema.sql`; no se presenta como cambio confirmado ni como objeto desplegado.
 7. Los scripts revisados no declaran UNIQUE para `PAYMENTS.reference`, pese a que documentación de facturación lo describe; no se inventa en este modelo.
 
-La consulta de diccionario `database/oracle/09_catalogo_objetos.sql` permite contrastar estos nombres con una instancia Oracle autorizada. Sin esa salida, este documento verifica el DDL en Git, no el esquema real del curso.
+## Snapshot desplegado en Oracle — 2026-11-29
+
+La consulta de solo lectura al esquema `ESTUD/ESTUD` encontró las siete tablas
+CineConecta, con 30 columnas que coinciden con las tablas del DDL base. También
+hay ocho tablas académicas ajenas a CineConecta; no se incluyen en el modelo ni
+se modificaron.
+
+El diccionario confirma las PK, FK y UNIQUE de correo y nombre de plan descritas
+en la sección de catálogo. No muestra checks de negocio de `02_constraints.sql`,
+los índices únicos funcionales ni `PAYMENTS_SUBS_UK`. Solo se observaron índices
+PK/UNIQUE de constraints. No hay secuencias propias, vistas, triggers,
+procedimientos, funciones ni paquetes; los cuatro nombres de secuencia usados
+por el código existen en otro esquema y no tienen sinónimos actuales/públicos
+observados. Los grants externos y la necesidad de que Santiago confirme la
+resolución de secuencias se documentan sin atribuirlos como objetos locales.
+
+Las 135 constraints que aparecen en el esquema completo están habilitadas y
+validadas. De las 96 `CHECK`, las del módulo CineConecta corresponden únicamente
+a `NOT NULL`; las reglas funcionales listadas en `02_constraints.sql` no están
+presentes en esta instancia.
+
+La evidencia de columnas, índices, grants, roles y ausencia de objetos está en
+[`docs/evidencias/oracle/catalogo-esquema-20261129.md`](../evidencias/oracle/catalogo-esquema-20261129.md).
+El script `database/oracle/09_catalogo_objetos.sql` y el test opt-in
+`RelationalObjectCatalogOracleIntegrationTest` permiten repetir la lectura.

@@ -10,6 +10,7 @@ SET FEEDBACK ON
 
 PROMPT === Usuario y contenedor de la sesión ===
 SELECT USER AS session_user,
+       SYS_CONTEXT('USERENV', 'CURRENT_SCHEMA') AS current_schema,
        SYS_CONTEXT('USERENV', 'DB_NAME') AS database_name,
        SYS_CONTEXT('USERENV', 'CON_NAME') AS container_name
 FROM dual;
@@ -59,6 +60,29 @@ SELECT sequence_name, min_value, max_value, increment_by,
 FROM user_sequences
 ORDER BY sequence_name;
 
+PROMPT === Secuencias de aplicación referenciadas visibles por nombre ===
+SELECT CASE WHEN sequence_owner = SYS_CONTEXT('USERENV', 'CURRENT_SCHEMA')
+            THEN 'CURRENT_SCHEMA' ELSE 'OTHER_SCHEMA' END AS owner_scope,
+       sequence_name
+FROM all_sequences
+WHERE sequence_name IN ('SEQ_ACCOUNTS', 'SEQ_PROFILES',
+                        'CC_SUBSCRIPTIONS_SEQ', 'CC_PAYMENTS_SEQ')
+ORDER BY sequence_name;
+
+PROMPT === Sinónimos de secuencias de aplicación ===
+SELECT CASE WHEN owner = SYS_CONTEXT('USERENV', 'CURRENT_SCHEMA')
+            THEN 'CURRENT_SCHEMA' ELSE 'PUBLIC' END AS synonym_scope,
+       synonym_name,
+       CASE WHEN table_owner = SYS_CONTEXT('USERENV', 'CURRENT_SCHEMA')
+            THEN 'CURRENT_SCHEMA' ELSE 'OTHER_SCHEMA' END AS target_scope,
+       table_name
+FROM all_synonyms
+WHERE owner IN (SYS_CONTEXT('USERENV', 'CURRENT_SCHEMA'), 'PUBLIC')
+  AND synonym_name IN ('ACCOUNTS', 'PROFILES', 'PLANS', 'SUBSCRIPTIONS', 'PAYMENTS',
+                       'DM_AGE_RATINGS', 'DM_PROFILE_STATES', 'SEQ_ACCOUNTS',
+                       'SEQ_PROFILES', 'CC_SUBSCRIPTIONS_SEQ', 'CC_PAYMENTS_SEQ')
+ORDER BY synonym_name;
+
 PROMPT === Vistas ===
 SELECT view_name, text_length
 FROM user_views
@@ -98,10 +122,10 @@ SELECT grantee, table_name, grantor, privilege, grantable
 FROM user_tab_privs_made
 ORDER BY grantee, table_name, privilege;
 
-PROMPT === Roles disponibles para el usuario actual ===
-SELECT role, password_required, authentication_type
-FROM user_roles
-ORDER BY role;
+PROMPT === Roles concedidos al usuario actual ===
+SELECT granted_role, admin_option, default_role
+FROM user_role_privs
+ORDER BY granted_role;
 
 PROMPT === Objetos inválidos ===
 SELECT object_name, object_type, status

@@ -3,15 +3,15 @@
 | ID | Tarea | Responsable | Criterio de salida | Estado |
 |---|---|---|---|---|
 | T-01 | Límites Oracle de ingresos basados en días Bogotá y UTC | Juan Felipe | Rango semiabierto convertido; prueba verifica 05:00 UTC en los límites de noviembre | Implementada; tests unitarios/MVC |
-| T-02 | Evitar fanout y contar adquisiciones con pago asociado | Juan Felipe | Agregaciones CTE separadas y condición `EXISTS`; caso sin pagos documentado | Implementada; requiere Oracle real |
-| T-03 | Indicadores, COP, barras y CSV de ingresos | Juan Felipe | Un único informe para filas/indicadores/gráficas/CSV; cero actividades visible | Implementada; tests MVC |
-| T-04 | Agregación de consumo, minutos, plan histórico y perfiles | Juan Felipe | Mongo agrupa por suscripción/tipo; Oracle resuelve IDs en lotes de 900; CSV/minutos | Implementada; servicio probado con mocks |
-| T-05 | Presentación administrativa adaptativa | Juan Felipe | Barras horizontales, KPIs, tablas, filtros, carga/error/vacío | Implementada; Thymeleaf/MVC; captura visual real pendiente |
-| T-06 | Pruebas de informes, CSV, filtros y autorización | Juan Felipe | Servicios/repositorio/controladores con casos deterministas | 14 nuevas pruebas pasan; 0 integraciones reales de informes |
+| T-02 | Evitar fanout y contar adquisiciones con pago asociado | Juan Felipe | Agregaciones CTE separadas y condición `EXISTS`; caso sin pagos documentado | Implementada; lectura Oracle real verificó 0 pagos huérfanos y 0 suscripciones con pago múltiple en el período |
+| T-03 | Indicadores, COP, barras y CSV de ingresos | Juan Felipe | Un único informe para filas/indicadores/gráficas/CSV; cero actividades visible | Implementada; servicio y vista con Oracle real; CSV cubierto por MVC/unit tests |
+| T-04 | Agregación de consumo, minutos, plan histórico y perfiles | Juan Felipe | Mongo agrupa por suscripción/tipo; Oracle resuelve IDs en lotes de 900; CSV/minutos | Implementada; lectura Oracle+Atlas real; 2 referencias sin plan quedan visibles |
+| T-05 | Presentación administrativa adaptativa | Juan Felipe | Barras horizontales, KPIs, tablas, filtros, carga/error/vacío | Implementada; vistas Thymeleaf verificadas y capturadas con datos reales |
+| T-06 | Pruebas de informes, CSV, filtros y autorización | Juan Felipe | Servicios/repositorio/controladores con casos deterministas | 14 pruebas unitarias/MVC y 4 casos opt-in reales pasan; suite 213/0/0/13 |
 | T-07 | Benchmark Oracle real, aislado | Juan Felipe | Mismo SQL, 200k suscripciones/pagos, DBMS_XPLAN, 5 mediciones, resultado equivalente | Ejecutado; 70→60 ms mediana, planes estimados; `DISPLAY_CURSOR` limitado por privilegios V$ |
 | T-08 | Benchmark MongoDB aislado | Juan Felipe | 500k sesiones, explain JSON, métricas antes/después, equivalencia exacta | Ejecutado; 500k, explain 321→62 ms, docs -97,94%, equivalencia exacta |
-| T-09 | Modelo relacional y catálogo | Juan Felipe | Modelo Markdown basado en DDL; inventario explícito y consulta de diccionario | Basado en scripts; diccionario Oracle real pendiente |
-| T-10 | README, requisitos, decisiones, IA y evidencias | Juan Felipe | Documentación separa evidencia real, mocks e históricos | Actualizada con logs, JSON y figura; falta cerrar dependencias externas |
+| T-09 | Modelo relacional y catálogo | Juan Felipe | Modelo Markdown basado en DDL; inventario explícito y consulta de diccionario | Modelo y snapshot verificados; discrepancias desplegadas documentadas para Santiago |
+| T-10 | README, requisitos, decisiones, IA y evidencias | Juan Felipe | Documentación separa evidencia real, mocks e históricos | Actualizada con logs, JSON, figura, capturas y trazabilidad; faltan confirmaciones externas |
 | T-11 | Integridad de fechas del seed de facturación | Santiago (dependencia) | Confirmar UTC frente a medianoche Bogotá y alinear seed/comentario | Hallazgo documentado; cambio externo no aplicado |
 
 ## Restricciones y límites

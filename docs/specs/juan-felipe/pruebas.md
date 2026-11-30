@@ -7,10 +7,12 @@ Fecha de ejecuciones: 2026-11-29.
 Comando: `mvn -B test`
 
 - Resultado: `BUILD SUCCESS`.
-- Total: 209 pruebas; 0 fallidas; 0 errores; 9 omitidas.
-- Las 9 omitidas son integraciones preexistentes: 6 requieren
+- Total: 213 pruebas; 0 fallidas; 0 errores; 13 omitidas.
+- Las 9 omitidas preexistentes son integraciones: 6 requieren
   `CINE_CATALOG_TEST_URI` y 3 requieren `RUN_ORACLE_IT=true`.
-- Ninguna de las 209 pruebas conectó el informe a Oracle/MongoDB reales.
+- Las otras 4 son casos opt-in: una prueba de ingresos Oracle, dos pruebas
+  poliglota (agregación y renderizado real de las vistas), y lectura del
+  catálogo Oracle. Se ejecutaron por separado.
 
 ## Pruebas añadidas de informes
 
@@ -33,10 +35,44 @@ Cobertura comprobada con mocks/unit tests:
 - Controlador: rutas bajo admin, anónimo/no-admin/admin, descarga CSV, fechas
   inválidas y fallos de conexión con mensajes sin detalle interno.
 
-Los tests MVC y de repositorio usan Mockito; no son integración real. Tampoco se
-ejecutaron pruebas contra instancias Oracle/Mongo locales ni pruebas nuevas con
-credenciales/URI reales. Sus runners están separados en documentación de
-benchmarks.
+Los tests MVC y de repositorio usan Mockito; no son integración real. Las pruebas
+opt-in se ejecutaron contra las fuentes reales; el inventario Oracle se consultó
+por separado. Se detallan a continuación.
+
+## Integraciones reales de informes (opt-in)
+
+- **Ingresos Oracle:** `PlanRevenueReportOracleIntegrationTest`, período
+  2026-11-01–2026-11-30; 1 prueba, 0 fallos, 0 errores, 0 omitidas. Consultó el
+  Oracle real; verificó planes únicos, filas válidas e igualdad entre las
+  sumas de filas y los indicadores. Solo lectura.
+- **Consumo Oracle + MongoDB Atlas:**
+  `ConsumptionReportPolyglotIntegrationTest`, período 2026-11-01–2026-11-30;
+  2 pruebas, 0 fallos, 0 errores, 0 omitidas. Una ejecutó agregación y
+  resolución de datos reales (10 grupos, 54 sesiones, 19.525 segundos, 6
+  perfiles únicos globales y 2 `subscriptionId` sin plan resoluble); la otra
+  renderizó ambas vistas Thymeleaf, ingresos y consumo, desde los mismos
+  servicios Oracle/Atlas usados por los informes. Las referencias pendientes
+  aparecen como “Sin plan histórico”; no se ocultaron ni descartaron. No
+  insertó documentos ni creó índices.
+- Ambas pruebas se activan explícitamente con sus variables `RUN_REPORT_*_IT`.
+  La integración poliglota tiene
+  `cineconecta.mongo.ensure-indexes=false` para evitar cualquier modificación
+  de índices compartidos. El resumen sin identificadores ni credenciales está
+  en [integracion-real-20261129.md](../../evidencias/informes/integracion-real-20261129.md).
+- **Catálogo Oracle:** `RelationalObjectCatalogOracleIntegrationTest`; 1 prueba,
+  0 fallos, 0 errores, 0 omitidas al activarla. Lee columnas, constraints,
+  índices, secuencias, sinónimos, roles y privilegios de las vistas de
+  diccionario. `USER_CONSTRAINTS` tarda más de 5 s en este entorno, por lo que
+  la ejecución optativa eleva el timeout a 30–60 s. No usa `NEXTVAL` ni modifica
+  el esquema. Resultado en
+  [catalogo-esquema-20261129.md](../../evidencias/oracle/catalogo-esquema-20261129.md).
+
+Durante el desarrollo del lector hubo tres intentos fallidos, todos sin
+efectos en Oracle: `ORA-18730` por el timeout de 5 s; `ORA-00942` al consultar
+`USER_ROLES`, vista que no existe en este Oracle; y `ORA-00904` al asumir que
+ambas vistas de privilegios de columnas exponían `OWNER`. Se elevó el timeout,
+se cambió la consulta de roles a `USER_ROLE_PRIVS` y se separaron las vistas de
+privilegios. El test final pasó después de esas correcciones.
 
 ## Validación de scripts
 
@@ -64,20 +100,9 @@ benchmarks.
   equivalentes. Estos son resultados locales sintéticos, no Atlas.
 - [Planes, logs, límites y gráfica SVG](../../evidencias/benchmarks/README.md).
 
-## Arranque de la aplicación contra Oracle
-
-Se ejecutó `mvn spring-boot:run` con `SPRING_PROFILES_ACTIVE=shared` y
-`cineconecta.mongo.ensure-indexes=false`. Hikari conectó al Oracle configurado
-y Hibernate completó `ddl-auto: validate` sin cambios DDL. La variable local
-`MONGO_URI` apuntó a `localhost:27017`; el driver no conectó y por eso no se
-ejecutaron los informes completos ni una integración Oracle/Mongo. No se
-modificaron índices compartidos; el servidor local se detuvo al terminar.
-
 ## Pendiente
 
-- Repetir la suite con integraciones existentes cuando se entregue una URI
-  aislada y las variables de ejecución necesarias.
-- Ejecutar el informe de consumo con Oracle/Mongo conectados a fuentes reales y
-  revisar una captura visual del informe administrativo.
-- Consultar el catálogo `USER_*` en el Oracle del curso cuando haya acceso
-  autorizado; el benchmark local no valida el diccionario desplegado.
+- Reconciliar las 2 referencias de sesión sin suscripción histórica con
+  Fajardo (Playback) y Santiago (Oracle/facturación).
+- Alinear con Santiago las fechas del seed; el benchmark Oracle aislado no
+  comprueba el cursor real del entorno compartido.

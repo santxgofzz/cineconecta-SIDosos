@@ -50,6 +50,15 @@ Algunas pruebas de integración usan `CINE_CATALOG_TEST_URI` o
 configurada. Un resultado de MockMvc o Mockito no demuestra conectividad ni
 integridad entre motores.
 
+Las verificaciones de solo lectura de los informes usan
+`RUN_REPORT_ORACLE_IT=true` y `RUN_REPORT_POLYGLOT_IT=true`; la segunda también
+requiere `MONGO_URI` y desactiva la creación automática de índices. Resultados
+observados y limitaciones están en
+[`docs/evidencias/informes/integracion-real-20261129.md`](docs/evidencias/informes/integracion-real-20261129.md).
+El catálogo Oracle tiene una lectura optativa separada con
+`RUN_RELATIONAL_CATALOG_ORACLE_IT=true`; requiere elevar el timeout de lectura
+solo para esa consulta de metadatos.
+
 ## Informes administrativos
 
 `GET /admin/reportes` y las dos páginas de informe requieren una sesión
@@ -65,6 +74,10 @@ administrativa. Las rutas y parámetros están descritos en
   límites UTC semiabiertos para consultar los dos motores.
 - Tabla, KPIs, gráficas horizontales y CSV se generan a partir del mismo
   resultado del servicio.
+- La lectura integrada de noviembre 2026 encontró dos sesiones cuyo
+  `subscriptionId` no se resolvió a un plan en Oracle. El informe mantiene esas
+  filas visibles como “Sin plan histórico”; los responsables de Playback y
+  Oracle deben reconciliar esas referencias.
 
 El cambio de plan de una cuenta no reescribe la suscripción referenciada por la
 sesión. Playback guarda `subscriptionId` al iniciar; su `watchedSeconds`
@@ -84,7 +97,9 @@ scripts se documenta en
 el inventario de objetos y las ausencias observadas en DDL están en
 [`docs/modelos/catalogo-relacional.md`](docs/modelos/catalogo-relacional.md).
 El script de solo lectura `database/oracle/09_catalogo_objetos.sql` permite
-contrastar estos documentos con el diccionario de un Oracle autorizado.
+contrastar estos documentos con el diccionario de un Oracle autorizado. El
+snapshot del esquema consultado y sus diferencias frente al DDL están en
+[`docs/evidencias/oracle/catalogo-esquema-20261129.md`](docs/evidencias/oracle/catalogo-esquema-20261129.md).
 
 ## Benchmarks
 
