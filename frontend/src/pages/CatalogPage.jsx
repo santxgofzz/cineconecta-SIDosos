@@ -375,7 +375,7 @@ export function CatalogPage() {
 
         {loading ? (
           <p className="cc-loading-inline" role="status" aria-live="polite">
-            Cargando catálogo desde MongoDB…
+            Cargando catálogo…
           </p>
         ) : results && !error ? (
           <section className="cc-section" aria-label="Resultados del catálogo">

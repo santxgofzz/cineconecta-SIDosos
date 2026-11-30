@@ -184,7 +184,7 @@ export function MyListPage() {
 
         {loading ? (
           <p className="cc-loading-inline" role="status" aria-live="polite">
-            Cargando Mi lista desde MongoDB…
+            Cargando Mi lista…
           </p>
         ) : !error && items.length === 0 ? (
           <section className="cc-empty-state" role="status">

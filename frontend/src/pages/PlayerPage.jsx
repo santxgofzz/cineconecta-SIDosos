@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, CheckCircle2, FastForward, Pause, Play, RotateCcw, Square } from 'lucide-react';
+import { ArrowLeft, CheckCircle2, FastForward, Pause, Play, RotateCcw, Square, Volume2, VolumeX } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { Navbar } from '../components/Navbar';
 import { ApiClientError, getCatalogDetail, sendPlaybackEvent, startPlaybackSession } from '../services/cineconectaApi';
@@ -8,9 +8,11 @@ import { applyCoverFallback, resolveCoverUrl } from '../utils/covers';
 
 const WATCH_TICK_SECONDS = 5;
 const MAX_RETRY_ATTEMPTS = 3;
+const DEFAULT_VIDEO_SRC = '/videos/mgm-intro.mp4';
+const DEFAULT_INTRO_DURATION = 12;
 
 function formatClock(sec) {
-  const s = Math.max(0, Number(sec || 0));
+  const s = Math.max(0, Math.floor(Number(sec || 0)));
   const h = Math.floor(s / 3600);
   const m = Math.floor((s % 3600) / 60);
   const r = s % 60;
@@ -44,20 +46,29 @@ export function PlayerPage() {
   const [detail, setDetail] = useState(null);
   const [loading, setLoading] = useState(true);
   const [autoPlaying, setAutoPlaying] = useState(false);
+  const [muted, setMuted] = useState(false);
+  const [introDuration, setIntroDuration] = useState(DEFAULT_INTRO_DURATION);
+  const [visualSeconds, setVisualSeconds] = useState(0);
   const [busy, setBusy] = useState(false);
   const [statusMessage, setStatusMessage] = useState('');
   const [error, setError] = useState(null);
-  const [seekTarget, setSeekTarget] = useState(0);
+  const [scrubValue, setScrubValue] = useState(null);
 
   const sessionRef = useRef(null);
   const seqRef = useRef(0);
   const inFlightRef = useRef(false);
-  const timerRef = useRef(null);
+  const watchTimerRef = useRef(null);
+  const visualTimerRef = useRef(null);
+  const videoRef = useRef(null);
 
-  const stopTimer = useCallback(() => {
-    if (timerRef.current) {
-      clearInterval(timerRef.current);
-      timerRef.current = null;
+  const stopTimers = useCallback(() => {
+    if (watchTimerRef.current) {
+      clearInterval(watchTimerRef.current);
+      watchTimerRef.current = null;
+    }
+    if (visualTimerRef.current) {
+      clearInterval(visualTimerRef.current);
+      visualTimerRef.current = null;
     }
     setAutoPlaying(false);
   }, []);
@@ -79,9 +90,9 @@ export function PlayerPage() {
   );
 
   const startSession = useCallback(async () => {
-    stopTimer();
+    stopTimers();
     if (!contentId) {
-      setError({ code: 'INVALID_INPUT', message: 'Falta el parámetro contentId para iniciar la reproducción.' });
+      setError({ code: 'INVALID_INPUT', message: 'No se encontró el título para reproducir.' });
       setLoading(false);
       return;
     }
@@ -93,34 +104,90 @@ export function PlayerPage() {
         startPlaybackSession(numericProfileId, { contentId, episodeId }),
         getCatalogDetail(numericProfileId, contentId).catch(() => null),
       ]);
+      const clampedStart = Math.min(started.positionSeconds, Math.max(0, started.durationSeconds || 0));
       sessionRef.current = started;
       seqRef.current = started.lastEventSeq || 0;
       setSession(started);
       setDetail(catalogDetail);
-      setSeekTarget(started.positionSeconds);
+      setVisualSeconds(clampedStart);
+      setScrubValue(null);
       setAutoPlaying(Boolean(started.open));
-      setStatusMessage(
-        started.positionSeconds > 0
-          ? `Reanudado desde ${formatClock(started.positionSeconds)} (guardado en MongoDB). Guardado automático activo cada ${WATCH_TICK_SECONDS} s.`
-          : `Sesión iniciada desde el principio. Guardado automático activo cada ${WATCH_TICK_SECONDS} s.`
-      );
+      if (clampedStart > 0) {
+        setStatusMessage(`Reanudado desde ${formatClock(clampedStart)}.`);
+      }
     } catch (err) {
       await handleAuthOrStateError(err);
       setError({ status: err.status, code: err.code, message: err.message });
     } finally {
       setLoading(false);
     }
-  }, [numericProfileId, contentId, episodeId, stopTimer, handleAuthOrStateError]);
+  }, [numericProfileId, contentId, episodeId, stopTimers, handleAuthOrStateError]);
 
   useEffect(() => {
     startSession();
     return () => {
-      if (timerRef.current) {
-        clearInterval(timerRef.current);
-        timerRef.current = null;
-      }
+      if (watchTimerRef.current) clearInterval(watchTimerRef.current);
+      if (visualTimerRef.current) clearInterval(visualTimerRef.current);
     };
   }, [startSession]);
+
+  const effectiveDuration = Math.max(1, Number(session?.durationSeconds || 0));
+  const clampedVisual = Math.min(visualSeconds, effectiveDuration);
+  const introLimit = Math.min(introDuration, effectiveDuration);
+  const showingIntro = Boolean(session) && clampedVisual < introLimit;
+
+  // Avance visual segundo a segundo adaptado a la duración real del título.
+  useEffect(() => {
+    if (!autoPlaying || !session?.open) {
+      if (visualTimerRef.current) {
+        clearInterval(visualTimerRef.current);
+        visualTimerRef.current = null;
+      }
+      return undefined;
+    }
+
+    visualTimerRef.current = setInterval(() => {
+      setVisualSeconds((prev) => {
+        const next = Math.min(effectiveDuration, prev + 1);
+        return next;
+      });
+    }, 1000);
+
+    return () => {
+      if (visualTimerRef.current) {
+        clearInterval(visualTimerRef.current);
+        visualTimerRef.current = null;
+      }
+    };
+  }, [autoPlaying, session?.open, effectiveDuration]);
+
+  // Sincroniza el video de intro con la línea de tiempo real; al terminar la intro (o al alcanzar la duración editada), pasa a pantalla negra.
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video || !session) return;
+
+    if (!showingIntro || !session.open || !autoPlaying) {
+      video.pause();
+      return;
+    }
+
+    if (Math.abs(video.currentTime - clampedVisual) > 1.2) {
+      try {
+        video.currentTime = clampedVisual;
+      } catch {
+        // Ignorar si aún no cargan los metadatos del video.
+      }
+    }
+
+    const playPromise = video.play();
+    if (playPromise && typeof playPromise.catch === 'function') {
+      playPromise.catch(() => {
+        video.muted = true;
+        setMuted(true);
+        video.play().catch(() => {});
+      });
+    }
+  }, [showingIntro, autoPlaying, session?.open, session?.sessionId, clampedVisual]);
 
   const sendWithRetry = useCallback(
     async (payload) => {
@@ -131,12 +198,14 @@ export function PlayerPage() {
       for (let attempt = 1; ; attempt += 1) {
         try {
           const updated = await sendPlaybackEvent(numericProfileId, current.sessionId, event);
+          const clampedPos = Math.min(updated.positionSeconds, Math.max(0, updated.durationSeconds || 0));
           seqRef.current = Math.max(seqRef.current, updated.lastEventSeq);
           sessionRef.current = updated;
           setSession(updated);
-          setSeekTarget(updated.positionSeconds);
+          setVisualSeconds(clampedPos);
+          setScrubValue(null);
           if (!updated.open) {
-            stopTimer();
+            stopTimers();
           }
           return updated;
         } catch (err) {
@@ -149,13 +218,13 @@ export function PlayerPage() {
         }
       }
     },
-    [numericProfileId, stopTimer]
+    [numericProfileId, stopTimers]
   );
 
   const dispatchEvent = useCallback(
     async (payload, successText, stopAutoFirst = false) => {
       if (stopAutoFirst) {
-        stopTimer();
+        stopTimers();
       }
       if (!sessionRef.current?.open || inFlightRef.current) return null;
       inFlightRef.current = true;
@@ -163,16 +232,16 @@ export function PlayerPage() {
       setError(null);
       try {
         const updated = await sendWithRetry(payload);
-        if (updated && successText) {
-          setStatusMessage(
-            updated.completed && payload.type === 'WATCH'
-              ? '¡Alcanzaste el 90 % de la duración! Reproducción marcada como completada en MongoDB.'
-              : successText
-          );
+        if (updated) {
+          if (updated.completed && payload.type === 'WATCH') {
+            setStatusMessage('¡Título completado!');
+          } else if (successText) {
+            setStatusMessage(successText);
+          }
         }
         return updated;
       } catch (err) {
-        stopTimer();
+        stopTimers();
         await handleAuthOrStateError(err);
         setError({ status: err.status, code: err.code, message: err.message });
         return null;
@@ -181,39 +250,45 @@ export function PlayerPage() {
         setBusy(false);
       }
     },
-    [sendWithRetry, stopTimer, handleAuthOrStateError]
+    [sendWithRetry, stopTimers, handleAuthOrStateError]
   );
 
-  // Guardado periódico cada 5 s alineado con la tolerancia de reloj del backend (PlaybackService).
+  // Guardado periódico cada 5 s mientras el reproductor está activo.
   useEffect(() => {
     if (!autoPlaying || !session?.open) {
-      if (timerRef.current) {
-        clearInterval(timerRef.current);
-        timerRef.current = null;
+      if (watchTimerRef.current) {
+        clearInterval(watchTimerRef.current);
+        watchTimerRef.current = null;
       }
       return undefined;
     }
 
-    timerRef.current = setInterval(() => {
+    watchTimerRef.current = setInterval(() => {
       if (inFlightRef.current || !sessionRef.current?.open) return;
-      dispatchEvent(
-        { type: 'WATCH', seconds: WATCH_TICK_SECONDS },
-        `Progreso guardado en MongoDB (+${WATCH_TICK_SECONDS} s reales).`
-      );
+      dispatchEvent({ type: 'WATCH', seconds: WATCH_TICK_SECONDS }, '');
     }, WATCH_TICK_SECONDS * 1000);
 
     return () => {
-      if (timerRef.current) {
-        clearInterval(timerRef.current);
-        timerRef.current = null;
+      if (watchTimerRef.current) {
+        clearInterval(watchTimerRef.current);
+        watchTimerRef.current = null;
       }
     };
   }, [autoPlaying, session?.open, dispatchEvent]);
 
+  const displayPosition = scrubValue !== null ? Math.min(scrubValue, effectiveDuration) : clampedVisual;
   const pct =
-    session && session.durationSeconds > 0
-      ? Math.min(100, Math.round((100 * session.positionSeconds) / session.durationSeconds))
+    session && effectiveDuration > 0
+      ? Math.min(100, Math.round((100 * displayPosition) / effectiveDuration))
       : 0;
+
+  const commitSeek = (rawSeconds) => {
+    const target = Math.min(effectiveDuration, Math.max(0, Math.round(Number(rawSeconds))));
+    setVisualSeconds(target);
+    setScrubValue(null);
+    if (!sessionRef.current?.open) return;
+    dispatchEvent({ type: 'SEEK', positionSeconds: target }, '');
+  };
 
   const matchedEpisode =
     episodeId && detail?.seasons
@@ -221,6 +296,17 @@ export function PlayerPage() {
       : null;
 
   const displayTitle = detail?.content?.title || session?.contentId || contentId;
+  const coverSrc = resolveCoverUrl(session?.contentId || contentId, detail?.content?.coverUrl);
+  const videoSrc = detail?.content?.videoUrl || DEFAULT_VIDEO_SRC;
+
+  const toggleMute = () => {
+    const video = videoRef.current;
+    const nextMuted = !muted;
+    setMuted(nextMuted);
+    if (video) {
+      video.muted = nextMuted;
+    }
+  };
 
   return (
     <>
@@ -242,20 +328,20 @@ export function PlayerPage() {
             )}
           </div>
           <Link to={`/profiles/${numericProfileId}/activity`} className="cc-btn cc-btn-ghost">
-            Ver Continuar viendo e historial
+            Continuar viendo e historial
           </Link>
         </div>
 
         {loading && (
           <p className="cc-loading-inline" role="status" aria-live="polite">
-            Autorizando reproducción en Oracle y MongoDB…
+            Cargando reproductor…
           </p>
         )}
 
         {error && (
           <div className="cc-alert cc-alert-error" role="alert">
             <p>
-              <strong>Reproducción bloqueada:</strong> {error.message}
+              <strong>No se pudo reproducir:</strong> {error.message}
             </p>
             {error.code === 'SUBSCRIPTION_REQUIRED' && (
               <p className="cc-inline-hint">
@@ -264,12 +350,12 @@ export function PlayerPage() {
             )}
             {error.code === 'AGE_RATING_EXCEEDED' && (
               <p className="cc-inline-hint">
-                Este contenido excede la clasificación de edad del perfil seleccionado.
+                Este contenido supera la clasificación de edad del perfil seleccionado.
               </p>
             )}
             {error.code === 'CONTENT_NOT_AVAILABLE' && (
               <p className="cc-inline-hint">
-                Este contenido fue retirado del catálogo y no puede reproducirse.
+                Este título ya no está disponible en el catálogo.
               </p>
             )}
             {(error.code === 'PROFILE_INACTIVE' || error.code === 'PROFILE_NOT_ALLOWED') && (
@@ -281,11 +367,46 @@ export function PlayerPage() {
         )}
 
         {session && !loading && (
-          <section className="cc-player-card" aria-label="Reproductor simulado">
+          <section className="cc-player-card" aria-label={`Reproductor de ${displayTitle}`}>
+            <div className="cc-video-stage">
+              <video
+                ref={videoRef}
+                className={`cc-video-element ${showingIntro ? '' : 'is-hidden'}`}
+                src={videoSrc}
+                poster={coverSrc}
+                muted={muted}
+                playsInline
+                onLoadedMetadata={(e) => {
+                  const dur = Number(e.currentTarget.duration);
+                  if (Number.isFinite(dur) && dur > 0) {
+                    setIntroDuration(Math.floor(dur));
+                  }
+                }}
+              />
+              {!showingIntro && (
+                <div className="cc-black-screen" aria-live="off">
+                  <span className="cc-black-screen-time">
+                    {formatClock(clampedVisual)} / {formatClock(effectiveDuration)}
+                  </span>
+                </div>
+              )}
+              {showingIntro && session.open && (
+                <button
+                  type="button"
+                  className="cc-btn cc-btn-ghost cc-btn-compact cc-unmute-pill"
+                  onClick={toggleMute}
+                  aria-label={muted ? 'Activar sonido' : 'Silenciar'}
+                >
+                  {muted ? <VolumeX size={15} aria-hidden="true" /> : <Volume2 size={15} aria-hidden="true" />}
+                  <span>{muted ? 'Activar sonido' : 'Sonido'}</span>
+                </button>
+              )}
+            </div>
+
             <div className="cc-player-head">
               <div className="cc-player-title-row">
                 <img
-                  src={resolveCoverUrl(session.contentId, detail?.content?.coverUrl)}
+                  src={coverSrc}
                   alt=""
                   className="cc-player-thumb"
                   width="96"
@@ -303,20 +424,19 @@ export function PlayerPage() {
                     <p className="cc-muted-text">Episodio {session.episodeId}</p>
                   ) : null}
                   <p className="cc-muted-text">
-                    Sesión <code>{session.sessionId}</code> · Estado:{' '}
-                    <strong>
-                      {session.open
-                        ? autoPlaying
-                          ? 'Reproduciendo (guardado cada 5 s)'
-                          : 'En espera'
-                        : `Cerrada (${session.endReason || 'fin'})`}
-                    </strong>
+                    {session.open
+                      ? autoPlaying
+                        ? 'Reproduciendo'
+                        : 'En pausa'
+                      : session.completed
+                        ? 'Completado'
+                        : 'Pausado'}
                   </p>
                 </div>
               </div>
               {session.completed && (
                 <span className="cc-state-pill is-active">
-                  <CheckCircle2 size={14} aria-hidden="true" /> Completado (≥ 90 % o finalizado)
+                  <CheckCircle2 size={14} aria-hidden="true" /> Completado
                 </span>
               )}
             </div>
@@ -330,72 +450,82 @@ export function PlayerPage() {
             <div className="cc-player-progress-block">
               <div className="cc-player-times">
                 <span>
-                  Posición actual: <strong>{formatClock(session.positionSeconds)}</strong>
+                  <strong>{formatClock(displayPosition)}</strong>
                 </span>
                 <span>
-                  Duración: <strong>{formatClock(session.durationSeconds)}</strong> ({pct}%)
+                  <strong>{formatClock(effectiveDuration)}</strong> ({pct}%)
                 </span>
               </div>
-              <progress
-                className="cc-progress cc-progress-lg"
-                value={pct}
-                max={100}
-                aria-label={`Progreso de reproducción de ${displayTitle}: ${pct}%`}
+              <input
+                type="range"
+                className="cc-timeline-scrubber"
+                min={0}
+                max={effectiveDuration}
+                value={displayPosition}
+                disabled={!session.open || busy}
+                style={{ '--cc-progress-pct': `${pct}%` }}
+                aria-label={`Línea de tiempo de ${displayTitle}: ${formatClock(displayPosition)} de ${formatClock(effectiveDuration)}`}
+                onInput={(e) => setScrubValue(Number(e.currentTarget.value))}
+                onChange={(e) => setScrubValue(Number(e.currentTarget.value))}
+                onPointerUp={(e) => commitSeek(e.currentTarget.value)}
+                onKeyUp={(e) => {
+                  if (['ArrowLeft', 'ArrowRight', 'Home', 'End', 'PageUp', 'PageDown'].includes(e.key)) {
+                    commitSeek(e.currentTarget.value);
+                  }
+                }}
               />
               <p className="cc-muted-text">
-                Tiempo visualizado real en esta sesión (sin saltos):{' '}
-                <strong>{formatClock(session.watchedSeconds)}</strong>
+                Tiempo visto: <strong>{formatClock(session.watchedSeconds)}</strong>
               </p>
             </div>
 
             <div className="cc-player-controls">
               {session.open ? (
                 <>
-                  {!autoPlaying && (
+                  {!autoPlaying ? (
                     <button
                       type="button"
                       className="cc-btn cc-btn-primary"
                       disabled={busy}
                       onClick={() => {
                         setAutoPlaying(true);
-                        setStatusMessage(`Reproducción automática reanudada (guardando cada ${WATCH_TICK_SECONDS} s).`);
+                        setStatusMessage('');
                       }}
                     >
                       <Play size={16} aria-hidden="true" />
-                      <span>Reanudar guardado automático</span>
+                      <span>Reanudar</span>
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      className="cc-btn cc-btn-ghost"
+                      disabled={busy}
+                      onClick={() =>
+                        dispatchEvent(
+                          { type: 'PAUSE' },
+                          'Progreso guardado.',
+                          true
+                        )
+                      }
+                    >
+                      <Pause size={16} aria-hidden="true" />
+                      <span>Pausar</span>
                     </button>
                   )}
                   <button
                     type="button"
                     className="cc-btn cc-btn-ghost"
                     disabled={busy}
-                    onClick={() =>
+                    onClick={() => {
+                      const nextPos = Math.min(effectiveDuration, clampedVisual + 300);
                       dispatchEvent(
-                        { type: 'PAUSE' },
-                        'Sesión pausada y posición guardada en MongoDB.',
-                        true
-                      )
-                    }
-                  >
-                    <Pause size={16} aria-hidden="true" />
-                    <span>Pausar y guardar sesión</span>
-                  </button>
-                  <button
-                    type="button"
-                    className="cc-btn cc-btn-ghost"
-                    disabled={busy}
-                    onClick={() =>
-                      dispatchEvent(
-                        {
-                          type: 'SEEK',
-                          positionSeconds: Math.min(session.durationSeconds, session.positionSeconds + 300),
-                        },
-                        'Salto +5 min aplicado (no suma al tiempo visualizado).'
-                      )
-                    }
+                        { type: 'SEEK', positionSeconds: nextPos },
+                        `Adelantado a ${formatClock(nextPos)}.`
+                      );
+                    }}
                   >
                     <FastForward size={16} aria-hidden="true" />
-                    <span>Avanzar +5 min (salto)</span>
+                    <span>+5 min</span>
                   </button>
                   <button
                     type="button"
@@ -404,7 +534,7 @@ export function PlayerPage() {
                     onClick={() =>
                       dispatchEvent(
                         { type: 'FINISH' },
-                        'Reproducción finalizada y marcada como completada en MongoDB.',
+                        '¡Título completado!',
                         true
                       )
                     }
@@ -416,39 +546,10 @@ export function PlayerPage() {
               ) : (
                 <button type="button" className="cc-btn cc-btn-primary" onClick={startSession}>
                   <RotateCcw size={16} aria-hidden="true" />
-                  <span>{session.completed ? 'Volver a reproducir (nueva sesión)' : 'Reanudar (nueva sesión)'}</span>
+                  <span>{session.completed ? 'Volver a ver' : 'Reanudar'}</span>
                 </button>
               )}
             </div>
-
-            {session.open && (
-              <form
-                className="cc-seek-form"
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  dispatchEvent(
-                    { type: 'SEEK', positionSeconds: Number(seekTarget) },
-                    `Salto a ${formatClock(seekTarget)} (sin sumar tiempo visto).`
-                  );
-                }}
-              >
-                <label htmlFor="seek-range">Control de avance (salto sin sumar tiempo visto)</label>
-                <div className="cc-seek-row">
-                  <input
-                    id="seek-range"
-                    type="range"
-                    min={0}
-                    max={Math.max(1, session.durationSeconds)}
-                    value={seekTarget}
-                    onChange={(e) => setSeekTarget(Number(e.target.value))}
-                  />
-                  <span>{formatClock(seekTarget)}</span>
-                  <button type="submit" className="cc-btn cc-btn-ghost cc-btn-compact" disabled={busy}>
-                    Ir a posición
-                  </button>
-                </div>
-              </form>
-            )}
           </section>
         )}
       </main>

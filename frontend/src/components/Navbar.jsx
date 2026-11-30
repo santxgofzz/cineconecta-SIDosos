@@ -260,7 +260,7 @@ export function Navbar({ activeCategory, onSelectCategory }) {
               <a
                 className="cc-nav-link"
                 href={ADMIN_LOGIN_URL}
-                title="Acceso administrativo (Thymeleaf + MongoDB)"
+                title="Acceso administrativo"
                 onClick={closeMobileMenu}
               >
                 Admin

@@ -98,7 +98,7 @@ export function ActivityPage() {
         <div className="cc-manage-topbar">
           <div>
             <h1>Mi actividad</h1>
-            <p className="cc-profiles-sub">Continuar viendo, resumen de Mi lista e historial de sesiones en MongoDB.</p>
+            <p className="cc-profiles-sub">Retoma donde quedaste, consulta tu lista y revisa lo que has visto.</p>
           </div>
           <div className="cc-nav-actions">
             <Link to="/mi-lista" className="cc-btn cc-btn-ghost">

@@ -81,7 +81,7 @@ export function HomePage() {
       .catch((err) => {
         if (cancelled) return;
         setRealItems([]);
-        setCatalogError(err.message || 'No se pudo cargar el catálogo desde MongoDB.');
+        setCatalogError(err.message || 'No se pudo cargar el catálogo.');
       });
 
     return () => {
@@ -157,11 +157,11 @@ export function HomePage() {
       if (myListIds.includes(contentId)) {
         await removeFromMyList(activeProfile.profileId, contentId);
         setMyListIds((prev) => prev.filter((id) => id !== contentId));
-        setToast('Quitado de Mi lista en MongoDB.');
+        setToast('Quitado de Mi lista.');
       } else {
         await addToMyList(activeProfile.profileId, contentId);
         setMyListIds((prev) => [...prev, contentId]);
-        setToast('Guardado en Mi lista en MongoDB.');
+        setToast('Agregado a Mi lista.');
       }
     } catch (err) {
       setToast(err.message || 'No se pudo actualizar Mi lista.');
@@ -189,7 +189,7 @@ export function HomePage() {
         features: [
           `Hasta ${p.maxProfiles} ${p.maxProfiles === 1 ? 'perfil activo' : 'perfiles activos'}`,
           'Catálogo real filtrado por edad',
-          'Mi lista y progreso guardado en MongoDB',
+          'Mi lista y progreso sincronizado',
         ],
       }));
     }
@@ -300,7 +300,7 @@ export function HomePage() {
               title={hasAuthorizedProfile ? 'Películas para tu perfil' : 'Estrenos y originales CineConecta'}
               subtitle={
                 hasAuthorizedProfile
-                  ? `Películas publicadas desde MongoDB (${moviesRow.length})`
+                  ? `Películas disponibles (${moviesRow.length})`
                   : 'Inicia sesión y selecciona un perfil para acceder al catálogo completo, Mi lista y reproducción.'
               }
               items={moviesRow}
