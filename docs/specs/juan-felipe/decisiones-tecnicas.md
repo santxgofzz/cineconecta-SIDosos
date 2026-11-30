@@ -11,6 +11,10 @@
 9. **Índice Oracle candidato se decidirá con el plan real.** La hipótesis inicial son índices con fecha como prefijo para las ventanas (`PAYMENTS(paidAt, subscriptionId, amount)` y `SUBSCRIPTIONS(startsAt, planId)`), en un esquema de benchmark. No se instalarán en el esquema operativo sin evidencia ni autorización.
 10. **Mongo actual ya propone un índice por fecha y suscripción.** La medición aislada compara `COLLSCAN` con índice compuesto en colección benchmark; no se quita ningún índice de `cineconecta` o Atlas.
 
+11. **Los benchmarks nunca se ejecutan contra recursos compartidos.** Oracle y Mongo se levantan como servicios locales efímeros; solo el esquema/colección nombrado por cada script permite DDL o drop. Las credenciales Oracle son aleatorias por proceso y no se escriben en archivos.
+12. **Los resultados históricos no se reutilizan.** PostgreSQL y las cifras Mongo anteriores sirven de contexto; solo los logs y JSON creados por los nuevos runners pueden demostrar una repetición.
+13. **La semilla Oracle y el contrato UTC no están alineados.** El runtime de facturación persiste UTC en `TIMESTAMP` sin zona, mientras que los inserts de la semilla usan medianoche sin conversión. No se corrige unilateralmente el seed de Santiago; el resultado esperado con UTC está documentado en `datos-sinteticos-esperados.md`.
+
 ## Dependencias de otros responsables
 
 - La restricción de un pago por suscripción está en un diff local ajeno a esta rama, aunque `database/oracle/subscriptions/01_reglas_facturacion.sql` está vacío en el árbol auditado. Se documentará como pendiente de entrega de Santiago, sin editar esos archivos.

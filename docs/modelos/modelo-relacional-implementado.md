@@ -1,0 +1,102 @@
+# Modelo relacional implementado de CineConecta
+
+**Fuente de verdad de este documento:** DDL del repositorio en `database/oracle/01_schema.sql` y `02_constraints.sql`. La ejecución contra un servidor Oracle del curso no se verificó en esta sesión. El estado local contiene un cambio sin confirmar que se identifica por separado.
+
+El PDF del profesor sigue siendo la base conceptual. Este documento amplía el diagrama con columnas, tipos Oracle, nulabilidad, restricciones y deltas realmente presentes en los scripts.
+
+## Diagrama y cardinalidades
+
+```mermaid
+erDiagram
+  ACCOUNTS ||--o{ PROFILES : owns
+  ACCOUNTS ||--o{ SUBSCRIPTIONS : acquires
+  PLANS ||--o{ SUBSCRIPTIONS : selects
+  DM_AGE_RATINGS ||--o{ PROFILES : classifies
+  DM_PROFILE_STATES ||--o{ PROFILES : describes
+  SUBSCRIPTIONS ||--o{ PAYMENTS : records
+```
+
+En el DDL versionado en `main`, una suscripción puede tener cero o varios pagos porque solo hay una FK de `PAYMENTS` hacia `SUBSCRIPTIONS`. En el árbol de trabajo local existe una restricción `UNIQUE` sin confirmar que limita la relación a cero o un pago. La regla funcional de compra exitosa exige exactamente un pago, pero ninguna de esas relaciones impide suscripciones sin pago por sí sola. La creación del pago y la suscripción se completa dentro de una transacción de aplicación.
+
+## Diccionario de tablas
+
+`INTEGER` es el tipo Oracle `NUMBER(38,0)`. Las tablas declaradas por `01_schema.sql` marcan todas sus columnas como `NOT NULL`.
+
+### ACCOUNTS
+
+| Columna | Tipo Oracle | Nulable | Clave/restricción |
+|---|---|---:|---|
+| `accountId` | `INTEGER` | No | PK `ACCOUNTS_PK` |
+| `fullName` | `VARCHAR2(150)` | No | — |
+| `email` | `VARCHAR2(254)` | No | UNIQUE `ACCOUNTS_EMAIL_UK` |
+| `passwordHash` | `VARCHAR2(255)` | No | — |
+| `createdAt` | `TIMESTAMP` | No | — |
+
+### PROFILES
+
+| Columna | Tipo Oracle | Nulable | Clave/restricción |
+|---|---|---:|---|
+| `profileId` | `INTEGER` | No | PK `PROFILES_PK` |
+| `name` | `VARCHAR2(60)` | No | — |
+| `maxAgeRating` | `INTEGER` | No | CHECK `PROFILES_AGE_SYNC_CK` |
+| `isActive` | `CHAR(1)` | No | CHECK `PROFILES_IS_ACTIVE_CK`, `PROFILES_STATE_SYNC_CK` |
+| `ACCOUNTS_accountId` | `INTEGER` | No | FK `PROFILES_ACCOUNTS_FK` → `ACCOUNTS.accountId` |
+| `DM_AGE_RATINGS_ageValue` | `INTEGER` | No | FK `PROFILES_AGE_RATINGS_FK` → `DM_AGE_RATINGS.ageValue` |
+| `DM_PROFILE_STATES_stateCode` | `CHAR(1)` | No | FK `PROFILES_STATES_FK` → `DM_PROFILE_STATES.stateCode` |
+
+### PLANS
+
+| Columna | Tipo Oracle | Nulable | Clave/restricción |
+|---|---|---:|---|
+| `planId` | `INTEGER` | No | PK `PLANS_PK` |
+| `price` | `NUMBER(12,2)` | No | CHECK `PLANS_PRICE_CK` |
+| `maxProfiles` | `INTEGER` | No | CHECK `PLANS_MAX_PROFILES_CK` |
+| `name` | `VARCHAR2(60)` | No | UNIQUE `PLANS_NAME_UK` |
+
+### SUBSCRIPTIONS
+
+| Columna | Tipo Oracle | Nulable | Clave/restricción |
+|---|---|---:|---|
+| `subscriptionId` | `INTEGER` | No | PK `SUBSCRIPTIONS_PK` |
+| `startsAt` | `TIMESTAMP` | No | — |
+| `endsAt` | `TIMESTAMP` | No | CHECK `SUBSCRIPTIONS_WINDOW_CK` (`endsAt > startsAt`) |
+| `ACCOUNTS_accountId` | `INTEGER` | No | FK `SUBS_ACCOUNTS_FK` → `ACCOUNTS.accountId` |
+| `PLANS_planId` | `INTEGER` | No | FK `SUBS_PLANS_FK` → `PLANS.planId` |
+
+### PAYMENTS
+
+| Columna | Tipo Oracle | Nulable | Clave/restricción |
+|---|---|---:|---|
+| `paymentId` | `INTEGER` | No | PK `PAYMENTS_PK` |
+| `paidAt` | `TIMESTAMP` | No | — |
+| `amount` | `NUMBER(12,2)` | No | CHECK `PAYMENTS_AMOUNT_CK` |
+| `reference` | `VARCHAR2(1200)` | No | Sin UNIQUE en los scripts confirmados |
+| `SUBSCRIPTIONS_subscriptionId` | `INTEGER` | No | FK `PAYMENTS_SUBSCRIPTIONS_FK` → `SUBSCRIPTIONS.subscriptionId`; UNIQUE aparece en diff local sin confirmar |
+
+### Catálogos auxiliares
+
+| Tabla | Columnas | Clave/restricción |
+|---|---|---|
+| `DM_AGE_RATINGS` | `ageValue INTEGER NOT NULL`, `label VARCHAR2(60) NOT NULL` | PK `DM_AGE_RATINGS_PK` |
+| `DM_PROFILE_STATES` | `stateCode CHAR(1) NOT NULL`, `description VARCHAR2(60) NOT NULL` | PK `DM_PROFILE_STATES_PK` |
+
+## Índices y secuencias presentes en scripts
+
+- `ACCOUNTS_EMAIL_LOWER_UK`: índice único funcional de `LOWER(email)`.
+- `PROFILES_ACC_NAME_UK`: índice único funcional por cuenta y `LOWER(name)`.
+- Claves primarias y UNIQUE declaradas por constraints: Oracle crea/usa índices para aplicarlas; los nombres y estados del catálogo desplegado requieren confirmar con `USER_INDEXES`.
+- `SEQ_ACCOUNTS` y `SEQ_PROFILES`: creadas por `02_constraints.sql`.
+- No se encontraron índices secundarios B-tree declarados sobre fechas de pagos/suscripciones en el DDL del runtime.
+- `CC_SUBSCRIPTIONS_SEQ` y `CC_PAYMENTS_SEQ` se usan desde `JdbcBillingRepository` y se mencionan en `subscriptions/02_verificar_estructura.sql`, pero no se crean en los scripts SQL leídos. `subscriptions/01_reglas_facturacion.sql` está vacío.
+
+## Deltas frente al modelo del profesor
+
+1. Se conservan las cinco tablas de dominio y sus relaciones del modelo relacional original.
+2. Se incluyen `DM_AGE_RATINGS` y `DM_PROFILE_STATES`, ya declaradas en el DDL entregado/equipo.
+3. `02_constraints.sql` añade controles de dominio para precio, cupos, ventanas, monto y sincronización de columnas redundantes de perfil.
+4. Añade unicidad funcional para correo sin distinguir mayúsculas y para nombre de perfil por cuenta.
+5. Añade secuencias para IDs de cuenta y perfil.
+6. `PAYMENTS_SUBS_UK` existe únicamente en el diff local previo de `01_schema.sql`; no se presenta como cambio confirmado ni como objeto desplegado.
+7. Los scripts revisados no declaran UNIQUE para `PAYMENTS.reference`, pese a que documentación de facturación lo describe; no se inventa en este modelo.
+
+La consulta de diccionario `database/oracle/09_catalogo_objetos.sql` permite contrastar estos nombres con una instancia Oracle autorizada. Sin esa salida, este documento verifica el DDL en Git, no el esquema real del curso.

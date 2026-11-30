@@ -1,13 +1,42 @@
-# Matriz de trazabilidad de Juan Felipe
+# Matriz final provisional de cumplimiento — Juan Felipe
 
-La matriz completa de estado inicial y archivos se encuentra en [diagnostico-inicial.md](diagnostico-inicial.md). Este documento se actualizará durante cada etapa para enlazar requisito → implementación → prueba → evidencia → rúbrica.
+Los estados reflejan lo comprobado en esta rama. “Implementado” no equivale a
+integración verificada contra una base compartida; no se inventan puntuaciones
+de rúbrica.
 
-| Requisito | Rúbrica oficial | Implementación | Prueba/evidencia | Estado final |
-|---|---|---|---|---|
-| ING-01 a ING-07 | Aplicación/integración (10%), consultas/índices (5%) | Pendiente de completar | Pendiente | Pendiente |
-| CON-01 a CON-09 | Aplicación/integración (10%), persistencia poliglota (10%) | Parcial inicial | Pendiente | Pendiente |
-| SEC-01 | Seguridad y acceso (5%) | `/admin/**` protege la cadena; cobertura de informes pendiente | Tests admin | Pendiente |
-| PERF-ORA-01 | Optimización (5%) | Pendiente | Requiere Oracle local aislado | Pendiente |
-| PERF-MONGO-01 | Optimización (5%) | Script + evidencia histórica, réplica actual pendiente | Requiere Mongo local aislado | Pendiente |
-| MR-01/CAT-01 | Relacional (5%), integración (10%) | DDL disperso; catálogo pendiente | Consulta de diccionario si se habilita Oracle | Pendiente |
-| DOC-01/QA-01 | Todos | Línea base pasa; documentación final pendiente | 195 tests, 9 skip en línea base | Pendiente |
+| ID | Requisito/criterio | Rúbrica relacionada | Implementación | Prueba/evidencia | Estado |
+|---|---|---|---|---|---|
+| ING-01 | Consultar planes/pagos reales; conservar planes sin actividad | Aplicación/integración (10%), Oracle (5%) | CTE separadas, JOINs por PK y outer joins | Contrato SQL unitario; conexión real pendiente | Implementado, Oracle no comprobado |
+| ING-02 | Sumar pagos registrados válidos y asociar suscripciones | Aplicación/integración | Suma por paidAt; EXISTS de pago por adquisición; esquema no tiene estado de pago | Prueba de query contract; fixture esperado | Implementado; sin prueba Oracle |
+| ING-03 | Evitar fanout y duplicidad | Consultas/índices (5%) | Agregaciones independientes por plan antes del join | PlanRevenueReportRepositoryContractTest | Implementado |
+| ING-04 | Filtrar rango inclusivo local y manejar última fecha/vacío | Aplicación | Desde/hasta Bogotá a [UTC,UTC) y LocalDate.MAX inválido | ServiceTest; MVC invalid filters | Implementado con tests unitarios |
+| ING-05 | COP, nombre, cantidad, totales y top KPIs | Aplicación | DTO calculado desde filas Oracle | ServiceTest, ControllerTest | Implementado con fixtures |
+| ING-06 | Gráficas y tabla consistentes con mismos resultados | Interfaz/admin | Barras horizontales Thymeleaf/CSS, modelo PlanRevenueReport | Render MVC | Implementado; captura visual real pendiente |
+| ING-07 | CSV filtrado con valores/totales | Aplicación | Misma consulta/servicio, export UTF-8 con totales | ControllerTest | Implementado con mock |
+| CON-01 | Mongo agrega sesiones por subscriptionId/tipo | Persistencia poliglota (10%) | match UTC, group/count/sum/addToSet | Test de repositorio mock; benchmark preparado | Implementado; Mongo real pendiente |
+| CON-02 | Integrar a plan histórico Oracle | Aplicación/integración (10%) | IDs únicos por lote máximo 900; no consulta plan actual | ConsumptionServiceTest (900+1) | Implementado; Oracle real pendiente |
+| CON-03 | Películas/series/documentales y episodios como series | Persistencia poliglota | contentTypeSnapshot de sesión | Test unitario y fixture esperado | Implementado; dependiente del contrato Playback |
+| CON-04 | Minutos derivados de segundos | Aplicación/admin | BigDecimal a dos decimales; segundos exactos se conservan | Service y MVC/CSV tests | Implementado |
+| CON-05 | Perfiles únicos por grupo/plan y global | Aplicación | Unión de IDs sin sumar grupos | ServiceTest (perfil repetido entre planes) | Implementado |
+| CON-06 | Sesión pausada/salto no agrega segundos de posición | Persistencia poliglota (10%) | Informe suma watchedSeconds persistido por Playback | Revisión código Playback; su lógica tiene pruebas propias | Contrato verificado en código, no cambiado por esta parte |
+| CON-07 | IDs históricos inexistentes visibles | Integración | Fila “Sin plan histórico” y aviso | ConsumptionServiceTest | Implementado con mock Oracle |
+| CON-08 | Fecha local consistente Mongo/Oracle | Aplicación/integración | America/Bogota y UTC semiabierto en ambos repositorios | ServiceTests límites 05:00Z | Implementado; prueba real de motores pendiente |
+| CON-09 | CSV y gráficas dinámicas | Aplicación/admin | Todos alimentados por ConsumptionReport | Tests MVC de vistas/CSV | Implementado con mocks |
+| SEC-01 | Reportes/CSV solo para admin, errores genéricos | Seguridad (5%) | Rutas /admin y cadena AdminSecurityConfig | AdministrativeReportsControllerTest | Tests MVC pasan; sin prueba navegador |
+| PERF-ORA-01 | Benchmark de Oracle antes/después | Optimización (5%) | Runner de 200k, query real, índices justificados, plans, 5 muestras, comparación | scripts SQL/PowerShell | No ejecutado; Docker engine inactivo |
+| PERF-MONGO-01 | Benchmark Mongo antes/después y explain JSON | Optimización (5%) | Runner aislado de 500k, explain completo, métricas/equivalencia | scripts JS/PowerShell | No ejecutado; Docker engine inactivo |
+| MR-01 | Modelo actualizado de 7 tablas y constraints | Modelo relacional (5%) | Modelo en Markdown con tipos, nulabilidad y cardinalidades | Contraste con 01/02_schema SQL; Oracle dictionary pendiente | Documentado desde scripts |
+| CAT-01 | Inventario de tablas/constraints/indexes/sequences/grants | Integración (10%) | Catálogo explícito + script solo lectura USER_* | DDL, SQL catalog query | DDL revisado; estado real de Oracle pendiente |
+| QA-01 | Pruebas e integridad final | General | 14 pruebas nuevas; suite completa 209/0/0/9 | mvn -B test | BUILD SUCCESS; 9 tests de DB omitidos |
+| DOC-01 | Consolidar docs, decisión y trazabilidad | General | README, modelos, catálogo, specs, evidencia, reflexión IA | Git diff | Implementado; pendientes resultados externos |
+
+## Restricciones de atribución
+
+- Rúbrica oficial revisada en `docs/rubrica/proyecto-Eval3.pdf`; la matriz no
+  afirma una nota ni un porcentaje obtenido.
+- La restricción `PAYMENTS_SUBS_UK` en el archivo Oracle es una edición local
+  preexistente y no está incluida en nuestros commits.
+- La discrepancia horaria de la semilla se documentó para Santiago. No se
+  modificó su archivo de seed.
+- La integración real, el resultado de la optimización, los planes de ejecución
+  y la captura visual del informe siguen pendientes; Quality Gate no cerrado.

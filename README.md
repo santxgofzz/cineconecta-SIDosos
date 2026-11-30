@@ -1,106 +1,115 @@
-# CineConecta - Sistemas Intensivos de Datos II
+# CineConecta — Sistemas Intensivos de Datos II
 
-## Integrantes
-- Santiago Florez Solarte
-- Johan David Mora Guzman
-- Juan José Aponza
-- Juan Felipe Zuñiga
-- Juan David Fajardo
+Proyecto universitario de plataforma de streaming con persistencia políglota.
+La aplicación combina Java 21, Spring Boot, Thymeleaf para administración,
+React en el cliente y Oracle/MongoDB. Los datos de cuentas, perfiles,
+suscripciones y pagos pertenecen al modelo Oracle; MongoDB conserva el catálogo
+y la actividad de reproducción. Cada módulo mantiene sus contratos y fuentes
+de verdad documentados.
 
-**Estado:** estructura inicial del repositorio, NO aplicación terminada.
-Stack propuesto: Java 21, Spring Boot 3.5.16, Spring MVC/Thymeleaf, Spring
-Security, Spring Data JPA (Oracle) y Spring Data MongoDB.
+## Requisitos y ejecución
 
-## Qué tiene hoy?
+- JDK 21 y Maven.
+- MongoDB de desarrollo local o de pruebas.
+- Acceso autorizado a un esquema Oracle de desarrollo.
+- Docker Desktop es opcional para MongoDB local y los benchmarks aislados.
 
-- `docs/`: enunciado, rúbrica, MR, modelo documental y diagrama Mongo.
-- `database/mongodb/demo/`: scripts **originales**, validadores, índices y JSON
-  enviados por el equipo; usan `cineconecta_modelo_demo` con IDs SQL de prueba.
-- `database/mongodb/runtime/`: tareas para crear BD real `cineconecta`.
-- `database/oracle/`: esquema (`01_schema.sql`), datos sinteticos (`03_seed.sql`) e informe SQL de ingresos y suscripciones por plan; faltan restricciones adicionales e índices.
-- `src/`: base mínima de Spring Boot y un ejemplo unitario de vigencia de suscripción.
+Spring no carga el archivo `.env` automáticamente. Define en el entorno de la
+aplicación `ORACLE_JDBC_URL`, `ORACLE_USERNAME`, `ORACLE_PASSWORD` y
+`MONGO_URI`; usa `.env.example` solo como referencia, sin guardar credenciales
+reales en Git.
 
-## Primeros pasos
-
-1. Instalar JDK 21, Maven 3.6.3+ y un motor MongoDB. Tener acceso a Oracle XE
-   o al servidor Oracle autorizado por el curso.
-2. (Opcional) Levantar Mongo local con `docker compose up -d mongodb`.
-3. Configurar en el sistema/IDE las variables del archivo `.env.example`.
-   **Spring no lee `.env` automáticamente:** hay que definir las variables en
-   el entorno o en la configuración de ejecución del IDE.
-4. En SQL Developer, conecta al esquema de prueba y ejecuta con **Run Script
-   (F5)** `database/oracle/01_schema.sql`; después, ejecuta una sola vez
-   `database/oracle/03_seed.sql` en ese esquema.
-5. Preparar MongoDB con los [scripts runtime](database/mongodb/runtime/README.md).
-   Las referencias de actividad deben coincidir con Oracle antes de cargarlas.
-   Mantén la demo en su base propia.
-6. En la raíz del repo: `mvn test`, `mvn spring-boot:run`.
-7. Acceder a `http://localhost:8080/`. La app necesita conexiones Oracle y
-   Mongo válidas para arrancar, aun cuando la página inicial sea básica.
-
-### Catálogo y administración
-
-- `/admin/login` abre el acceso administrativo independiente de MongoDB.
-- `/profiles/{profileId}/catalog` exige la sesión del titular, el perfil
-  propio activo y una suscripción vigente.
-- Consulta el [modelo y decisiones MongoDB](docs/modelos/catalogo-mongodb.md)
-  y las [pruebas del módulo](docs/pruebas/catalogo-mongodb.md).
-
-### Solo demostrar el Mongo del diseño
-
-Si necesitas reproducir el diagrama inicial, usa un MongoDB de prueba y:
+Para levantar MongoDB local:
 
 ```powershell
-mongosh "mongodb://localhost:27017" --file database/mongodb/demo/01_crear_colecciones_validadores_indices.js
-mongosh "mongodb://localhost:27017" --file database/mongodb/demo/02_cargar_datos_sinteticos.js
-mongosh "mongodb://localhost:27017" --file database/mongodb/demo/03_verificar_datos_y_consultas.js
+docker compose up -d mongodb
 ```
 
-**Atención:** la demo no prueba referencias Oracle ni autorización real y el
-admin de demo no permite iniciar sesión. No cargarla en la base productiva.
+En el esquema Oracle de desarrollo, revisa y ejecuta en orden
+`database/oracle/01_schema.sql`, `02_constraints.sql` y, una sola vez,
+`03_seed.sql`. La semilla usa registros sintéticos identificados como tales.
+Para la estructura de actividad MongoDB, consulta
+`database/mongodb/runtime/README.md`; las semillas de actividad y catálogo
+deben mantenerse en sus bases de prueba autorizadas.
 
-## Carpetas Java
+Con las cuatro variables anteriores en el entorno:
 
-- `config`: configuración de conexiones, repositorios y seguridad.
-- `persistence/oracle`: entidades JPA y repositorios Oracle.
-- `persistence/mongo`: documentos y repositorios MongoDB.
-- `account`, `profile`, `subscription`: operaciones del titular y contratación.
-- `catalog`, `watchlist`, `playback`: catálogo, Mi lista y actividad.
-- `admin`, `report`: administración e informes.
-- `integration`: reglas que requieren consultar ambos motores.
-- `common`: errores, respuestas y validaciones compartidas.
+```powershell
+mvn spring-boot:run
+```
 
-Los módulos están en construcción; el informe de ingresos por plan ya cuenta
-con controlador, servicio y repositorio Spring Boot.
+La aplicación arranca con conexiones configuradas a ambos motores. La batería
+automatizada se ejecuta con:
 
-## Flujo de trabajo Git
+```powershell
+mvn -B test
+```
 
-- `main`: versión estable y demostrable.
-- `develop`: integración del equipo.
-- `feature/oracle-subscriptions`
-- `feature/mongo-catalog`
-- `feature/playback-integration`
-- `feature/auth-profiles-ui`
-- `feature/reports-performance`
+Algunas pruebas de integración usan `CINE_CATALOG_TEST_URI` o
+`RUN_ORACLE_IT=true` y se omiten si no hay una base de pruebas real
+configurada. Un resultado de MockMvc o Mockito no demuestra conectividad ni
+integridad entre motores.
 
-Cada miembro trabaja desde `develop`, hace commits de un cambio entendible,
-abre Pull Request, solicita revisión y evita merges directos a `main`.
+## Informes administrativos
 
-## Definición de terminado
+`GET /admin/reportes` y las dos páginas de informe requieren una sesión
+administrativa. Las rutas y parámetros están descritos en
+[`src/main/java/co/edu/icesi/cineconecta/report/README.md`](src/main/java/co/edu/icesi/cineconecta/report/README.md).
 
-Una historia está terminada SOLO cuando: tiene endpoints/pantallas funcionales,
-restricciones del servidor, pruebas, y evidencia reproducible. Los criterios
-obligatorios están en `docs/pruebas/plan.md`.
+- Ingresos y adquisiciones por plan: Oracle, rango de días local inclusivo,
+  pagos asociados, totales COP y CSV.
+- Consumo por plan histórico y tipo: agregación de sesiones en MongoDB,
+  integración por `subscriptionId` hacia la suscripción/plan histórico de
+  Oracle, minutos derivados de segundos y perfiles deduplicados.
+- Los rangos de informe se interpretan en `America/Bogota` y se convierten a
+  límites UTC semiabiertos para consultar los dos motores.
+- Tabla, KPIs, gráficas horizontales y CSV se generan a partir del mismo
+  resultado del servicio.
 
-## Seguridad
+El cambio de plan de una cuenta no reescribe la suscripción referenciada por la
+sesión. Playback guarda `subscriptionId` al iniciar; su `watchedSeconds`
+acumula eventos `WATCH`, mientras que `SEEK` mueve la posición y `PAUSE`
+cierra la sesión. El informe agrega ese tiempo persistido.
 
-No incluir credenciales en Git. La cadena general de `SecurityConfig`
-mantiene pendiente la integración con la autenticación de titulares Oracle.
-`AdminSecurityConfig` usa el acceso MongoDB independiente, con BCrypt,
-roles y CSRF para las operaciones de administración.
+Los resultados matemáticos esperados para las semillas disponibles, incluida
+una discrepancia UTC en fechas del seed de facturación que debe confirmar su
+responsable, están en
+[`docs/specs/juan-felipe/datos-sinteticos-esperados.md`](docs/specs/juan-felipe/datos-sinteticos-esperados.md).
 
-## Limitaciones de este ZIP
+## Esquema relacional y catálogo
 
-Es un scaffold para iniciar el repositorio, no un sistema completo ni un modelo
-Oracle implementado. El POM y Java no se han compilado en este entorno: verificar
-`mvn test` en la máquina del equipo antes de integrar nuevas funcionalidades.
+El modelo del profesor se conserva como referencia. El esquema declarado en los
+scripts se documenta en
+[`docs/modelos/modelo-relacional-implementado.md`](docs/modelos/modelo-relacional-implementado.md);
+el inventario de objetos y las ausencias observadas en DDL están en
+[`docs/modelos/catalogo-relacional.md`](docs/modelos/catalogo-relacional.md).
+El script de solo lectura `database/oracle/09_catalogo_objetos.sql` permite
+contrastar estos documentos con el diccionario de un Oracle autorizado.
+
+## Benchmarks
+
+Oracle es el benchmark relacional principal porque es el motor de la aplicación.
+MongoDB se mide por separado con `explain("executionStats")`. Ambos runners
+crean servicios Docker locales sin volúmenes persistentes ni acceso a bases
+compartidas; no se debe apuntar sus scripts de preparación a una base externa.
+Consulta:
+
+- [Benchmark Oracle](database/oracle/benchmark/README.md)
+- [Benchmark MongoDB](database/mongodb/benchmark/README.md)
+- [Evidencias y estado de ejecución](docs/evidencias/benchmarks/README.md)
+
+Las cifras históricas de PostgreSQL se conservan únicamente como referencia
+complementaria. No sustituyen una medición Oracle ni predicen su rendimiento.
+
+## Documentación y trazabilidad
+
+- [Enunciado oficial](docs/enunciado/EnunciadoPlataformaCineConecta.pdf)
+- [Rúbrica oficial](docs/rubrica/proyecto-Eval3.pdf)
+- [Decisiones y modelos](docs/modelos/)
+- [Especificación, pruebas y trazabilidad de Juan Felipe](docs/specs/juan-felipe/)
+- [Pruebas documentadas de otros módulos](docs/pruebas/)
+- [Reflexión del equipo sobre uso de IA](docs/ia/uso-de-ia.md)
+
+Los requisitos de los demás responsables se describen únicamente según código,
+pruebas y documentos disponibles; la matriz de trazabilidad registra las
+integraciones que requieren confirmación en motores o ramas externas.

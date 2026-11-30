@@ -1,14 +1,27 @@
-# Tareas y decisiones pendientes
+# Tareas y estado de implementación
 
-| ID | Tarea | Responsable | Criterio | Estado |
+| ID | Tarea | Responsable | Criterio de salida | Estado |
 |---|---|---|---|---|
-| T-01 | Rehacer límites Oracle de ingresos con UTC a partir de Bogotá | Juan Felipe | `TIMESTAMP` UTC wall-clock y pruebas de 00:00 Bogotá | Pendiente |
-| T-02 | Contar suscripciones pagadas con `EXISTS`; conservar CTE anti-fanout | Juan Felipe | No sumar suscripciones sin pago; no duplicar por pagos | Pendiente |
-| T-03 | Completar DTO/indicadores de ingresos y COP | Juan Felipe | Tabla, dos gráficos, cuatro KPIs y CSV del mismo servicio | Pendiente |
-| T-04 | Añadir minutos, unión global de perfiles y anomalías huérfanas | Juan Felipe | Tests deterministas por plan/tipo y globales | Pendiente |
-| T-05 | Crear dos presentaciones gráficas administrativas adaptables | Juan Felipe | Gráficas responden al rango y marcan unidades | Pendiente |
-| T-06 | Añadir tests de servicio, controller, CSV y autorización | Juan Felipe | Casos de la especificación cubiertos | Pendiente |
-| T-07 | Preparar/reproducir benchmark real de Oracle en esquema aislado | Juan Felipe + acceso local | Mismos datos/consulta; plan y mediciones | Bloqueado por Docker inactivo y falta de SQL*Plus |
-| T-08 | Reproducir benchmark MongoDB de 500k en motor local | Juan Felipe + acceso local | Misma pipeline y JSON de explain antes/después | Bloqueado por Docker inactivo y falta de mongosh |
-| T-09 | Actualizar MR y catálogo relacional | Juan Felipe | Incluye objetos reales de scripts y límites de evidencia | Pendiente |
-| T-10 | Consolidar README, guía, matrices, reflexión IA y evidencia final | Juan Felipe + equipo para reflexión común | No atribuir aportes de otros sin evidencia | Pendiente |
+| T-01 | Límites Oracle de ingresos basados en días Bogotá y UTC | Juan Felipe | Rango semiabierto convertido; prueba verifica 05:00 UTC en los límites de noviembre | Implementada; tests unitarios/MVC |
+| T-02 | Evitar fanout y contar adquisiciones con pago asociado | Juan Felipe | Agregaciones CTE separadas y condición `EXISTS`; caso sin pagos documentado | Implementada; requiere Oracle real |
+| T-03 | Indicadores, COP, barras y CSV de ingresos | Juan Felipe | Un único informe para filas/indicadores/gráficas/CSV; cero actividades visible | Implementada; tests MVC |
+| T-04 | Agregación de consumo, minutos, plan histórico y perfiles | Juan Felipe | Mongo agrupa por suscripción/tipo; Oracle resuelve IDs en lotes de 900; CSV/minutos | Implementada; servicio probado con mocks |
+| T-05 | Presentación administrativa adaptativa | Juan Felipe | Barras horizontales, KPIs, tablas, filtros, carga/error/vacío | Implementada; Thymeleaf/MVC; captura visual real pendiente |
+| T-06 | Pruebas de informes, CSV, filtros y autorización | Juan Felipe | Servicios/repositorio/controladores con casos deterministas | 14 nuevas pruebas pasan; 0 integraciones reales de informes |
+| T-07 | Benchmark Oracle real, aislado | Juan Felipe | Mismo SQL, 200k suscripciones/pagos, DBMS_XPLAN, 5 mediciones, resultado equivalente | Runner/script reproducible listo; ejecución pendiente de Docker |
+| T-08 | Benchmark MongoDB aislado | Juan Felipe | 500k sesiones, explain JSON, métricas antes/después, equivalencia exacta | Runner/script reproducible listo; ejecución pendiente de Docker |
+| T-09 | Modelo relacional y catálogo | Juan Felipe | Modelo Markdown basado en DDL; inventario explícito y consulta de diccionario | Basado en scripts; diccionario Oracle real pendiente |
+| T-10 | README, requisitos, decisiones, IA y evidencias | Juan Felipe | Documentación separa evidencia real, mocks e históricos | Actualizada; cierre de la matriz y gráfico dependen de benchmarks |
+| T-11 | Integridad de fechas del seed de facturación | Santiago (dependencia) | Confirmar UTC frente a medianoche Bogotá y alinear seed/comentario | Hallazgo documentado; cambio externo no aplicado |
+
+## Restricciones y límites
+
+- Mantener Thymeleaf y acotar UI/Java a reportes. Los cambios en el fragmento de
+  catálogo solo registran CSS namespaced de informes.
+- No editar la semilla Oracle compartida, Playback, frontend React, ni la
+  restricción única preexistente de `database/oracle/01_schema.sql`.
+- No imprimir credenciales de `.env` ni usar Oracle/MongoDB compartidos para
+  benchmarks.
+- Las pruebas MVC/unitarias no cuentan como integración real.
+- Los cambios locales preexistentes en `database/oracle/01_schema.sql` y
+  `frontend/package-lock.json` quedan fuera de staging y de los commits propios.
