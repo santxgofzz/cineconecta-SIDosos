@@ -1,5 +1,11 @@
 # Despliegue autorizado de Atlas — 30 de noviembre de 2026
 
+**Actualización de cierre:** la [auditoría final](auditoria-final-20261130.md)
+actualiza documentos y diagramas, cubre los dos casos límite adicionales y
+registra **274 pruebas aprobadas sin omisiones**, incluyendo las ocho locales
+que antes no se ejecutaban. Las cifras siguientes conservan la secuencia de
+verificación anterior. El permiso `collMod` compartido continúa pendiente.
+
 ## Aplicación y resultado
 
 El usuario autorizó el respaldo y la migración. El respaldo privado está en

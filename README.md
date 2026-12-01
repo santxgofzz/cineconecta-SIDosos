@@ -84,11 +84,13 @@ aislada de las sesiones de titulares.
   límites UTC semiabiertos. Tabla, indicadores, gráficas y CSV usan el mismo
   objeto calculado por el servicio.
 
-La ejecución de solo lectura registrada para noviembre de 2026 encontró dos
-referencias a suscripción sin resolución en Oracle. Se conservaron visibles como
-“Sin plan histórico” y el hallazgo se asignó a Playback/Facturación para
-reconciliación. La evidencia y sus límites están en
-[`docs/evidencias/informes/integracion-real-20261129.md`](docs/evidencias/informes/integracion-real-20261129.md).
+La auditoría de referencias registrada el 30 de noviembre de 2026 revisó las
+54 sesiones históricas y no encontró referencias inválidas ni incidencias de
+vigencia. El resultado vigente está en
+[despliegue y validación de Atlas](docs/evidencias/atlas-despliegue-20261130.md).
+La [evidencia del 29 de noviembre](docs/evidencias/informes/integracion-real-20261129.md)
+conserva el hallazgo anterior de dos referencias sin resolución como registro
+histórico; no representa el estado posterior verificado.
 Las capturas renderizadas de informes son una inspección visual; no prueban una
 sesión de navegador iniciada con credenciales administrativas.
 
@@ -117,15 +119,28 @@ principal.
 
 - [Enunciado oficial](docs/enunciado/EnunciadoPlataformaCineConecta.pdf) y
   [rúbrica oficial](docs/rubrica/proyecto-Eval3.pdf).
-- [Matriz de trazabilidad de Juan Felipe](docs/specs/juan-felipe/matriz-trazabilidad.md),
-  [matriz de requisitos no funcionales](docs/specs/juan-felipe/matriz-no-funcionales.md)
-  y [matriz de rúbrica](docs/specs/juan-felipe/matriz-rubrica.md).
-- [Evidencias automatizadas](docs/specs/juan-felipe/pruebas.md) y
+- [Plan de pruebas](docs/pruebas/plan.md),
+  [concurrencia y rollback](docs/pruebas/santiago-s3-concurrencia-rollback.md) y
+  [pruebas de catálogo](docs/pruebas/catalogo-mongodb.md).
+- [Cierre del monitor](docs/evidencias/cierre-monitor-20261130.md),
+  [despliegue de Atlas y validación integrada](docs/evidencias/atlas-despliegue-20261130.md) y
   [benchmarks](docs/evidencias/benchmarks/README.md).
+- [Auditoría final: documentos, diagramas, pruebas y casos límite](docs/evidencias/auditoria-final-20261130.md).
 - [Revalidación tras integrar develop](docs/evidencias/informes/revalidacion-post-develop-20261129.md),
   con resultados, limitaciones y dependencias externas.
 - [Catálogo MongoDB](docs/modelos/catalogo-mongodb.md) y
   [reflexión de IA](docs/ia/uso-de-ia.md).
+- [Modelo documental visual](docs/modelos/diagrama-mongo.png),
+  [modelo relacional visual actualizado](docs/modelos/modelo-relacional.pdf) y
+  [diccionario relacional](docs/modelos/modelo-relacional-implementado.md).
+- [Dataset confirmado y selección de títulos](docs/datos/movie-details-2295.md).
+
+Pendientes de cierre: instalar los validadores nuevos de Atlas mediante una
+cuenta de despliegue con `collMod`, comprobar el flujo en dos computadores
+físicos y revisar/integrar el PR #31. Los comandos y límites de la verificación
+están en la evidencia de despliegue. Las ocho pruebas locales que antes se
+omitían ya se ejecutaron en MongoDB aislado; los resultados se detallan en la
+auditoría final.
 
 Usa `develop` como rama de integración y solicita un Pull Request para integrar
 una rama de trabajo. La integración local de `origin/develop` no publica cambios

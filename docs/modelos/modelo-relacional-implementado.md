@@ -2,12 +2,15 @@
 
 **Fuentes del modelo:** `database/oracle/01_schema.sql`, `02_constraints.sql`,
 `subscriptions/01_reglas_facturacion.sql` y `07_least_privilege_grants.sql` en la
-rama integrada con `origin/develop` (`852f4f0`). El diccionario del servidor se
-volvió a consultar en modo de solo lectura después de integrar `develop`; sus
-desviaciones respecto a estas fuentes se detallan en el apartado de estado Oracle.
+rama `fix/final-monitor-feedback`. El inventario de solo lectura del 30 de
+noviembre de 2026 confirmó la alineación del esquema compartido; se distingue
+abajo del inventario histórico del día anterior.
 
-El PDF del profesor conserva el modelo conceptual de cinco tablas. El DDL añade
-los catálogos auxiliares `DM_AGE_RATINGS` y `DM_PROFILE_STATES`. En el DDL actual
+El [PDF actualizado](modelo-relacional.pdf) representa las siete tablas
+implementadas, incluidos los catálogos `DM_AGE_RATINGS` y `DM_PROFILE_STATES`.
+La [versión visual anterior](modelo-relacional-historico.pdf) se conserva como
+referencia histórica: ya mostraba siete tablas, pero contenía columnas
+redundantes en `PROFILES`. En el DDL actual
 `PROFILES` guarda `maxAgeRating` e `isActive` directamente como claves foráneas;
 no duplica esos datos en columnas adicionales. El modelo fuente suma 28 columnas
 entre las siete tablas.
@@ -103,8 +106,8 @@ como `NUMBER(38,0)` y los timestamps sin zona como `TIMESTAMP(6)`.
   `UK_CC_PAY_REFERENCE`, `CC_SUBSCRIPTIONS_SEQ` y `CC_PAYMENTS_SEQ`.
 - El script de reglas de facturación repite bajo nombres `CK_CC_*` varios checks
   que `02_constraints.sql` ya declara. Son restricciones equivalentes y
-  potencialmente redundantes; Santiago debe elegir una fuente canónica antes de
-  aplicar ambos scripts en el mismo esquema.
+  redundantes. El inventario confirma su coexistencia; no se eliminan reglas
+  funcionales ni se requiere una nueva migración para retirarlas.
 - Las secuencias de facturación se crean después del máximo ID existente,
   comenzando como mínimo en 100000. Esto evita colisionar con las semillas 1–21.
 
@@ -121,21 +124,19 @@ como `NUMBER(38,0)` y los timestamps sin zona como `TIMESTAMP(6)`.
 
 ## Estado observado en Oracle
 
-Después de integrar `develop`, `RelationalObjectCatalogOracleIntegrationTest`
-volvió a consultar el esquema `ESTUD` en solo lectura con el perfil `shared`.
-Encontró 15 tablas del esquema (siete CineConecta), 30 columnas CineConecta y
-ningún cambio respecto a las principales diferencias estructurales conocidas:
-`PROFILES` aún conserva sus dos columnas duplicadas y las FKs apuntan a ellas,
-no a los campos directos `maxAgeRating`/`isActive` del DDL actual. Tampoco se
-encontraron checks funcionales, unicidades de pago, índices funcionales o
-secuencias propias. Las secuencias de aplicación visibles pertenecen a otro
-owner y no tienen sinónimos observados.
+La ejecución de `RelationalObjectCatalogOracleIntegrationTest` del 30 de
+noviembre, perfil `shared`, confirmó siete tablas CineConecta y 28 columnas.
+`PROFILES` tiene cinco columnas y FKs directas desde `maxAgeRating` e `isActive`
+a los dominios. Se encontraron checks de precio, cupos, estado, montos y ventana
+de 30 días, las unicidades de pago y referencia, los dos índices funcionales y
+las cuatro secuencias propias de la aplicación. No se ejecutó DDL durante esta
+verificación.
 
-Esto prueba que el código y los scripts de `develop` sí incluyen la corrección,
-pero el esquema Oracle compartido no la tiene aplicada por completo. Aponza
-documenta el flujo E2E con `ddl-auto: validate` y escrituras, pero ese flujo no
-actualiza el DDL ni sustituye el inventario `USER_*`. No se aplicaron cambios al
-esquema. El detalle reproducible y de solo lectura está en
-[`catalogo-post-develop-20261129.md`](../evidencias/oracle/catalogo-post-develop-20261129.md);
-el snapshot previo se conserva en
-[`catalogo-esquema-20261129.md`](../evidencias/oracle/catalogo-esquema-20261129.md).
+La auditoría cruzada de las 54 sesiones históricas no encontró referencias
+inválidas ni incidencias de vigencia. La
+[evidencia del cierre](../evidencias/cierre-monitor-20261130.md) y el
+[despliegue posterior](../evidencias/atlas-despliegue-20261130.md) recogen las
+ejecuciones reales. Los inventarios
+[del 29 de noviembre](../evidencias/oracle/catalogo-post-develop-20261129.md) y
+[previo](../evidencias/oracle/catalogo-esquema-20261129.md) describen un estado
+anterior y se conservan como evidencia histórica, no como diagnóstico vigente.
