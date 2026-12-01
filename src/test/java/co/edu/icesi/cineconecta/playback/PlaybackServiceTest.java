@@ -149,6 +149,18 @@ class PlaybackServiceTest {
         return progressStore.get(PROFILE + "|" + unitKey);
     }
 
+    @Test
+    void replacedSessionWithLargerUuidCannotWinRecoveryAtSameClockInstant() {
+        var old = new ViewingSessionDocument("zzzz-old", PROFILE, SUBSCRIPTION, "CNT-001", null,
+                "CNT-001", "movie", T0, 400, 1000);
+        old.setLastEventSeq(2);
+        sessionStore.put(old.getId(), old);
+        var started = startMovie();
+        var ps = new ProgressService(progressRepo, sessions, new TransientRetry(3, 0));
+        ps.recoverFromLatestSession(PROFILE, "CNT-001");
+        assertEquals(started.sessionId(), progressOf("CNT-001").getLastSessionId());
+    }
+
     @Nested
     class TiempoVistoYPosicion {
         @Test
@@ -512,6 +524,7 @@ class PlaybackServiceTest {
             s = watch(s, 2, 10);
             assertTrue(s.completed(), "550 / 600 >= 90 %");
             assertEquals(550, s.positionSeconds());
+            assertEquals(600, s.durationSeconds(), "React must receive the current catalog duration");
             assertEquals(1000, sessionStore.get(s.sessionId()).getDurationSecondsSnapshot());
             assertTrue(progressOf("CNT-001").isCompleted());
         }

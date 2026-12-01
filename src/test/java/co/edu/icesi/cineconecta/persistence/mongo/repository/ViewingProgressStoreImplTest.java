@@ -34,7 +34,7 @@ class ViewingProgressStoreImplTest {
 
         String queryText = queryCaptor.getValue().getQueryObject().toString();
         assertTrue(queryText.contains("lastEventSeq"), "Same-session filter must constrain lastEventSeq");
-        assertTrue(queryText.contains("$lte"), "Same-session filter must enforce <= current seq");
+        assertFalse(queryText.contains("$lte"), "A duplicate event must preserve catalog reconciliation");
         assertTrue(queryText.contains("$lt"), "Cross-session filter must enforce < lastActivityAt / tie-break");
         assertTrue(queryText.contains("SES-B"), "Filter must include session identifier");
 

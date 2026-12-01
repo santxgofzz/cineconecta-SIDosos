@@ -74,7 +74,7 @@ public class ProgressService {
                 adjustedPos, completed, p.getLastActivityAt(), p.getLastSessionId(), p.getLastEventSeq());
         boolean persisted = false;
         try {
-            retry.run(() -> repository.upsert(reconciled));
+            retry.run(() -> repository.reconcile(reconciled));
             persisted = true;
         } catch (DuplicateKeyException newerExists) {
             // Ya existe un evento o sesión más reciente: conservamos el estado más reciente.
@@ -97,16 +97,21 @@ public class ProgressService {
             return;
         }
         int limit = Math.max(1, scanLimit);
-        List<ViewingSessionDocument> recent = retry.call(() ->
-                sessions.findByProfileIdOrderByLastEventAtDesc(profileId, PageRequest.of(0, limit)));
-        if (recent == null || recent.isEmpty()) {
-            return;
-        }
         Map<String, ViewingSessionDocument> latestByUnit = new LinkedHashMap<>();
-        for (ViewingSessionDocument s : recent) {
-            if (s.getUnitKey() != null) {
-                latestByUnit.putIfAbsent(s.getUnitKey(), s);
+        java.util.Set<String> seen = new java.util.HashSet<>();
+        for (int page = 0; ; page++) {
+            final int currentPage = page;
+            List<ViewingSessionDocument> recent = retry.call(() ->
+                    sessions.findByProfileIdOrderByLastEventAtDesc(profileId, PageRequest.of(currentPage, limit)));
+            if (recent == null || recent.isEmpty()) break;
+            boolean advanced = false;
+            for (ViewingSessionDocument s : recent) {
+                advanced |= seen.add(s.getId());
+                if (s.getUnitKey() != null) {
+                    latestByUnit.putIfAbsent(s.getUnitKey(), s);
+                }
             }
+            if (recent.size() < limit || !advanced) break;
         }
         latestByUnit.values().forEach(this::record);
     }

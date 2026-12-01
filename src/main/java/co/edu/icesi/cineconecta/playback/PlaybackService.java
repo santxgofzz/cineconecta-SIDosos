@@ -73,7 +73,7 @@ public class PlaybackService {
 
     public PlaybackState state(long accountId, long profileId, String sessionId) {
         profiles.requireOwnedActiveProfile(accountId, profileId);
-        return PlaybackState.of(loadOwned(profileId, sessionId));
+        return currentState(loadOwned(profileId, sessionId));
     }
 
     public PlaybackState apply(long accountId, long profileId, String sessionId, PlaybackEvent event) {
@@ -87,7 +87,7 @@ public class PlaybackService {
                 progress.record(current);
                 return null;
             });
-            return PlaybackState.of(current);
+            return currentState(current);
         }
         if (!current.isOpen()) {
             throw ApiException.conflict(ErrorCodes.SESSION_CLOSED,
@@ -96,6 +96,7 @@ public class PlaybackService {
 
         ViewingSessionDocument next = current.copy();
         Instant now = clock.instant();
+        if (now.isBefore(current.getLastEventAt())) now = current.getLastEventAt();
         int effectiveDuration = authorization.currentDurationSeconds(current.getContentId(), current.getEpisodeId())
                 .orElse(current.getDurationSecondsSnapshot());
         applyEvent(next, event, now, effectiveDuration);
@@ -111,7 +112,7 @@ public class PlaybackService {
                     progress.record(reloaded);
                     return null;
                 });
-                return PlaybackState.of(reloaded);
+                return currentState(reloaded);
             }
             throw ApiException.conflict(ErrorCodes.SESSION_CONFLICT,
                     "La sesión cambió mientras se procesaba el evento. Reintenta.");
@@ -120,10 +121,16 @@ public class PlaybackService {
             progress.record(next);
             return null;
         });
-        return PlaybackState.of(next);
+        return PlaybackState.of(next, effectiveDuration);
+    }
+
+    private PlaybackState currentState(ViewingSessionDocument s) {
+        return PlaybackState.of(s, authorization.currentDurationSeconds(s.getContentId(), s.getEpisodeId())
+                .orElse(s.getDurationSecondsSnapshot()));
     }
 
     private void applyEvent(ViewingSessionDocument s, PlaybackEvent e, Instant now, int duration) {
+        s.setLastPositionSeconds(Math.min(s.getLastPositionSeconds(), duration));
         switch (e.type()) {
             case WATCH -> {
                 long elapsed = Math.max(0, Duration.between(s.getLastEventAt(), now).toSeconds());
@@ -183,7 +190,6 @@ public class PlaybackService {
             }
             ViewingSessionDocument closed = expected.copy();
             closed.close(now, INTERRUPTED);
-            closed.setLastEventAt(now);
             boolean closedOk = mongo(() -> retry.call(() -> sessions.compareAndUpdate(closed, expected.getLastEventSeq())));
             if (closedOk) {
                 return;
@@ -201,6 +207,13 @@ public class PlaybackService {
                                                               ViewingSessionDocument session) {
         for (int attempt = 0; attempt < MAX_CONFLICT_RETRIES; attempt++) {
             interruptOpenSessions(profileId, unitKey, now);
+            // Mongo stores milliseconds. Place a successor strictly after every
+            // persisted predecessor, even with equal clocks or clock skew.
+            var latest = mongo(() -> retry.call(() ->
+                    sessions.findTopByProfileIdAndUnitKeyOrderByLastEventAtDescIdDesc(profileId, unitKey)));
+            Instant orderedAt = latest.map(s -> Instant.ofEpochMilli(s.getLastEventAt().toEpochMilli() + 1))
+                    .filter(at -> at.isAfter(now)).orElse(now);
+            session.setLastEventAt(orderedAt);
             try {
                 return retry.call(() -> sessions.insert(session));
             } catch (org.springframework.dao.DuplicateKeyException dup) {

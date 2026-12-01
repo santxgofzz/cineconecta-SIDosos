@@ -23,5 +23,6 @@ public interface ViewingSessionRepository extends MongoRepository<ViewingSession
     Optional<ViewingSessionDocument> findTopByProfileIdAndUnitKeyOrderByLastEventAtDescIdDesc(Long profileId, String unitKey);
 
     /** Últimas sesiones por actividad del perfil, para recuperar progreso faltante al consultar Continuar viendo. */
+    @org.springframework.data.mongodb.repository.Query(value = "{'profileId': ?0}", sort = "{'lastEventAt': -1, '_id': -1}")
     List<ViewingSessionDocument> findByProfileIdOrderByLastEventAtDesc(Long profileId, Pageable pageable);
 }

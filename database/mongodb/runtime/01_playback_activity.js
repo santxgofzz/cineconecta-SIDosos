@@ -87,6 +87,8 @@
   target.my_list.createIndex({ profileId: 1, contentId: 1 }, { unique: true, name: "uq_my_list_profile_content" });
   target.viewing_sessions.createIndex({ startedAt: 1, subscriptionId: 1 }, { name: "ix_sessions_period_sub" });
   target.viewing_sessions.createIndex({ profileId: 1, startedAt: -1 }, { name: "ix_sessions_profile_history" });
+  target.viewing_sessions.createIndex({ profileId: 1, lastEventAt: -1, _id: -1 }, { name: "ix_sessions_profile_recovery" });
+  target.viewing_sessions.createIndex({ profileId: 1, unitKey: 1, lastEventAt: -1, _id: -1 }, { name: "ix_sessions_unit_recovery" });
   target.viewing_sessions.createIndex(
     { profileId: 1, unitKey: 1 },
     { unique: true, partialFilterExpression: { open: true }, name: "uq_sessions_open_profile_unit" }

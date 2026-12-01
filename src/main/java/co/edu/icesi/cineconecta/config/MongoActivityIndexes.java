@@ -43,6 +43,11 @@ public class MongoActivityIndexes implements ApplicationRunner {
                 .named("ix_sessions_period_sub"));
         sessions.createIndex(new Index().on("profileId", Sort.Direction.ASC).on("startedAt", Sort.Direction.DESC)
                 .named("ix_sessions_profile_history"));
+        sessions.createIndex(new Index().on("profileId", Sort.Direction.ASC).on("lastEventAt", Sort.Direction.DESC)
+                .on("_id", Sort.Direction.DESC).named("ix_sessions_profile_recovery"));
+        sessions.createIndex(new Index().on("profileId", Sort.Direction.ASC).on("unitKey", Sort.Direction.ASC)
+                .on("lastEventAt", Sort.Direction.DESC).on("_id", Sort.Direction.DESC)
+                .named("ix_sessions_unit_recovery"));
         sessions.createIndex(new Index().on("profileId", Sort.Direction.ASC).on("unitKey", Sort.Direction.ASC)
                 .unique()
                 .partial(PartialIndexFilter.of(Criteria.where("open").is(true)))

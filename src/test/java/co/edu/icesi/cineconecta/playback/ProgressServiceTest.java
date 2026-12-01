@@ -20,6 +20,21 @@ import static org.mockito.Mockito.*;
 class ProgressServiceTest {
     private static final Instant T = Instant.parse("2026-11-20T10:00:00Z");
 
+    @Test
+    void recoveryScansBeyondRepeatedSessionsOfOneTitle() {
+        var repo = mock(ViewingProgressRepository.class);
+        var sessions = mock(ViewingSessionRepository.class);
+        var recent = new co.edu.icesi.cineconecta.persistence.mongo.document.ViewingSessionDocument(
+                "recent", 15L, 1L, "movie", null, "movie", "movie", T, 20, 1000);
+        var missing = new co.edu.icesi.cineconecta.persistence.mongo.document.ViewingSessionDocument(
+                "missing", 15L, 1L, "doc", null, "doc", "documentary", T.minusSeconds(1), 30, 1000);
+        when(sessions.findByProfileIdOrderByLastEventAtDesc(eq(15L), any()))
+                .thenAnswer(i -> ((org.springframework.data.domain.Pageable) i.getArgument(1)).getPageNumber() == 0
+                        ? java.util.Collections.nCopies(20, recent) : java.util.List.of(missing));
+        new ProgressService(repo, sessions, new TransientRetry(3, 0)).recoverRecentSessions(15L, 20);
+        verify(repo).upsert(argThat(p -> p.getLastSessionId().equals("missing")));
+    }
+
     @ParameterizedTest(name = "{0}/{1} -> {2}")
     @CsvSource({
             "0, 1000, false",
@@ -53,7 +68,7 @@ class ProgressServiceTest {
         assertTrue(rec.persisted());
         assertEquals(5100, rec.positionSeconds());
         assertEquals(94, rec.percent());
-        verify(repo).upsert(argThat(saved ->
+        verify(repo).reconcile(argThat(saved ->
                 saved.isCompleted() && saved.getLastPositionSeconds() == 5100 && saved.getLastEventSeq() == 4));
 
         // Al reanudar tras el cambio a 90 min ya está completado -> parte desde 0.
@@ -77,7 +92,7 @@ class ProgressServiceTest {
         assertTrue(rec.persisted());
         assertEquals(3600, rec.positionSeconds());
         assertEquals(100, rec.percent());
-        verify(repo).upsert(argThat(saved ->
+        verify(repo).reconcile(argThat(saved ->
                 saved.getLastPositionSeconds() == 3600 && saved.isCompleted() && saved.getLastEventSeq() == 2));
     }
 
@@ -118,7 +133,7 @@ class ProgressServiceTest {
     @DisplayName("Si un evento concurrente ganó antes de persistir la reconciliación, no falla")
     void reconcileIgnoresConcurrentDuplicateKey() {
         ViewingProgressRepository repo = mock(ViewingProgressRepository.class);
-        doThrow(new DuplicateKeyException("newer exists")).when(repo).upsert(any());
+        doThrow(new DuplicateKeyException("newer exists")).when(repo).reconcile(any());
         ProgressService service = new ProgressService(repo, new TransientRetry(3, 0));
 
         ViewingProgressDocument pending = ViewingProgressDocument.of(

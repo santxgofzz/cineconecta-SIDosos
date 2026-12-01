@@ -93,8 +93,29 @@ class ActivityServiceTest {
         var items = activity.continueWatching(ACCOUNT, PROFILE, 5);
 
         assertTrue(items.isEmpty());
-        verify(progress).upsert(argThat(saved ->
+        verify(progress).reconcile(argThat(saved ->
                 saved.getContentId().equals("CNT-001") && saved.getLastPositionSeconds() == 950 && saved.isCompleted()));
+    }
+
+    @Test
+    void reconciliationDoesNotSkipNextPageWhenCompletedRowsDisappear() {
+        var rows = new java.util.ArrayList<>(List.of(
+                pending("CNT-001", null, 950, T.plusSeconds(3)),
+                pending("CNT-001", null, 950, T.plusSeconds(2)),
+                pending("CNT-001", null, 950, T.plusSeconds(1)),
+                pending("CNT-002", "EP-002-01", 100, T)));
+        when(progress.findByProfileIdAndCompletedFalseOrderByLastActivityAtDesc(eq(PROFILE), any()))
+                .thenAnswer(i -> {
+                    var request = (org.springframework.data.domain.Pageable) i.getArgument(1);
+                    int start = Math.min(rows.size(), (int) request.getOffset());
+                    int end = Math.min(rows.size(), start + request.getPageSize());
+                    return List.copyOf(rows.subList(start, end));
+                });
+        doAnswer(i -> { rows.removeIf(p -> p.getContentId().equals("CNT-001")); return null; })
+                .when(progress).reconcile(any());
+        var items = activity.continueWatching(ACCOUNT, PROFILE, 1);
+        assertEquals(1, items.size());
+        assertEquals("CNT-002", items.getFirst().contentId());
     }
 
     @Test

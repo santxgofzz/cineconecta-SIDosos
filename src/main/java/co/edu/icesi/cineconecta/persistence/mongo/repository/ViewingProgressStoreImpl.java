@@ -16,9 +16,10 @@ class ViewingProgressStoreImpl implements ViewingProgressStore {
     /**
      * Solo actualiza si:
      * <ul>
-     *   <li>proviene de la misma sesión con {@code lastEventSeq >=} al persistido
+     *   <li>proviene de la misma sesión con {@code lastEventSeq >} al persistido
      *       (bloquea eventos antiguos de la misma sesión, mantiene idempotencia y
-     *       permite retrocesos legítimos con {@code seq} mayor); o</li>
+     *       permite retrocesos legítimos con {@code seq} mayor). Solo una reconciliación
+     *       de duración puede actualizar la misma secuencia; o</li>
      *   <li>proviene de otra sesión más reciente en {@code lastActivityAt}, con
      *       desempate determinista por {@code lastSessionId} en timestamps iguales.</li>
      * </ul>
@@ -29,12 +30,22 @@ class ViewingProgressStoreImpl implements ViewingProgressStore {
      */
     @Override
     public void upsert(ViewingProgressDocument p) {
+        write(p, false);
+    }
+
+    @Override
+    public void reconcile(ViewingProgressDocument p) {
+        write(p, true);
+    }
+
+    private void write(ViewingProgressDocument p, boolean reconciliation) {
         Criteria sameSessionNotOlder = new Criteria().andOperator(
                 Criteria.where("lastSessionId").is(p.getLastSessionId()),
                 new Criteria().orOperator(
                         Criteria.where("lastEventSeq").exists(false),
                         Criteria.where("lastEventSeq").is(null),
-                        Criteria.where("lastEventSeq").lte(p.getLastEventSeq())));
+                        reconciliation ? Criteria.where("lastEventSeq").lte(p.getLastEventSeq())
+                                : Criteria.where("lastEventSeq").lt(p.getLastEventSeq())));
 
         Criteria differentSessionOlderOrTieBreak = new Criteria().andOperator(
                 Criteria.where("lastSessionId").ne(p.getLastSessionId()),

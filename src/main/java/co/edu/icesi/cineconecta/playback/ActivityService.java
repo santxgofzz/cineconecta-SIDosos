@@ -81,7 +81,10 @@ public class ActivityService {
         });
 
         List<ContinueItem> items = new ArrayList<>(size);
-        for (int page = 0; page < MAX_SCAN_PAGES && items.size() < size; page++) {
+        // Read the bounded candidate set before reconciliation removes completed rows
+        // from the pending query; otherwise offset pagination skips valid entries.
+        List<ViewingProgressDocument> candidates = new ArrayList<>();
+        for (int page = 0; page < MAX_SCAN_PAGES; page++) {
             final int currentPage = page;
             List<ViewingProgressDocument> batch = mongo(() -> retry.call(() ->
                     progress.findByProfileIdAndCompletedFalseOrderByLastActivityAtDesc(
@@ -89,6 +92,11 @@ public class ActivityService {
             if (batch == null || batch.isEmpty()) {
                 break;
             }
+            candidates.addAll(batch);
+            if (batch.size() < batchSize) break;
+        }
+        for (int offset = 0; offset < candidates.size() && items.size() < size; offset += batchSize) {
+            List<ViewingProgressDocument> batch = candidates.subList(offset, Math.min(offset + batchSize, candidates.size()));
             Map<String, CatalogEntry> contents = mongo(() -> retry.call(() ->
                     catalog.findByIds(batch.stream().map(ViewingProgressDocument::getContentId).distinct().toList())));
 
@@ -120,9 +128,6 @@ public class ActivityService {
                 if (items.size() >= size) {
                     break;
                 }
-            }
-            if (batch.size() < batchSize) {
-                break;
             }
         }
         return items;

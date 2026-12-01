@@ -9,4 +9,7 @@ public interface ViewingProgressStore {
      * reintentarse sin duplicar documentos (además lo garantiza el índice único).
      */
     void upsert(ViewingProgressDocument progress);
+
+    /** Reconciles catalog duration at the same event revision, without replacing a newer event. */
+    void reconcile(ViewingProgressDocument progress);
 }
