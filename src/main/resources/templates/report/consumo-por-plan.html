@@ -14,26 +14,18 @@
       <p>El consumo se asigna al plan de la suscripción registrada al iniciar cada sesión. Los límites de fecha corresponden al día local de Bogotá; los segundos se conservan como unidad exacta.</p>
     </header>
 
-    <form class="catalog-filters report-filters" method="get" th:action="@{/admin/reportes/consumo-por-plan}" data-report-form>
-      <label for="desde">Desde
-        <input id="desde" name="desde" type="date" th:value="${desde}" required>
-      </label>
-      <label for="hasta">Hasta (incluida)
-        <input id="hasta" name="hasta" type="date" th:value="${hasta}" required>
-      </label>
-      <button class="catalog-primary" type="submit" data-report-submit>Generar informe</button>
-      <p class="report-loading" role="status" aria-live="polite" hidden data-report-loading>Consultando MongoDB y Oracle…</p>
-    </form>
+    <div th:replace="~{report/fragments :: periodPicker('/admin/reportes/consumo-por-plan', 'Consultando MongoDB y Oracle…')}"></div>
 
     <p class="catalog-panel report-error" role="alert" th:if="${error}" th:text="${error}"></p>
 
     <section th:if="${informe != null}" aria-labelledby="consumption-results-title">
       <div class="report-section-heading">
         <div>
-          <h2 id="consumption-results-title" th:text="|${desde} — ${hasta}|"></h2>
-      <p class="report-chart-caption">Rango de fechas inclusivo en America/Bogota</p>
+          <h2 id="consumption-results-title" th:text="${anio != null} ? |Año ${anio}| : |${desde} — ${hasta}|"></h2>
+          <p class="report-chart-caption">Fechas inclusivas en hora de Colombia</p>
         </div>
-        <a class="catalog-primary" th:href="@{/admin/reportes/consumo-por-plan.csv(desde=${desde},hasta=${hasta})}">Descargar CSV</a>
+        <a class="catalog-primary" th:href="${anio != null} ? @{/admin/reportes/consumo-por-plan.csv(anio=${anio})}
+                      : @{/admin/reportes/consumo-por-plan.csv(desde=${desde},hasta=${hasta})}">Descargar CSV</a>
       </div>
 
       <p class="catalog-panel report-warning" role="status" th:if="${informe.suscripcionesSinPlan > 0}">

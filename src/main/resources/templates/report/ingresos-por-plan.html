@@ -14,25 +14,18 @@
       <p>Los ingresos se atribuyen a la fecha del pago registrado. Las adquisiciones se atribuyen a la fecha de inicio de la suscripción y requieren su pago asociado.</p>
     </header>
 
-    <form class="catalog-filters report-filters" method="get" th:action="@{/admin/reportes/ingresos-por-plan}" data-report-form>
-      <label for="desde">Desde
-        <input id="desde" name="desde" type="date" th:value="${desde}" required>
-      </label>
-      <label for="hasta">Hasta (incluida)
-        <input id="hasta" name="hasta" type="date" th:value="${hasta}" required>
-      </label>
-      <button class="catalog-primary" type="submit" data-report-submit>Generar informe</button>
-      <p class="report-loading" role="status" aria-live="polite" hidden data-report-loading>Consultando Oracle…</p>
-    </form>
+    <div th:replace="~{report/fragments :: periodPicker('/admin/reportes/ingresos-por-plan', 'Consultando Oracle…')}"></div>
 
     <p class="catalog-panel report-error" role="alert" th:if="${error}" th:text="${error}"></p>
 
     <section th:if="${informe != null}" aria-labelledby="revenue-results-title">
       <div class="report-section-heading">
         <div>
-          <h2 id="revenue-results-title" th:text="|${desde} — ${hasta}|"></h2>
+          <h2 id="revenue-results-title" th:text="${anio != null} ? |Año ${anio}| : |${desde} — ${hasta}|"></h2>
+          <p class="report-chart-caption" th:if="${anio != null}">Del 1 de enero al 31 de diciembre</p>
         </div>
-        <a class="catalog-primary" th:href="@{/admin/reportes/ingresos-por-plan.csv(desde=${desde},hasta=${hasta})}">Descargar CSV</a>
+        <a class="catalog-primary" th:href="${anio != null} ? @{/admin/reportes/ingresos-por-plan.csv(anio=${anio})}
+                      : @{/admin/reportes/ingresos-por-plan.csv(desde=${desde},hasta=${hasta})}">Descargar CSV</a>
       </div>
 
       <section class="report-kpis" aria-label="Indicadores del informe">
