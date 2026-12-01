@@ -14,9 +14,13 @@ public record PlaybackState(String sessionId, String contentId, String episodeId
     }
 
     static PlaybackState of(ViewingSessionDocument s, int currentDurationSeconds) {
+        return of(s, currentDurationSeconds, s.getLastPositionSeconds(), s.isCompletedSnapshot());
+    }
+
+    static PlaybackState of(ViewingSessionDocument s, int currentDurationSeconds, int positionSeconds, boolean completed) {
         return new PlaybackState(s.getId(), s.getContentId(), s.getEpisodeId(), s.getUnitKey(),
-                s.getContentTypeSnapshot(), s.getLastPositionSeconds(), s.getWatchedSeconds(),
-                currentDurationSeconds, s.isCompletedSnapshot(), s.isOpen(), s.getEndReason(),
+                s.getContentTypeSnapshot(), positionSeconds, s.getWatchedSeconds(),
+                currentDurationSeconds, completed, s.isOpen(), s.getEndReason(),
                 s.getLastEventSeq(), s.getStartedAt(), s.getEndedAt());
     }
 }

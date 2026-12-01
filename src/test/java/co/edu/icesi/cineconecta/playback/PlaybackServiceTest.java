@@ -161,6 +161,41 @@ class PlaybackServiceTest {
         assertEquals(started.sessionId(), progressOf("CNT-001").getLastSessionId());
     }
 
+    @Test
+    void replacementResumesAfterTheLastConcurrentWatchAndPreservesItsConsumption() {
+        var old = startMovie();
+        event(old, 1, SEEK, null, 100);
+        var once = new java.util.concurrent.atomic.AtomicBoolean();
+        when(sessions.findByProfileIdAndUnitKeyAndEndedAtIsNull(PROFILE, "CNT-001")).thenAnswer(i -> {
+            if (once.compareAndSet(false, true)) watch(old, 2, 10);
+            return sessionStore.values().stream().filter(s -> s.isOpen()
+                    && s.getProfileId().equals(PROFILE) && s.getUnitKey().equals("CNT-001"))
+                    .map(ViewingSessionDocument::copy).toList();
+        });
+        var successor = startMovie();
+        assertEquals(110, successor.positionSeconds(), "A WATCH committed before closure must not be lost");
+        var closed = sessionStore.get(old.sessionId());
+        assertEquals(10, closed.getWatchedSeconds());
+        assertEquals(0, successor.watchedSeconds());
+        assertFalse(closed.getEndedAt().isBefore(closed.getLastEventAt()));
+    }
+
+    @Test
+    void readingStateAfterDurationShrinkClampsAndCompletesWithoutAnotherPlaybackEvent() {
+        var started = startMovie();
+        event(started, 1, SEEK, null, 850);
+        when(catalog.findById("CNT-001")).thenReturn(Optional.of(new co.edu.icesi.cineconecta.integration.CatalogEntry(
+                "CNT-001", "movie", "La ruta del viento", "published", 12, 600, null)));
+        var state = service.state(ACCOUNT, PROFILE, started.sessionId());
+        assertEquals(600, state.durationSeconds());
+        assertEquals(600, state.positionSeconds());
+        assertTrue(state.completed());
+        assertEquals(1, state.lastEventSeq());
+        assertEquals(850, sessionStore.get(started.sessionId()).getLastPositionSeconds());
+        assertEquals(1000, sessionStore.get(started.sessionId()).getDurationSecondsSnapshot());
+        verify(progressRepo).reconcile(argThat(p -> p.isCompleted() && p.getLastPositionSeconds() == 600));
+    }
+
     @Nested
     class TiempoVistoYPosicion {
         @Test

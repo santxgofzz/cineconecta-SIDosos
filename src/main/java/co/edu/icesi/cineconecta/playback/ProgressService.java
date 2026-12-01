@@ -130,13 +130,26 @@ public class ProgressService {
     }
 
     public void record(ViewingSessionDocument s) {
-        ViewingProgressDocument progress = ViewingProgressDocument.of(s.getProfileId(), s.getContentId(),
-                s.getEpisodeId(), s.getUnitKey(), s.getLastPositionSeconds(),
-                s.isCompletedSnapshot(), s.getLastEventAt(), s.getId(), s.getLastEventSeq());
+        ViewingProgressDocument progress = fromSession(s);
         try {
             retry.run(() -> repository.upsert(progress));
         } catch (DuplicateKeyException newerExists) {
             // El filtro no coincidió porque ya hay progreso más reciente de otra sesión o secuencia: se conserva ese.
         }
+    }
+
+    /** Derives a coherent current view without rewriting historical session snapshots. */
+    public ReconciledProgress reconcileSession(ViewingSessionDocument s, int durationSeconds) {
+        var current = retry.call(() -> repository.findByProfileIdAndUnitKey(s.getProfileId(), s.getUnitKey()))
+                .filter(p -> java.util.Objects.equals(p.getLastSessionId(), s.getId())
+                        && p.getLastEventSeq() == s.getLastEventSeq())
+                .orElseGet(() -> fromSession(s));
+        return reconcile(current, durationSeconds);
+    }
+
+    private static ViewingProgressDocument fromSession(ViewingSessionDocument s) {
+        return ViewingProgressDocument.of(s.getProfileId(), s.getContentId(), s.getEpisodeId(),
+                s.getUnitKey(), s.getLastPositionSeconds(), s.isCompletedSnapshot(),
+                s.getLastEventAt(), s.getId(), s.getLastEventSeq());
     }
 }

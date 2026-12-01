@@ -58,11 +58,9 @@ public class PlaybackService {
         Instant now = clock.instant();
         PlaybackGrant grant = authorization.authorize(accountId, profileId, contentId, episodeId, now);
 
-        int resumeAt = mongo(() -> progress.resumePosition(profileId, grant.unitKey(), grant.durationSeconds()));
-
         ViewingSessionDocument session = new ViewingSessionDocument(UUID.randomUUID().toString(), profileId,
                 grant.subscriptionId(), grant.content().id(), grant.episodeId(), grant.unitKey(),
-                grant.content().type(), now, resumeAt, grant.durationSeconds());
+                grant.content().type(), now, 0, grant.durationSeconds());
         ViewingSessionDocument saved = startReplacingOpenSessions(profileId, grant.unitKey(), now, session);
         mongo(() -> {
             progress.record(saved);
@@ -99,6 +97,9 @@ public class PlaybackService {
         if (now.isBefore(current.getLastEventAt())) now = current.getLastEventAt();
         int effectiveDuration = authorization.currentDurationSeconds(current.getContentId(), current.getEpisodeId())
                 .orElse(current.getDurationSecondsSnapshot());
+        var reconciled = mongo(() -> progress.reconcileSession(current, effectiveDuration));
+        next.setLastPositionSeconds(reconciled.positionSeconds());
+        next.setCompletedSnapshot(reconciled.completed());
         applyEvent(next, event, now, effectiveDuration);
         next.setLastEventSeq(event.seq());
         next.setLastEventAt(now);
@@ -125,8 +126,10 @@ public class PlaybackService {
     }
 
     private PlaybackState currentState(ViewingSessionDocument s) {
-        return PlaybackState.of(s, authorization.currentDurationSeconds(s.getContentId(), s.getEpisodeId())
-                .orElse(s.getDurationSecondsSnapshot()));
+        int duration = authorization.currentDurationSeconds(s.getContentId(), s.getEpisodeId())
+                .orElse(s.getDurationSecondsSnapshot());
+        var reconciled = mongo(() -> progress.reconcileSession(s, duration));
+        return PlaybackState.of(s, duration, reconciled.positionSeconds(), reconciled.completed());
     }
 
     private void applyEvent(ViewingSessionDocument s, PlaybackEvent e, Instant now, int duration) {
@@ -189,7 +192,7 @@ public class PlaybackService {
                 return;
             }
             ViewingSessionDocument closed = expected.copy();
-            closed.close(now, INTERRUPTED);
+            closed.close(now.isBefore(expected.getLastEventAt()) ? expected.getLastEventAt() : now, INTERRUPTED);
             boolean closedOk = mongo(() -> retry.call(() -> sessions.compareAndUpdate(closed, expected.getLastEventSeq())));
             if (closedOk) {
                 return;
@@ -207,6 +210,10 @@ public class PlaybackService {
                                                               ViewingSessionDocument session) {
         for (int attempt = 0; attempt < MAX_CONFLICT_RETRIES; attempt++) {
             interruptOpenSessions(profileId, unitKey, now);
+            // Read the resume position only after predecessors are closed by CAS:
+            // a final WATCH committed during replacement must be included.
+            session.setLastPositionSeconds(mongo(() -> progress.resumePosition(
+                    profileId, unitKey, session.getDurationSecondsSnapshot())));
             // Mongo stores milliseconds. Place a successor strictly after every
             // persisted predecessor, even with equal clocks or clock skew.
             var latest = mongo(() -> retry.call(() ->
