@@ -38,28 +38,29 @@ public class PlanRevenueReportController {
 
     @GetMapping("/admin/reportes/ingresos-por-plan")
     public String ingresosPorPlan(
+            @RequestParam(name = "anio", required = false) Integer anio,
             @RequestParam(name = "desde", required = false)
             @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate desde,
             @RequestParam(name = "hasta", required = false)
             @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate hasta,
             Model model) {
+        model.addAttribute("anio", anio);
+        model.addAttribute("anioSugerido", ReportPeriod.currentYear());
+        model.addAttribute("anioMaximo", ReportPeriod.MAX_YEAR);
         model.addAttribute("desde", desde);
         model.addAttribute("hasta", hasta);
-
-        if (desde == null && hasta == null) {
-            return "report/ingresos-por-plan";
-        }
-        if (desde == null || hasta == null) {
-            model.addAttribute("error", "Selecciona las dos fechas para generar el informe.");
-        } else if (!validRange(desde, hasta)) {
-            model.addAttribute("error", "La fecha final debe ser igual o posterior a la inicial.");
-        } else {
-            try {
-                model.addAttribute("informe", service.generate(desde, hasta));
-            } catch (DataAccessException ex) {
-                LOGGER.warn("No se pudo consultar Oracle para el informe de ingresos por plan.", ex);
-                model.addAttribute("error", "No fue posible consultar Oracle. Verifica la conexión e intenta de nuevo.");
+        try {
+            ReportPeriod period = ReportPeriod.resolve(anio, desde, hasta);
+            if (period != null) {
+                model.addAttribute("desde", period.desde());
+                model.addAttribute("hasta", period.hasta());
+                model.addAttribute("informe", service.generate(period.desde(), period.hasta()));
             }
+        } catch (IllegalArgumentException ex) {
+            model.addAttribute("error", ex.getMessage());
+        } catch (DataAccessException ex) {
+            LOGGER.warn("No se pudo consultar Oracle para el informe de ingresos por plan.", ex);
+            model.addAttribute("error", "No fue posible consultar Oracle. Verifica la conexión e intenta de nuevo.");
         }
 
         return "report/ingresos-por-plan";
@@ -67,17 +68,24 @@ public class PlanRevenueReportController {
 
     @GetMapping("/admin/reportes/ingresos-por-plan.csv")
     public ResponseEntity<byte[]> descargarCsv(
+            @RequestParam(name = "anio", required = false) Integer anio,
             @RequestParam(name = "desde", required = false)
             @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate desde,
             @RequestParam(name = "hasta", required = false)
             @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate hasta) {
-        if (desde == null || hasta == null || !validRange(desde, hasta)) {
-            throw new ResponseStatusException(BAD_REQUEST, "Selecciona un rango de fechas válido.");
+        final ReportPeriod period;
+        try {
+            period = ReportPeriod.resolve(anio, desde, hasta);
+        } catch (IllegalArgumentException ex) {
+            throw new ResponseStatusException(BAD_REQUEST, ex.getMessage());
+        }
+        if (period == null) {
+            throw new ResponseStatusException(BAD_REQUEST, "Selecciona un año o un rango de fechas.");
         }
 
         final PlanRevenueReport informe;
         try {
-            informe = service.generate(desde, hasta);
+            informe = service.generate(period.desde(), period.hasta());
         } catch (DataAccessException ex) {
             LOGGER.warn("No se pudo exportar el informe de ingresos por plan desde Oracle.", ex);
             throw new ResponseStatusException(SERVICE_UNAVAILABLE,
@@ -92,7 +100,7 @@ public class PlanRevenueReportController {
         rows.add(ReportCsvExport.row("Total", informe.ingresosTotales(), informe.suscripcionesTotales()));
 
         byte[] body = ReportCsvExport.document(rows).getBytes(StandardCharsets.UTF_8);
-        String fileName = "ingresos-por-plan-" + desde + "-" + hasta + ".csv";
+        String fileName = "ingresos-por-plan-" + period.fileSuffix() + ".csv";
         return ResponseEntity.ok()
                 .contentType(MediaType.parseMediaType("text/csv;charset=UTF-8"))
                 .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + fileName + "\"")
@@ -100,7 +108,4 @@ public class PlanRevenueReportController {
                 .body(body);
     }
 
-    private static boolean validRange(LocalDate desde, LocalDate hasta) {
-        return !hasta.isBefore(desde) && !LocalDate.MAX.equals(hasta);
-    }
 }
