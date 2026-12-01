@@ -91,6 +91,8 @@ export function PlayerPage() {
 
   const startSession = useCallback(async () => {
     stopTimers();
+    sessionRef.current = null;
+    setSession(null);
     if (!contentId) {
       setError({ code: 'INVALID_INPUT', message: 'No se encontró el título para reproducir.' });
       setLoading(false);
@@ -242,6 +244,11 @@ export function PlayerPage() {
         return updated;
       } catch (err) {
         stopTimers();
+        if (['SESSION_CLOSED', 'SESSION_CONFLICT'].includes(err.code)) {
+          const closed = sessionRef.current ? { ...sessionRef.current, open: false } : null;
+          sessionRef.current = closed;
+          setSession(closed);
+        }
         await handleAuthOrStateError(err);
         setError({ status: err.status, code: err.code, message: err.message });
         return null;
@@ -357,6 +364,16 @@ export function PlayerPage() {
               <p className="cc-inline-hint">
                 Este título ya no está disponible en el catálogo.
               </p>
+            )}
+            {['SESSION_CLOSED', 'SESSION_CONFLICT'].includes(error.code) && (
+              <p className="cc-inline-hint">
+                La reproducción cambió en otra pestaña o dispositivo. Inicia una nueva sesión para continuar.
+              </p>
+            )}
+            {!session && error.status !== 401 && (
+              <button type="button" className="cc-btn cc-btn-primary" disabled={loading} onClick={startSession}>
+                Reintentar reproducción
+              </button>
             )}
             {(error.code === 'PROFILE_INACTIVE' || error.code === 'PROFILE_NOT_ALLOWED') && (
               <p className="cc-inline-hint">

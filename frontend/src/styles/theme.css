@@ -2089,9 +2089,10 @@ button {
 
 .cc-detail-hero {
   display: grid;
-  grid-template-columns: minmax(220px, 340px) minmax(0, 1fr);
-  gap: 1.75rem;
-  padding: 1.5rem;
+  grid-template-columns: minmax(220px, 36%) minmax(0, 1fr);
+  align-items: start;
+  gap: clamp(1.25rem, 3vw, 2.75rem);
+  padding: clamp(1.1rem, 3vw, 2.25rem);
   border-radius: var(--radius-lg);
   background: var(--bg-card);
   border: 1px solid var(--border-subtle);
@@ -2099,6 +2100,7 @@ button {
 }
 
 .cc-detail-poster {
+  display: block;
   width: 100%;
   border-radius: var(--radius-md);
   object-fit: cover;
@@ -2106,13 +2108,44 @@ button {
   background: #0b1022;
 }
 
-.cc-meta-dl {
+.cc-detail-info h1 {
+  margin: 0.75rem 0 0;
+  font-size: clamp(1.75rem, 3vw, 2.75rem);
+  line-height: 1.12;
+  overflow-wrap: anywhere;
+}
+
+.cc-detail-meta {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5rem 1.25rem;
-  margin: 0.75rem 0;
-  font-size: 0.88rem;
+  align-items: center;
+  gap: 0.5rem 0.8rem;
+  font-size: 0.875rem;
+}
+
+.cc-detail-synopsis {
+  max-width: 65ch;
+}
+
+.cc-meta-dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.5rem), 1fr));
+  gap: 1rem 1.25rem;
+  margin: 1.25rem 0 0;
+  padding-top: 1.15rem;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.cc-meta-dl dt {
   color: var(--text-muted);
+  font-size: 0.8rem;
+  margin-bottom: 0.25rem;
+}
+
+.cc-meta-dl dd {
+  margin: 0;
+  font-size: 0.9rem;
+  overflow-wrap: anywhere;
 }
 
 .cc-seasons-list {

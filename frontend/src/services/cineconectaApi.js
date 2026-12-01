@@ -331,6 +331,11 @@ export async function toggleProfileActive(profileId, activate) {
 
 // --- Catálogo publicado (MongoDB + autorización Oracle) ---
 
+export async function getCatalogPreview(ids) {
+  const params = new URLSearchParams({ ids: ids.join(',') });
+  return apiRequest(`/api/catalog/preview?${params}`, { cache: 'no-store' });
+}
+
 export async function searchCatalog(profileId, filters = {}) {
   const params = new URLSearchParams();
   if (filters.q) params.set('q', filters.q.trim());
@@ -340,11 +345,13 @@ export async function searchCatalog(profileId, filters = {}) {
   if (filters.year) params.set('year', String(filters.year));
   params.set('page', String(filters.page ?? 0));
   params.set('size', String(filters.size ?? 12));
-  return apiRequest(`/api/profiles/${profileId}/catalog?${params.toString()}`);
+  return apiRequest(`/api/profiles/${profileId}/catalog?${params.toString()}`, { cache: 'no-store' });
 }
 
-export async function getCatalogDetail(profileId, contentId) {
-  return apiRequest(`/api/profiles/${profileId}/catalog/${encodeURIComponent(contentId)}`);
+export async function getCatalogDetail(profileId, contentId, signal) {
+  return apiRequest(`/api/profiles/${profileId}/catalog/${encodeURIComponent(contentId)}`, {
+    cache: 'no-store', signal,
+  });
 }
 
 // --- Mi lista (MongoDB + validación perfil Oracle) ---

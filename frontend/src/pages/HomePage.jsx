@@ -1,9 +1,9 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Check, Play, Plus, Search, X } from 'lucide-react';
-import { ORIGINAL_ITEMS, CATEGORY_TILES, SUBSCRIPTION_PLANS } from '../data/catalogPreview';
+import { PUBLIC_CATALOG_ITEMS, CATEGORY_TILES, SUBSCRIPTION_PLANS } from '../data/catalogPreview';
 import { useAuth } from '../context/AuthContext';
-import { addToMyList, getMyList, removeFromMyList, searchCatalog } from '../services/cineconectaApi';
+import { addToMyList, getCatalogPreview, getMyList, removeFromMyList, searchCatalog } from '../services/cineconectaApi';
 import { applyCoverFallback, resolveCoverUrl } from '../utils/covers';
 import { Navbar } from '../components/Navbar';
 import { HeroBanner } from '../components/HeroBanner';
@@ -11,6 +11,8 @@ import { CategoryTiles } from '../components/CategoryTiles';
 import { ContentCarousel } from '../components/ContentCarousel';
 import { PlansSection } from '../components/PlansSection';
 import { Footer } from '../components/Footer';
+
+const previewIds = PUBLIC_CATALOG_ITEMS.map(({ id }) => id);
 
 function formatCop(value) {
   return new Intl.NumberFormat('es-CO', {
@@ -22,7 +24,7 @@ function formatCop(value) {
 
 function mapBackendItem(item) {
   const typeMap = { movie: 'Película', series: 'Serie', documentary: 'Documental' };
-  const ref = ORIGINAL_ITEMS.find((o) => o.id === item.id);
+  const ref = PUBLIC_CATALOG_ITEMS.find((o) => o.id === item.id);
   return {
     id: item.id,
     title: item.title,
@@ -51,13 +53,47 @@ export function HomePage() {
   const [searchQuery, setSearchQuery] = useState('');
   const [myListIds, setMyListIds] = useState([]);
   const [realItems, setRealItems] = useState([]);
+  const [previewItems, setPreviewItems] = useState(PUBLIC_CATALOG_ITEMS);
   const [catalogError, setCatalogError] = useState('');
-  const [detailItem, setDetailItem] = useState(null);
+  const [detailId, setDetailId] = useState(null);
   const [toast, setToast] = useState('');
   const [busyList, setBusyList] = useState(false);
   const dialogRef = useRef(null);
 
   const hasAuthorizedProfile = Boolean(account && activeProfile && activeSubscription);
+
+  useEffect(() => {
+    if (hasAuthorizedProfile) return;
+
+    let request = 0;
+    const refreshPreview = async () => {
+      const currentRequest = ++request;
+      try {
+        const items = await getCatalogPreview(previewIds);
+        if (currentRequest !== request) return;
+        const byId = new Map(items.map((item) => [item.id, item]));
+        setPreviewItems(PUBLIC_CATALOG_ITEMS.filter(({ id }) => byId.has(id)).map((preview) => {
+          const live = byId.get(preview.id);
+          const hasLiveCover = live.coverUrl && !live.coverUrl.includes('example.org');
+          return {
+            ...preview,
+            ...mapBackendItem(live),
+            heroImage: hasLiveCover ? live.coverUrl : preview.heroImage,
+            cardImage: hasLiveCover ? live.coverUrl : preview.cardImage,
+          };
+        }));
+      } catch {
+        // Keep the last available preview if the backend is temporarily offline.
+      }
+    };
+
+    refreshPreview();
+    window.addEventListener('focus', refreshPreview);
+    return () => {
+      request++;
+      window.removeEventListener('focus', refreshPreview);
+    };
+  }, [hasAuthorizedProfile]);
 
   useEffect(() => {
     if (!hasAuthorizedProfile) {
@@ -89,12 +125,8 @@ export function HomePage() {
     };
   }, [hasAuthorizedProfile, activeProfile]);
 
-  const displayCatalog = useMemo(() => {
-    if (hasAuthorizedProfile) {
-      return realItems;
-    }
-    return ORIGINAL_ITEMS;
-  }, [hasAuthorizedProfile, realItems]);
+  const displayCatalog = hasAuthorizedProfile ? realItems : previewItems;
+  const detailItem = displayCatalog.find(({ id }) => id === detailId);
 
   const featuredItems = useMemo(() => {
     const featured = displayCatalog.filter((item) => item.featured);
@@ -253,7 +285,7 @@ export function HomePage() {
               if (hasAuthorizedProfile) {
                 navigate(`/profiles/${activeProfile.profileId}/catalog/${encodeURIComponent(item.id)}`);
               } else {
-                setDetailItem(item);
+                setDetailId(item.id);
               }
             }}
           />
@@ -309,7 +341,7 @@ export function HomePage() {
                 if (hasAuthorizedProfile) {
                   navigate(`/profiles/${activeProfile.profileId}/catalog/${encodeURIComponent(item.id)}`);
                 } else {
-                  setDetailItem(item);
+                  setDetailId(item.id);
                 }
               }}
               variant="portrait"
@@ -324,7 +356,7 @@ export function HomePage() {
                 if (hasAuthorizedProfile) {
                   navigate(`/profiles/${activeProfile.profileId}/catalog/${encodeURIComponent(item.id)}`);
                 } else {
-                  setDetailItem(item);
+                  setDetailId(item.id);
                 }
               }}
               variant="landscape"
@@ -345,7 +377,7 @@ export function HomePage() {
               if (hasAuthorizedProfile) {
                 navigate(`/profiles/${activeProfile.profileId}/catalog/${encodeURIComponent(item.id)}`);
               } else {
-                setDetailItem(item);
+                setDetailId(item.id);
               }
             }}
             variant="portrait"
@@ -364,9 +396,9 @@ export function HomePage() {
         ref={dialogRef}
         className="cc-dialog"
         aria-labelledby="cc-dialog-title"
-        onClose={() => setDetailItem(null)}
+        onClose={() => setDetailId(null)}
         onClick={(e) => {
-          if (e.target === dialogRef.current) setDetailItem(null);
+          if (e.target === dialogRef.current) setDetailId(null);
         }}
       >
         {detailItem && (
@@ -428,7 +460,7 @@ export function HomePage() {
                     {account ? (activeSubscription ? 'Elegir perfil para ver' : 'Contratar plan') : 'Iniciar sesión para ver'}
                   </Link>
                 )}
-                <button type="button" className="cc-btn cc-btn-ghost" onClick={() => setDetailItem(null)}>
+                <button type="button" className="cc-btn cc-btn-ghost" onClick={() => setDetailId(null)}>
                   <X size={18} aria-hidden="true" />
                   <span>Cerrar</span>
                 </button>

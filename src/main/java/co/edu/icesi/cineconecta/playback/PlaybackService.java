@@ -31,6 +31,7 @@ public class PlaybackService {
     static final String PAUSED = "paused";
     static final String FINISHED = "finished";
     static final String INTERRUPTED = "interrupted";
+    private static final int MAX_CONFLICT_RETRIES = 3;
 
     private final PlaybackAuthorizationService authorization;
     private final ProfileGuard profiles;
@@ -57,14 +58,10 @@ public class PlaybackService {
         Instant now = clock.instant();
         PlaybackGrant grant = authorization.authorize(accountId, profileId, contentId, episodeId, now);
 
-        int resumeAt = mongo(() -> progress.resumePosition(profileId, grant.unitKey(), grant.durationSeconds()));
-        interruptOpenSessions(profileId, grant.unitKey(), now);
-
         ViewingSessionDocument session = new ViewingSessionDocument(UUID.randomUUID().toString(), profileId,
                 grant.subscriptionId(), grant.content().id(), grant.episodeId(), grant.unitKey(),
-                grant.content().type(), now, resumeAt, grant.durationSeconds());
-        // insert con _id propio: un reintento tras un fallo ambiguo choca con la clave y no duplica.
-        ViewingSessionDocument saved = mongo(() -> insertIdempotent(session));
+                grant.content().type(), now, 0, grant.durationSeconds());
+        ViewingSessionDocument saved = startReplacingOpenSessions(profileId, grant.unitKey(), now, session);
         mongo(() -> {
             progress.record(saved);
             return null;
@@ -74,7 +71,7 @@ public class PlaybackService {
 
     public PlaybackState state(long accountId, long profileId, String sessionId) {
         profiles.requireOwnedActiveProfile(accountId, profileId);
-        return PlaybackState.of(loadOwned(profileId, sessionId));
+        return currentState(loadOwned(profileId, sessionId));
     }
 
     public PlaybackState apply(long accountId, long profileId, String sessionId, PlaybackEvent event) {
@@ -88,7 +85,7 @@ public class PlaybackService {
                 progress.record(current);
                 return null;
             });
-            return PlaybackState.of(current);
+            return currentState(current);
         }
         if (!current.isOpen()) {
             throw ApiException.conflict(ErrorCodes.SESSION_CLOSED,
@@ -97,7 +94,13 @@ public class PlaybackService {
 
         ViewingSessionDocument next = current.copy();
         Instant now = clock.instant();
-        applyEvent(next, event, now);
+        if (now.isBefore(current.getLastEventAt())) now = current.getLastEventAt();
+        int effectiveDuration = authorization.currentDurationSeconds(current.getContentId(), current.getEpisodeId())
+                .orElse(current.getDurationSecondsSnapshot());
+        var reconciled = mongo(() -> progress.reconcileSession(current, effectiveDuration));
+        next.setLastPositionSeconds(reconciled.positionSeconds());
+        next.setCompletedSnapshot(reconciled.completed());
+        applyEvent(next, event, now, effectiveDuration);
         next.setLastEventSeq(event.seq());
         next.setLastEventAt(now);
 
@@ -110,7 +113,7 @@ public class PlaybackService {
                     progress.record(reloaded);
                     return null;
                 });
-                return PlaybackState.of(reloaded);
+                return currentState(reloaded);
             }
             throw ApiException.conflict(ErrorCodes.SESSION_CONFLICT,
                     "La sesión cambió mientras se procesaba el evento. Reintenta.");
@@ -119,11 +122,18 @@ public class PlaybackService {
             progress.record(next);
             return null;
         });
-        return PlaybackState.of(next);
+        return PlaybackState.of(next, effectiveDuration);
     }
 
-    private void applyEvent(ViewingSessionDocument s, PlaybackEvent e, Instant now) {
-        int duration = s.getDurationSecondsSnapshot();
+    private PlaybackState currentState(ViewingSessionDocument s) {
+        int duration = authorization.currentDurationSeconds(s.getContentId(), s.getEpisodeId())
+                .orElse(s.getDurationSecondsSnapshot());
+        var reconciled = mongo(() -> progress.reconcileSession(s, duration));
+        return PlaybackState.of(s, duration, reconciled.positionSeconds(), reconciled.completed());
+    }
+
+    private void applyEvent(ViewingSessionDocument s, PlaybackEvent e, Instant now, int duration) {
+        s.setLastPositionSeconds(Math.min(s.getLastPositionSeconds(), duration));
         switch (e.type()) {
             case WATCH -> {
                 long elapsed = Math.max(0, Duration.between(s.getLastEventAt(), now).toSeconds());
@@ -131,7 +141,7 @@ public class PlaybackService {
                 int remaining = Math.max(0, duration - s.getLastPositionSeconds());
                 int played = (int) Math.min(Math.min(e.seconds(), allowedByClock), remaining);
                 s.setWatchedSeconds(s.getWatchedSeconds() + played);
-                s.setLastPositionSeconds(s.getLastPositionSeconds() + played);
+                s.setLastPositionSeconds(Math.min(duration, s.getLastPositionSeconds() + played));
             }
             case SEEK -> s.setLastPositionSeconds(Math.min(e.positionSeconds(), duration));
             case PAUSE -> s.close(now, PAUSED);
@@ -166,23 +176,66 @@ public class PlaybackService {
         return s;
     }
 
-    /** Sesiones abiertas de la misma unidad (pestaña cerrada, caída) se cierran como interrumpidas. */
+    /** Sesiones abiertas de la misma unidad (pestaña cerrada, caída o inicio simultáneo) se cierran como interrumpidas. */
     private void interruptOpenSessions(long profileId, String unitKey, Instant now) {
         var open = mongo(() -> retry.call(() -> sessions.findByProfileIdAndUnitKeyAndEndedAtIsNull(profileId, unitKey)));
         for (ViewingSessionDocument s : open) {
-            ViewingSessionDocument closed = s.copy();
-            closed.close(now, INTERRUPTED);
-            closed.setLastEventAt(now);
-            mongo(() -> retry.call(() -> sessions.compareAndUpdate(closed, s.getLastEventSeq())));
+            closeWithCas(s, now);
         }
     }
 
-    private ViewingSessionDocument insertIdempotent(ViewingSessionDocument session) {
-        try {
-            return retry.call(() -> sessions.insert(session));
-        } catch (org.springframework.dao.DuplicateKeyException dup) {
-            return sessions.findById(session.getId()).orElseThrow(() -> dup);
+    private void closeWithCas(ViewingSessionDocument candidate, Instant now) {
+        ViewingSessionDocument current = candidate;
+        for (int attempt = 0; attempt < MAX_CONFLICT_RETRIES; attempt++) {
+            final ViewingSessionDocument expected = current;
+            if (!expected.isOpen()) {
+                return;
+            }
+            ViewingSessionDocument closed = expected.copy();
+            closed.close(now.isBefore(expected.getLastEventAt()) ? expected.getLastEventAt() : now, INTERRUPTED);
+            boolean closedOk = mongo(() -> retry.call(() -> sessions.compareAndUpdate(closed, expected.getLastEventSeq())));
+            if (closedOk) {
+                return;
+            }
+            ViewingSessionDocument reloaded = mongo(() -> retry.call(() -> sessions.findById(expected.getId())))
+                    .orElse(null);
+            if (reloaded == null || !reloaded.isOpen()) {
+                return;
+            }
+            current = reloaded;
         }
+    }
+
+    private ViewingSessionDocument startReplacingOpenSessions(long profileId, String unitKey, Instant now,
+                                                              ViewingSessionDocument session) {
+        for (int attempt = 0; attempt < MAX_CONFLICT_RETRIES; attempt++) {
+            interruptOpenSessions(profileId, unitKey, now);
+            // Read the resume position only after predecessors are closed by CAS:
+            // a final WATCH committed during replacement must be included.
+            session.setLastPositionSeconds(mongo(() -> progress.resumePosition(
+                    profileId, unitKey, session.getDurationSecondsSnapshot())));
+            // Mongo stores milliseconds. Place a successor strictly after every
+            // persisted predecessor, even with equal clocks or clock skew.
+            var latest = mongo(() -> retry.call(() ->
+                    sessions.findTopByProfileIdAndUnitKeyOrderByLastEventAtDescIdDesc(profileId, unitKey)));
+            Instant orderedAt = latest.map(s -> Instant.ofEpochMilli(s.getLastEventAt().toEpochMilli() + 1))
+                    .filter(at -> at.isAfter(now)).orElse(now);
+            session.setLastEventAt(orderedAt);
+            try {
+                return retry.call(() -> sessions.insert(session));
+            } catch (org.springframework.dao.DuplicateKeyException dup) {
+                ViewingSessionDocument existingById = mongo(() -> retry.call(() -> sessions.findById(session.getId())))
+                        .orElse(null);
+                if (existingById != null) {
+                    return existingById;
+                }
+            } catch (DataAccessException ex) {
+                throw ApiException.unavailable(ErrorCodes.MONGO_UNAVAILABLE,
+                        "No se pudo confirmar la reproducción: la base de actividad no está disponible.", ex);
+            }
+        }
+        throw ApiException.conflict(ErrorCodes.SESSION_CONFLICT,
+                "Se detectó un inicio simultáneo de reproducción. Intenta de nuevo.");
     }
 
     private static <T> T mongo(Supplier<T> op) {

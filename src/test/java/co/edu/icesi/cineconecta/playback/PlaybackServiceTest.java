@@ -19,6 +19,7 @@ import org.springframework.dao.DuplicateKeyException;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -53,7 +54,7 @@ class PlaybackServiceTest {
         ProfileGuard guard = new ProfileGuard(oracle);
         TransientRetry retry = new TransientRetry(3, 0);
         service = new PlaybackService(new PlaybackAuthorizationService(guard, oracle, catalog), guard, sessions,
-                new ProgressService(progressRepo, retry), retry, clock, 3);
+                new ProgressService(progressRepo, sessions, retry), retry, clock, 3);
 
         when(oracle.findProfile(PROFILE)).thenReturn(Optional.of(profile()));
         when(oracle.findProfile(FOREIGN_PROFILE)).thenReturn(Optional.of(foreign()));
@@ -61,10 +62,20 @@ class PlaybackServiceTest {
         when(catalog.findById("CNT-001")).thenReturn(Optional.of(movie()));
         when(catalog.findById("CNT-002")).thenReturn(Optional.of(series()));
 
-        // --- viewing_sessions en memoria ---
+        // --- viewing_sessions en memoria (simula índice único parcial uq_sessions_open_profile_unit) ---
         when(sessions.insert(any(ViewingSessionDocument.class))).thenAnswer(i -> {
             ViewingSessionDocument s = i.getArgument(0);
-            if (sessionStore.putIfAbsent(s.getId(), s.copy()) != null) throw new DuplicateKeyException("E11000");
+            if (sessionStore.containsKey(s.getId())) {
+                throw new DuplicateKeyException("E11000 _id");
+            }
+            boolean hasOpenSameUnit = sessionStore.values().stream()
+                    .anyMatch(existing -> existing.isOpen()
+                            && existing.getProfileId().equals(s.getProfileId())
+                            && existing.getUnitKey().equals(s.getUnitKey()));
+            if (hasOpenSameUnit) {
+                throw new DuplicateKeyException("E11000 uq_sessions_open_profile_unit");
+            }
+            sessionStore.put(s.getId(), s.copy());
             return s;
         });
         when(sessions.findById(anyString())).thenAnswer(i ->
@@ -75,17 +86,39 @@ class PlaybackServiceTest {
                         .filter(s -> s.getProfileId() == (long) i.getArgument(0)
                                 && s.getUnitKey().equals(i.getArgument(1)) && s.isOpen())
                         .map(ViewingSessionDocument::copy).toList());
+        when(sessions.findTopByProfileIdAndUnitKeyOrderByLastEventAtDescIdDesc(anyLong(), anyString())).thenAnswer(i ->
+                sessionStore.values().stream()
+                        .filter(s -> s.getProfileId() == (long) i.getArgument(0)
+                                && s.getUnitKey().equals(i.getArgument(1)))
+                        .max(Comparator.comparing(ViewingSessionDocument::getLastEventAt)
+                                .thenComparing(ViewingSessionDocument::getId))
+                        .map(ViewingSessionDocument::copy));
+        when(sessions.findByProfileIdOrderByLastEventAtDesc(anyLong(), any())).thenAnswer(i ->
+                sessionStore.values().stream()
+                        .filter(s -> s.getProfileId() == (long) i.getArgument(0))
+                        .sorted(Comparator.comparing(ViewingSessionDocument::getLastEventAt).reversed())
+                        .map(ViewingSessionDocument::copy).toList());
 
-        // --- viewing_progress en memoria (único por profileId+unitKey, sin pisar algo más reciente) ---
+        // --- viewing_progress en memoria (único por profileId+unitKey, orden monotónico de seq y desempate) ---
         when(progressRepo.findByProfileIdAndUnitKey(anyLong(), anyString())).thenAnswer(i ->
                 Optional.ofNullable(progressStore.get(i.getArgument(0) + "|" + i.getArgument(1))));
         doAnswer(i -> {
             ViewingProgressDocument p = i.getArgument(0);
             String key = p.getProfileId() + "|" + p.getUnitKey();
             ViewingProgressDocument old = progressStore.get(key);
-            if (old != null && !old.getLastSessionId().equals(p.getLastSessionId())
-                    && old.getLastActivityAt().isAfter(p.getLastActivityAt())) {
-                throw new DuplicateKeyException("E11000 uq_progress_profile_unit");
+            if (old != null) {
+                if (old.getLastSessionId().equals(p.getLastSessionId())) {
+                    if (old.getLastEventSeq() > p.getLastEventSeq()) {
+                        throw new DuplicateKeyException("E11000 stale event seq");
+                    }
+                } else {
+                    boolean olderTime = p.getLastActivityAt().isBefore(old.getLastActivityAt());
+                    boolean tieBlocked = p.getLastActivityAt().equals(old.getLastActivityAt())
+                            && old.getLastSessionId().compareTo(p.getLastSessionId()) >= 0;
+                    if (olderTime || tieBlocked) {
+                        throw new DuplicateKeyException("E11000 uq_progress_profile_unit");
+                    }
+                }
             }
             progressStore.put(key, p);
             return null;
@@ -114,6 +147,53 @@ class PlaybackServiceTest {
 
     private ViewingProgressDocument progressOf(String unitKey) {
         return progressStore.get(PROFILE + "|" + unitKey);
+    }
+
+    @Test
+    void replacedSessionWithLargerUuidCannotWinRecoveryAtSameClockInstant() {
+        var old = new ViewingSessionDocument("zzzz-old", PROFILE, SUBSCRIPTION, "CNT-001", null,
+                "CNT-001", "movie", T0, 400, 1000);
+        old.setLastEventSeq(2);
+        sessionStore.put(old.getId(), old);
+        var started = startMovie();
+        var ps = new ProgressService(progressRepo, sessions, new TransientRetry(3, 0));
+        ps.recoverFromLatestSession(PROFILE, "CNT-001");
+        assertEquals(started.sessionId(), progressOf("CNT-001").getLastSessionId());
+    }
+
+    @Test
+    void replacementResumesAfterTheLastConcurrentWatchAndPreservesItsConsumption() {
+        var old = startMovie();
+        event(old, 1, SEEK, null, 100);
+        var once = new java.util.concurrent.atomic.AtomicBoolean();
+        when(sessions.findByProfileIdAndUnitKeyAndEndedAtIsNull(PROFILE, "CNT-001")).thenAnswer(i -> {
+            if (once.compareAndSet(false, true)) watch(old, 2, 10);
+            return sessionStore.values().stream().filter(s -> s.isOpen()
+                    && s.getProfileId().equals(PROFILE) && s.getUnitKey().equals("CNT-001"))
+                    .map(ViewingSessionDocument::copy).toList();
+        });
+        var successor = startMovie();
+        assertEquals(110, successor.positionSeconds(), "A WATCH committed before closure must not be lost");
+        var closed = sessionStore.get(old.sessionId());
+        assertEquals(10, closed.getWatchedSeconds());
+        assertEquals(0, successor.watchedSeconds());
+        assertFalse(closed.getEndedAt().isBefore(closed.getLastEventAt()));
+    }
+
+    @Test
+    void readingStateAfterDurationShrinkClampsAndCompletesWithoutAnotherPlaybackEvent() {
+        var started = startMovie();
+        event(started, 1, SEEK, null, 850);
+        when(catalog.findById("CNT-001")).thenReturn(Optional.of(new co.edu.icesi.cineconecta.integration.CatalogEntry(
+                "CNT-001", "movie", "La ruta del viento", "published", 12, 600, null)));
+        var state = service.state(ACCOUNT, PROFILE, started.sessionId());
+        assertEquals(600, state.durationSeconds());
+        assertEquals(600, state.positionSeconds());
+        assertTrue(state.completed());
+        assertEquals(1, state.lastEventSeq());
+        assertEquals(850, sessionStore.get(started.sessionId()).getLastPositionSeconds());
+        assertEquals(1000, sessionStore.get(started.sessionId()).getDurationSecondsSnapshot());
+        verify(progressRepo).reconcile(argThat(p -> p.isCompleted() && p.getLastPositionSeconds() == 600));
     }
 
     @Nested
@@ -439,6 +519,130 @@ class PlaybackServiceTest {
 
             assertEquals(40, again.watchedSeconds(), "no se suma dos veces");
             assertEquals(40, progressOf("CNT-001").getLastPositionSeconds());
+        }
+
+        @Test
+        @DisplayName("CP09/CP10: Fallo tras guardar sesión se recupera automáticamente al reanudar sin reenviar evento")
+        void partialProgressWriteRecoversAutomaticallyWithoutClientRetry() {
+            PlaybackState s = startMovie();
+            doThrow(new DataAccessResourceFailureException("down")).when(progressRepo).upsert(any());
+
+            clock.advance(Duration.ofSeconds(45));
+            assertThrows(ApiException.class, () -> event(s, 1, WATCH, 45, null));
+            assertEquals(45, sessionStore.get(s.sessionId()).getLastPositionSeconds());
+
+            // El cliente cerró el navegador sin reintentar; luego Mongo vuelve y el usuario abre de nuevo.
+            doAnswer(i -> {
+                ViewingProgressDocument p = i.getArgument(0);
+                progressStore.put(p.getProfileId() + "|" + p.getUnitKey(), p);
+                return null;
+            }).when(progressRepo).upsert(any());
+
+            clock.advance(Duration.ofSeconds(5));
+            PlaybackState resumed = startMovie();
+            assertEquals(45, resumed.positionSeconds());
+            assertEquals(45, sessionStore.get(s.sessionId()).getWatchedSeconds());
+        }
+
+        @Test
+        @DisplayName("CP04: Cambio de duración durante reproducción activa adapta completado y deja snapshot intacto")
+        void durationShrinkDuringActivePlaybackCompletesAndPreservesSnapshot() {
+            PlaybackState s = startMovie();
+            s = event(s, 1, SEEK, null, 540);
+            assertFalse(s.completed());
+
+            // Admin reduce la duración de 1000 s a 600 s en caliente.
+            when(catalog.findById("CNT-001")).thenReturn(Optional.of(
+                    new co.edu.icesi.cineconecta.integration.CatalogEntry(
+                            "CNT-001", "movie", "La ruta del viento", "published", 12, 600, null)));
+
+            s = watch(s, 2, 10);
+            assertTrue(s.completed(), "550 / 600 >= 90 %");
+            assertEquals(550, s.positionSeconds());
+            assertEquals(600, s.durationSeconds(), "React must receive the current catalog duration");
+            assertEquals(1000, sessionStore.get(s.sessionId()).getDurationSecondsSnapshot());
+            assertTrue(progressOf("CNT-001").isCompleted());
+        }
+
+        @Test
+        @DisplayName("CP05: Conflicto de inicio simultáneo en uq_sessions_open_profile_unit reintenta y no lanza 500")
+        void simultaneousStartConflictRetriesCleanlyWithout500() {
+            ViewingSessionDocument competing = new ViewingSessionDocument(
+                    "COMPETING-OPEN", PROFILE, SUBSCRIPTION, "CNT-001", null, "CNT-001", "movie", T0, 0, 1000);
+            AtomicInteger checks = new AtomicInteger();
+            when(sessions.findByProfileIdAndUnitKeyAndEndedAtIsNull(PROFILE, "CNT-001")).thenAnswer(i -> {
+                // La primera vez finge no ver la sesión competidora para disparar la carrera en insert().
+                if (checks.incrementAndGet() == 1) {
+                    sessionStore.putIfAbsent(competing.getId(), competing.copy());
+                    return List.of();
+                }
+                return sessionStore.values().stream()
+                        .filter(x -> x.getProfileId().equals(PROFILE) && x.getUnitKey().equals("CNT-001") && x.isOpen())
+                        .map(ViewingSessionDocument::copy).toList();
+            });
+
+            PlaybackState created = startMovie();
+
+            assertTrue(created.open());
+            long openCount = sessionStore.values().stream()
+                    .filter(x -> x.getProfileId().equals(PROFILE) && x.getUnitKey().equals("CNT-001") && x.isOpen())
+                    .count();
+            assertEquals(1, openCount);
+            assertFalse(sessionStore.get("COMPETING-OPEN").isOpen());
+            assertEquals(PlaybackService.INTERRUPTED, sessionStore.get("COMPETING-OPEN").getEndReason());
+        }
+
+        @Test
+        @DisplayName("CP06 y CP08: Evento antiguo en la misma sesión no sobrescribe reciente; retroceso legítimo con seq mayor sí")
+        void outOfOrderEventBlockedWhileLegitimateBackwardSeekApplies() {
+            ProgressService ps = new ProgressService(progressRepo, sessions, new TransientRetry(3, 0));
+            ViewingSessionDocument s2 = new ViewingSessionDocument(
+                    "SES-ORDER", PROFILE, SUBSCRIPTION, "CNT-001", null, "CNT-001", "movie", T0, 0, 1000);
+            s2.setLastPositionSeconds(300);
+            s2.setLastEventSeq(2);
+            s2.setLastEventAt(T0.plusSeconds(20));
+            ps.record(s2);
+
+            ViewingSessionDocument staleSeq1 = s2.copy();
+            staleSeq1.setLastPositionSeconds(100);
+            staleSeq1.setLastEventSeq(1);
+            staleSeq1.setLastEventAt(T0.plusSeconds(10));
+            ps.record(staleSeq1);
+
+            assertEquals(300, progressOf("CNT-001").getLastPositionSeconds(), "evento seq=1 antiguo no debe sobrescribir");
+            assertEquals(2, progressOf("CNT-001").getLastEventSeq());
+
+            // Retroceso legítimo por SEEK con seq=3 sí actualiza la posición a 120.
+            ViewingSessionDocument seekBackSeq3 = s2.copy();
+            seekBackSeq3.setLastPositionSeconds(120);
+            seekBackSeq3.setLastEventSeq(3);
+            seekBackSeq3.setLastEventAt(T0.plusSeconds(30));
+            ps.record(seekBackSeq3);
+
+            assertEquals(120, progressOf("CNT-001").getLastPositionSeconds());
+            assertEquals(3, progressOf("CNT-001").getLastEventSeq());
+        }
+
+        @Test
+        @DisplayName("CP07: Sesión reemplazada con id menor o actividad anterior no sobrescribe sucesora en empate")
+        void replacedSessionWithEqualTimestampAndLowerIdDoesNotOverwriteSuccessor() {
+            ProgressService ps = new ProgressService(progressRepo, sessions, new TransientRetry(3, 0));
+            ViewingSessionDocument successor = new ViewingSessionDocument(
+                    "SES-Z", PROFILE, SUBSCRIPTION, "CNT-001", null, "CNT-001", "movie", T0, 0, 1000);
+            successor.setLastPositionSeconds(0);
+            successor.setLastEventSeq(0);
+            successor.setLastEventAt(T0);
+            ps.record(successor);
+
+            ViewingSessionDocument replaced = new ViewingSessionDocument(
+                    "SES-A", PROFILE, SUBSCRIPTION, "CNT-001", null, "CNT-001", "movie", T0, 0, 1000);
+            replaced.setLastPositionSeconds(250);
+            replaced.setLastEventSeq(2);
+            replaced.setLastEventAt(T0);
+            ps.record(replaced);
+
+            assertEquals("SES-Z", progressOf("CNT-001").getLastSessionId());
+            assertEquals(0, progressOf("CNT-001").getLastPositionSeconds());
         }
 
         @Test

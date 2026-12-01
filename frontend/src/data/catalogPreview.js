@@ -1,3 +1,5 @@
+import moviesDataset from './moviesDataset.json';
+
 export const ORIGINAL_ITEMS = [
   {
     id: 'CNT-001',
@@ -84,7 +86,7 @@ export const ORIGINAL_ITEMS = [
     type: 'series',
     typeLabel: 'Serie',
     year: 2026,
-    ageRating: 13,
+    ageRating: 15,
     durationLabel: '1 temporada · 2 episodios',
     genres: ['Ciencia ficción', 'Suspenso'],
     featured: false,
@@ -95,12 +97,14 @@ export const ORIGINAL_ITEMS = [
   },
 ];
 
+export const PUBLIC_CATALOG_ITEMS = [...moviesDataset, ...ORIGINAL_ITEMS];
+
 export const CATEGORY_TILES = [
   { key: 'all', label: 'Todo CineConecta', sub: 'Catálogo completo', image: '/images/hero-viento.jpg' },
-  { key: 'movie', label: 'Películas', sub: 'Cine y estrenos', image: '/images/poster-ciudad.jpg' },
+  { key: 'movie', label: 'Películas', sub: 'Cine y estrenos', image: moviesDataset[0]?.cardImage || '/images/poster-ciudad.jpg' },
   { key: 'series', label: 'Series', sub: 'Temporadas y episodios', image: '/images/poster-codigo.jpg' },
   { key: 'documentary', label: 'Documentales', sub: 'Ciencia y sociedad', image: '/images/poster-semillas.jpg' },
-  { key: 'kids', label: 'Infantil 7+', sub: 'Apto para niños', image: '/images/poster-mar.jpg' },
+  { key: 'kids', label: 'Infantil 7+', sub: 'Apto para niños', image: moviesDataset.find((item) => item.ageRating <= 7)?.cardImage || '/images/poster-mar.jpg' },
 ];
 
 export const SUBSCRIPTION_PLANS = [

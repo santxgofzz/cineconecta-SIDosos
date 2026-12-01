@@ -26,7 +26,7 @@ class ViewingSessionStoreImpl implements ViewingSessionStore {
                 .set("lastEventSeq", s.getLastEventSeq())
                 .set("lastEventAt", s.getLastEventAt());
         if (!s.isOpen()) {
-            update.set("endedAt", s.getEndedAt()).set("endReason", s.getEndReason());
+            update.set("endedAt", s.getEndedAt()).set("endReason", s.getEndReason()).unset("open");
         }
         return mongo.updateFirst(query, update, ViewingSessionDocument.class).getModifiedCount() == 1;
     }

@@ -12,3 +12,6 @@ hashes reales, tokens ni credenciales de usuarios reales.
 - [Modelo y catálogo observados en Oracle](oracle/catalogo-esquema-20261129.md).
 - [Resultados del módulo de catálogo y administración](catalogo-mongodb.md).
 - [Reproducción, Mi lista y actividad](reproduccion-actividad.md).
+- [Cierre del monitor, auditoría y despliegue pendiente de Atlas](cierre-monitor-20261130.md).
+- [Despliegue autorizado de Atlas, dataset y validadores pendientes por permisos](atlas-despliegue-20261130.md).
+- [Auditoría final de documentación, diagramas y regresiones adicionales](auditoria-final-20261130.md).
