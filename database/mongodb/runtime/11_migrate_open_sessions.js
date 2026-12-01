@@ -15,8 +15,8 @@
     if (!apply) continue;
     const expected = { _id: s._id, endedAt: null, lastEventSeq: s.lastEventSeq };
     const update = winner
-      ? { $set: { endedAt: new Date(Math.max(winner.startedAt.getTime(), s.lastEventAt?.getTime() || s.startedAt.getTime())),
-                   endReason: "interrupted" }, $unset: { open: "" } }
+      ? [ { $set: { endedAt: { $max: [{ $literal: winner.startedAt }, "$lastEventAt", "$startedAt"] },
+                     endReason: "interrupted" } }, { $unset: "open" } ]
       : { $set: { open: true } };
     // Preserve event order, position, consumed time and historical duration snapshots.
     if (db.viewing_sessions.updateOne(expected, update).matchedCount !== 1) {
