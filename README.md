@@ -16,17 +16,27 @@ proceso o en la configuración del IDE.
 También reconoce `ORACLE_SCHEMA`, `SERVER_PORT` y `CORS_ALLOWED_ORIGINS`. No
 incluyas credenciales en Git ni en las evidencias.
 
-En PowerShell, para ejecutar el perfil compartido con un `.env` local autorizado:
+Desde la raíz del repositorio, usa dos terminales. En la primera, inicia el
+backend compartido en el puerto 8080 con el `.env` de la raíz:
 
 ```powershell
-Get-Content .env | ForEach-Object {
-  if ($_ -match '^\s*([^#][^=]+)=(.*)$') {
-    [Environment]::SetEnvironmentVariable($matches[1].Trim(), $matches[2].Trim(), 'Process')
-  }
-}
-$env:SPRING_PROFILES_ACTIVE = 'shared'
-mvn spring-boot:run
+.\runB.bat
 ```
+
+En la segunda terminal, inicia React:
+
+```powershell
+.\runF.bat
+```
+
+Si aún no tienes las dependencias de React, ejecuta `npm.cmd --prefix frontend ci`
+desde la raíz antes de iniciar el frontend. Abre <http://127.0.0.1:5174/>.
+Desde `frontend`, los comandos son `..\runB.bat` y `..\runF.bat`.
+
+Para detener un servicio, presiona `Ctrl+C` en la terminal donde lo iniciaste.
+Desde otra terminal en la raíz, `./stopB.bat` detiene el backend y
+`./stopF.bat` detiene el frontend. Desde `frontend`, usa `../stopB.bat` y
+`../stopF.bat`.
 
 `application-shared.yml` deja `cineconecta.mongo.ensure-indexes=true`; al iniciar
 la aplicación puede crear índices en Atlas. Las pruebas optativas de informes

@@ -27,6 +27,7 @@ function formatDuration(sec) {
 function formatDate(iso) {
   if (!iso) return '—';
   return new Date(iso).toLocaleString('es-CO', {
+    timeZone: 'America/Bogota',
     year: 'numeric',
     month: 'short',
     day: '2-digit',

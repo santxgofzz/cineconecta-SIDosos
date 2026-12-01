@@ -83,7 +83,7 @@
   async function loadHistory() {
     const page = await call('GET', `${base}/history?size=20`);
     $('history').innerHTML = page.items.map(s => `
-      <tr><td>${new Date(s.startedAt).toLocaleString()}</td>
+      <tr><td>${new Date(s.startedAt).toLocaleString('es-CO', { timeZone: 'America/Bogota' })}</td>
         <td>${esc(s.title || s.contentId)}${s.episodeId ? ' · ' + esc(s.episodeId) : ''}
           ${s.contentAvailable ? '' : '<span class="tag off">No disponible</span>'}</td>
         <td>${fmt(s.watchedSeconds)}</td><td>${fmt(s.lastPositionSeconds)}</td>
