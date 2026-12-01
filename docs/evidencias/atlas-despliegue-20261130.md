@@ -99,3 +99,22 @@ El backend arrancó con su configuración compartida y verificó los índices en
 el puerto 8080; React arrancó en el puerto 5174. No se cambió la cuenta de
 ejecución ni se otorgaron permisos globales. La verificación en dos computadores
 físicos distintos sigue siendo una comprobación externa pendiente.
+
+## Portada pública y carátulas anteriores
+
+Se restauró la vista previa de los 48 títulos del dataset y los seis títulos
+de demostración. La integración anterior había desconectado `moviesDataset.json`
+de HomePage y mostraba solo la demostración a visitantes sin perfil autorizado.
+Los documentos de Atlas y el archivo de carátulas no se habían eliminado.
+
+La portada vuelve a mostrar los pósteres reales; el catálogo autenticado sigue
+utilizando exclusivamente los resultados autorizados del backend. No se usa
+la muestra pública como fallback ante un error de autorización del perfil.
+También se alineó la clasificación de Código nocturno en la muestra con el
+valor 15 ya corregido en Atlas.
+
+`npm.cmd run test:home-preview`: dos pruebas aprobadas de renderizado React;
+la primera reprodujo el defecto antes del arreglo. `npm.cmd run build` aprobado.
+Se comprobó en el navegador que los pósteres originales de Star Wars, Shutter
+Island e Iron Man cargan desde sus URLs reales, con dimensiones de imagen
+válidas. No se modificaron documentos de las bases durante este arreglo.

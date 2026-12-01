@@ -1,7 +1,7 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Check, Play, Plus, Search, X } from 'lucide-react';
-import { ORIGINAL_ITEMS, CATEGORY_TILES, SUBSCRIPTION_PLANS } from '../data/catalogPreview';
+import { PUBLIC_CATALOG_ITEMS, CATEGORY_TILES, SUBSCRIPTION_PLANS } from '../data/catalogPreview';
 import { useAuth } from '../context/AuthContext';
 import { addToMyList, getMyList, removeFromMyList, searchCatalog } from '../services/cineconectaApi';
 import { applyCoverFallback, resolveCoverUrl } from '../utils/covers';
@@ -22,7 +22,7 @@ function formatCop(value) {
 
 function mapBackendItem(item) {
   const typeMap = { movie: 'Película', series: 'Serie', documentary: 'Documental' };
-  const ref = ORIGINAL_ITEMS.find((o) => o.id === item.id);
+  const ref = PUBLIC_CATALOG_ITEMS.find((o) => o.id === item.id);
   return {
     id: item.id,
     title: item.title,
@@ -93,7 +93,7 @@ export function HomePage() {
     if (hasAuthorizedProfile) {
       return realItems;
     }
-    return ORIGINAL_ITEMS;
+    return PUBLIC_CATALOG_ITEMS;
   }, [hasAuthorizedProfile, realItems]);
 
   const featuredItems = useMemo(() => {
