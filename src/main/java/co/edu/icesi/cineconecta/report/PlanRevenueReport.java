@@ -3,6 +3,7 @@ package co.edu.icesi.cineconecta.report;
 import java.math.BigDecimal;
 import java.util.Comparator;
 import java.util.List;
+import java.util.function.Predicate;
 
 public record PlanRevenueReport(
         List<PlanRevenueReportRow> filas,
@@ -43,16 +44,34 @@ public record PlanRevenueReport(
         return PlanRevenueReportRow.formatCop(ingresosTotales);
     }
 
+    public String ingresosMaximosCop() {
+        return planMayorIngresos == null ? PlanRevenueReportRow.formatCop(BigDecimal.ZERO)
+                : planMayorIngresos.ingresosCop();
+    }
+
+    public long suscripcionesMaximas() {
+        return planMasContrataciones == null ? 0 : planMasContrataciones.cantidadSuscripciones();
+    }
+
     public boolean periodoSinActividad() {
         return ingresosTotales.signum() == 0 && suscripcionesTotales == 0;
     }
 
     public String planMayorIngresosNombre() {
-        return planMayorIngresos == null ? "Sin ingresos en el período" : planMayorIngresos.nombrePlan();
+        return planMayorIngresos == null ? "Sin ingresos en el período" : leaderLabel(row ->
+                row.ingresos() != null && row.ingresos().compareTo(planMayorIngresos.ingresos()) == 0);
     }
 
     public String planMasContratacionesNombre() {
-        return planMasContrataciones == null ? "Sin contrataciones en el período" : planMasContrataciones.nombrePlan();
+        return planMasContrataciones == null ? "Sin contrataciones en el período" :
+                leaderLabel(row -> row.cantidadSuscripciones() == suscripcionesMaximas());
+    }
+
+    private String leaderLabel(Predicate<PlanRevenueReportRow> match) {
+        List<String> names = filas.stream().filter(match).map(PlanRevenueReportRow::nombrePlan)
+                .sorted(String.CASE_INSENSITIVE_ORDER).toList();
+        String label = String.join(", ", names);
+        return names.size() > 1 ? "Empate: " + label : label;
     }
 
     private static int percent(BigDecimal value, BigDecimal max) {
