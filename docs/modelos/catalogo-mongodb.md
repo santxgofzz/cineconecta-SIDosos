@@ -161,6 +161,27 @@ de informes y rendimiento.
 
 ## Operación y sustentación
 
+### Consistencia de reproducción (cierre del 30 de noviembre)
+
+`viewing_sessions` conserva el historial y es la fuente de recuperación del
+progreso. Las sesiones activas nuevas tienen `open: true`; el cierre elimina ese
+marcador. El índice único parcial `uq_sessions_open_profile_unit` garantiza una
+sola sesión abierta por `(profileId, unitKey)` entre procesos independientes.
+Las sesiones heredadas requieren la migración incremental antes del despliegue.
+
+`viewing_progress.lastEventSeq` acompaña a `lastSessionId`: una secuencia inferior
+o repetida no reemplaza la revisión persistida de la misma sesión. La operación
+de reconciliación de duración sí puede ajustar esa revisión, sin modificar el
+historial. Entre sesiones se ordena por `(lastActivityAt, lastSessionId)`; el
+inicio asigna a una sucesora una marca posterior a sus predecesoras persistidas.
+
+Los índices `ix_sessions_profile_recovery` y `ix_sessions_unit_recovery` soportan
+las lecturas por perfil/unidad y `(lastEventAt DESC, _id DESC)`. La recuperación
+recorre las páginas de sesiones antes de deduplicar unidades.
+
+La [evidencia de cierre](../evidencias/cierre-monitor-20261130.md) distingue el
+código verificado del estado aún pendiente de migración en Atlas.
+
 - [Preparación y prueba de MongoDB](../../database/mongodb/runtime/README.md).
 - [Rutas y permisos de administración](../../src/main/java/co/edu/icesi/cineconecta/admin/README.md).
 - [Rutas y filtros del catálogo](../../src/main/java/co/edu/icesi/cineconecta/catalog/README.md).

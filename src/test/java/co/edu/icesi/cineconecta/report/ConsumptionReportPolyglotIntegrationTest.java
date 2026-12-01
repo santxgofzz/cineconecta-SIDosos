@@ -69,10 +69,13 @@ class ConsumptionReportPolyglotIntegrationTest {
         assertTrue(revenueHtml.contains("Suscripciones adquiridas por plan"));
         writeStandaloneView("ingresos-por-plan-real.html", revenueHtml);
 
-        String consumptionHtml = requestAdminReport("/admin/reportes/consumo-por-plan");
+        var consumptionResult = requestAdminReportResult("/admin/reportes/consumo-por-plan", "2026-11-01", "2026-11-30");
+        String consumptionHtml = consumptionResult.getResponse().getContentAsString(StandardCharsets.UTF_8);
+        var consumption = (ConsumptionReport) consumptionResult.getModelAndView().getModel().get("informe");
         assertTrue(consumptionHtml.contains("Minutos visualizados por plan y tipo"));
         assertTrue(consumptionHtml.contains("Perfiles distintos por plan"));
-        assertTrue(consumptionHtml.contains("Referencias que requieren revisión"));
+        assertEquals(consumption.suscripcionesSinPlan() > 0,
+                consumptionHtml.contains("Referencias que requieren revisión"));
         writeStandaloneView("consumo-por-plan-real.html", consumptionHtml);
     }
 
