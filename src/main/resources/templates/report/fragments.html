@@ -25,5 +25,15 @@
     </form>
   </details>
 </div>
+<li class="report-bar-row" th:fragment="bar(label, value, percent, tone)">
+  <div class="report-bar-heading"><span th:text="${label}"></span><strong th:text="${value}"></strong></div>
+  <div class="report-bar-track" aria-hidden="true">
+    <span class="report-bar-fill" th:classappend="${tone}" th:style="|width: ${percent}%;|"></span>
+  </div>
+</li>
+<div class="report-chart-axis" th:fragment="axis(maximum, hasData)" aria-hidden="true">
+  <th:block th:if="${hasData}"><span>0</span><span th:text="${maximum}"></span></th:block>
+  <span th:unless="${hasData}">Sin actividad</span>
+</div>
 </body>
 </html>
