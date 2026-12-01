@@ -1,5 +1,25 @@
 # MongoDB de la aplicación (`cineconecta`)
 
+## Cierre de despliegue y dataset
+
+- `10_audit_final_readonly.js`: auditoría sin escrituras de clasificaciones,
+  índices, validadores, sesiones duplicadas y progreso.
+- `11_migrate_open_sessions.js`: vista previa por defecto; con
+  `CINE_APPLY_OPEN_SESSIONS=yes` reconcilia sesiones heredadas sin borrar el
+  historial. Requiere las instancias detenidas y respaldo previo.
+- `tests/11_migrate_open_sessions.test.js`: regresión real en una colección
+  temporal propia para fechas, conservación del historial e idempotencia.
+- `12_expand_movies_dataset.js`: selección adicional de 24 títulos del dataset
+  de 2.295. Vista previa por defecto; aplicar con
+  `CINE_APPLY_MOVIE_EXPANSION=yes`. No sobrescribe documentos existentes.
+
+Los scripts se ejecutan desde la raíz con la base explícita en la URI y
+`CINE_MONGO_TARGET_DB=cineconecta`. La
+[evidencia de despliegue](../../../docs/evidencias/atlas-despliegue-20261130.md)
+explica el permiso `collMod` pendiente y los comandos para una cuenta separada
+de despliegue. La [trazabilidad del dataset](../../../docs/datos/movie-details-2295.md)
+describe selección y normalización.
+
 ## Hecho
 
 - `01_playback_activity.js`: crea/actualiza `my_list`, `viewing_sessions` y

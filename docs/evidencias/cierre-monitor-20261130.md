@@ -4,6 +4,13 @@ Rama: `fix/final-monitor-feedback`, base `340c013`. Este registro separa
 implementación verificada de despliegue pendiente. No sustituye una prueba en
 dos computadores físicos.
 
+**Actualización posterior:** el usuario autorizó el respaldo y la migración.
+Las clasificaciones, índices y sesiones ya fueron reconciliados; se añadieron
+24 títulos del dataset confirmado. La instalación de los validadores nuevos
+sigue bloqueada por `collMod`. El estado vigente y los comandos de despliegue
+están en [Despliegue autorizado de Atlas](atlas-despliegue-20261130.md).
+La tabla siguiente conserva el diagnóstico previo al despliegue.
+
 ## Estado del backlog
 
 | Tarea | Resultado |
