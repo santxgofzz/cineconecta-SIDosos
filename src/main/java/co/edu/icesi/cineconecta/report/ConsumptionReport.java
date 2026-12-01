@@ -37,6 +37,28 @@ public record ConsumptionReport(
         return ConsumptionReportRow.formatDuration(segundosTotales);
     }
 
+    public BigDecimal maxMinutosPorPlanYTipo() {
+        return minutosPorPlanYTipo.stream().flatMap(plan -> plan.tipos().stream()).map(ConsumptionBar::minutos)
+                .max(BigDecimal::compareTo).orElse(BigDecimal.ZERO);
+    }
+
+    public BigDecimal maxMinutosPorTipo() {
+        return distribucionPorTipo.stream().map(ConsumptionBar::minutos)
+                .max(BigDecimal::compareTo).orElse(BigDecimal.ZERO);
+    }
+
+    public String maxMinutosPorPlanYTipoLabel() {
+        return formatMinutes(maxMinutosPorPlanYTipo()) + " min";
+    }
+
+    public String maxMinutosPorTipoLabel() {
+        return formatMinutes(maxMinutosPorTipo()) + " min";
+    }
+
+    public long maxPerfilesPorPlan() {
+        return perfilesPorPlan.stream().mapToLong(ConsumptionProfileBar::perfilesUnicos).max().orElse(0L);
+    }
+
     public String tipoMasConsumidoLabel() {
         return tipoMasConsumido == null ? "Sin consumo en el período" : tipoMasConsumido;
     }
