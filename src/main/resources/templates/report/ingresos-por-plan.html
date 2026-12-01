@@ -59,30 +59,24 @@
       <div class="report-charts" th:unless="${#lists.isEmpty(informe.filas)}">
         <section class="report-chart-card" aria-labelledby="revenue-chart-title">
           <h2 id="revenue-chart-title">Ingresos por plan</h2>
-          <p class="report-chart-caption">Valores en pesos colombianos (COP). La barra más larga representa el mayor ingreso del período.</p>
+          <p class="report-chart-caption">Pagos registrados en pesos colombianos (COP).</p>
           <ol class="report-bars">
-            <li class="report-bar-row" th:each="barra : ${informe.barras}">
-              <div class="report-bar-heading"><span th:text="${barra.nombrePlan}"></span><strong th:text="${barra.ingresosCop}"></strong></div>
-              <div class="report-bar-track" role="meter" aria-valuemin="0" aria-valuemax="100"
-                   th:aria-valuenow="${barra.ingresosPorcentaje}" th:aria-label="|${barra.nombrePlan}: ${barra.ingresosCop}|">
-                <span class="report-bar-fill revenue" th:style="|width: ${barra.ingresosPorcentaje}%;|"></span>
-              </div>
-            </li>
+            <th:block th:each="barra : ${informe.barras}">
+              <li th:replace="~{report/fragments :: bar(${barra.nombrePlan}, ${barra.ingresosCop}, ${barra.ingresosPorcentaje}, 'revenue')}"></li>
+            </th:block>
           </ol>
+          <div th:replace="~{report/fragments :: axis(${informe.ingresosMaximosCop}, ${informe.planMayorIngresos != null})}"></div>
         </section>
 
         <section class="report-chart-card" aria-labelledby="subscriptions-chart-title">
           <h2 id="subscriptions-chart-title">Suscripciones adquiridas por plan</h2>
           <p class="report-chart-caption">Se cuentan inicios de suscripción con un pago asociado.</p>
           <ol class="report-bars">
-            <li class="report-bar-row" th:each="barra : ${informe.barras}">
-              <div class="report-bar-heading"><span th:text="${barra.nombrePlan}"></span><strong th:text="${barra.cantidadSuscripciones}"></strong></div>
-              <div class="report-bar-track" role="meter" aria-valuemin="0" aria-valuemax="100"
-                   th:aria-valuenow="${barra.suscripcionesPorcentaje}" th:aria-label="|${barra.nombrePlan}: ${barra.cantidadSuscripciones} suscripciones|">
-                <span class="report-bar-fill subscriptions" th:style="|width: ${barra.suscripcionesPorcentaje}%;|"></span>
-              </div>
-            </li>
+            <th:block th:each="barra : ${informe.barras}">
+              <li th:replace="~{report/fragments :: bar(${barra.nombrePlan}, ${barra.cantidadSuscripciones}, ${barra.suscripcionesPorcentaje}, 'subscriptions')}"></li>
+            </th:block>
           </ol>
+          <div th:replace="~{report/fragments :: axis(${informe.suscripcionesMaximas}, ${informe.suscripcionesMaximas > 0})}"></div>
         </section>
       </div>
 
