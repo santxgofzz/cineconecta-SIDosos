@@ -33,28 +33,29 @@ public class ConsumptionReportController {
 
     @GetMapping("/admin/reportes/consumo-por-plan")
     public String consumoPorPlan(
+            @RequestParam(name = "anio", required = false) Integer anio,
             @RequestParam(name = "desde", required = false)
             @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate desde,
             @RequestParam(name = "hasta", required = false)
             @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate hasta,
             Model model) {
+        model.addAttribute("anio", anio);
+        model.addAttribute("anioSugerido", ReportPeriod.currentYear());
+        model.addAttribute("anioMaximo", ReportPeriod.MAX_YEAR);
         model.addAttribute("desde", desde);
         model.addAttribute("hasta", hasta);
-
-        if (desde == null && hasta == null) {
-            return "report/consumo-por-plan";
-        }
-        if (desde == null || hasta == null) {
-            model.addAttribute("error", "Selecciona las dos fechas para generar el informe.");
-        } else if (!validRange(desde, hasta)) {
-            model.addAttribute("error", "La fecha final debe ser igual o posterior a la inicial.");
-        } else {
-            try {
-                model.addAttribute("informe", service.generate(desde, hasta));
-            } catch (DataAccessException | MongoException ex) {
-                LOGGER.warn("No se pudieron consultar Oracle y MongoDB para el informe de consumo por plan.", ex);
-                model.addAttribute("error", "No fue posible consultar Oracle o MongoDB. Verifica las conexiones e intenta de nuevo.");
+        try {
+            ReportPeriod period = ReportPeriod.resolve(anio, desde, hasta);
+            if (period != null) {
+                model.addAttribute("desde", period.desde());
+                model.addAttribute("hasta", period.hasta());
+                model.addAttribute("informe", service.generate(period.desde(), period.hasta()));
             }
+        } catch (IllegalArgumentException ex) {
+            model.addAttribute("error", ex.getMessage());
+        } catch (DataAccessException | MongoException ex) {
+            LOGGER.warn("No se pudieron consultar Oracle y MongoDB para el informe de consumo por plan.", ex);
+            model.addAttribute("error", "No fue posible consultar Oracle o MongoDB. Verifica las conexiones e intenta de nuevo.");
         }
 
         return "report/consumo-por-plan";
@@ -62,24 +63,31 @@ public class ConsumptionReportController {
 
     @GetMapping("/admin/reportes/consumo-por-plan.csv")
     public ResponseEntity<byte[]> descargarCsv(
+            @RequestParam(name = "anio", required = false) Integer anio,
             @RequestParam(name = "desde", required = false)
             @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate desde,
             @RequestParam(name = "hasta", required = false)
             @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate hasta) {
-        if (desde == null || hasta == null || !validRange(desde, hasta)) {
-            throw new ResponseStatusException(BAD_REQUEST, "Selecciona un rango de fechas válido.");
+        final ReportPeriod period;
+        try {
+            period = ReportPeriod.resolve(anio, desde, hasta);
+        } catch (IllegalArgumentException ex) {
+            throw new ResponseStatusException(BAD_REQUEST, ex.getMessage());
+        }
+        if (period == null) {
+            throw new ResponseStatusException(BAD_REQUEST, "Selecciona un año o un rango de fechas.");
         }
 
         final ConsumptionReport report;
         try {
-            report = service.generate(desde, hasta);
+            report = service.generate(period.desde(), period.hasta());
         } catch (DataAccessException | MongoException ex) {
             LOGGER.warn("No se pudo exportar el informe de consumo por plan desde Oracle y MongoDB.", ex);
             throw new ResponseStatusException(SERVICE_UNAVAILABLE,
                     "No fue posible consultar Oracle o MongoDB. Intenta de nuevo más tarde.");
         }
         byte[] body = toCsv(report).getBytes(StandardCharsets.UTF_8);
-        String fileName = "consumo-por-plan-" + desde + "-" + hasta + ".csv";
+        String fileName = "consumo-por-plan-" + period.fileSuffix() + ".csv";
         return ResponseEntity.ok()
                 .contentType(MediaType.parseMediaType("text/csv;charset=UTF-8"))
                 .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + fileName + "\"")
@@ -100,7 +108,4 @@ public class ConsumptionReportController {
         return ReportCsvExport.document(rows);
     }
 
-    private static boolean validRange(LocalDate desde, LocalDate hasta) {
-        return !hasta.isBefore(desde) && !LocalDate.MAX.equals(hasta);
-    }
 }
