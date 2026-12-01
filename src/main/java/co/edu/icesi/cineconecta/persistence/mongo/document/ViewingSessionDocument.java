@@ -37,6 +37,7 @@ public class ViewingSessionDocument {
     private Boolean completedSnapshot;
     private Integer lastEventSeq;
     private Instant lastEventAt;
+    private Boolean open;
 
     protected ViewingSessionDocument() {}
 
@@ -57,6 +58,7 @@ public class ViewingSessionDocument {
         this.completedSnapshot = false;
         this.lastEventSeq = 0;
         this.lastEventAt = startedAt;
+        this.open = Boolean.TRUE;
     }
 
     /** Copia para calcular un nuevo estado sin mutar el leído (actualización optimista). */
@@ -78,6 +80,7 @@ public class ViewingSessionDocument {
         c.completedSnapshot = completedSnapshot;
         c.lastEventSeq = lastEventSeq;
         c.lastEventAt = lastEventAt;
+        c.open = open;
         return c;
     }
 
@@ -109,5 +112,6 @@ public class ViewingSessionDocument {
     public void close(Instant endedAt, String endReason) {
         this.endedAt = endedAt;
         this.endReason = endReason;
+        this.open = null;
     }
 }

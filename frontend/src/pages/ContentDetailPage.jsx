@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft, Bookmark, BookmarkCheck, Play } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
@@ -20,9 +20,24 @@ function formatType(type) {
 
 function formatDuration(sec) {
   if (!sec) return '—';
-  const m = Math.floor(sec / 60);
-  const s = sec % 60;
-  return `${m} min ${s} s`;
+  const hours = Math.floor(sec / 3600);
+  const minutes = Math.floor((sec % 3600) / 60);
+  const seconds = sec % 60;
+  return [hours && `${hours} h`, minutes && `${minutes} min`, !hours && seconds && `${seconds} s`]
+    .filter(Boolean).join(' ');
+}
+
+const languageNames = new Intl.DisplayNames(['es-CO'], { type: 'language', fallback: 'none' });
+
+function formatLanguages(languages, fallback) {
+  return (languages || []).map((language) => {
+    try {
+      const label = languageNames.of(language);
+      return label ? label[0].toLocaleUpperCase('es-CO') + label.slice(1) : language;
+    } catch {
+      return language;
+    }
+  }).join(', ') || fallback;
 }
 
 export function ContentDetailPage() {
@@ -36,18 +51,27 @@ export function ContentDetailPage() {
   const [loading, setLoading] = useState(true);
   const [busyList, setBusyList] = useState(false);
   const [error, setError] = useState(null);
+  const pendingDetail = useRef(null);
 
-  const loadDetail = useCallback(async () => {
-    setLoading(true);
+  const loadDetail = useCallback(async ({ refresh = false } = {}) => {
+    pendingDetail.current?.abort();
+    const request = new AbortController();
+    pendingDetail.current = request;
+    if (!refresh) {
+      setDetail(null);
+      setLoading(true);
+    }
     setError(null);
     try {
       const [detailRes, listRes] = await Promise.all([
-        getCatalogDetail(numericProfileId, contentId),
-        getMyList(numericProfileId).catch(() => []),
+        getCatalogDetail(numericProfileId, contentId, request.signal),
+        refresh ? null : getMyList(numericProfileId).catch(() => []),
       ]);
+      if (request.signal.aborted) return;
       setDetail(detailRes);
-      setInMyList((listRes || []).some((entry) => entry.contentId === contentId));
+      if (listRes) setInMyList(listRes.some((entry) => entry.contentId === contentId));
     } catch (err) {
+      if (request.signal.aborted) return;
       if (err.status === 401) {
         navigate('/login', { replace: true });
         return;
@@ -58,14 +82,28 @@ export function ContentDetailPage() {
       ) {
         await refreshSession();
       }
-      setError({ status: err.status, code: err.code, message: err.message });
+      if (!request.signal.aborted) {
+        if (err.status !== 503) setDetail(null);
+        setError({ status: err.status, code: err.code, message: err.message });
+      }
     } finally {
-      setLoading(false);
+      if (!request.signal.aborted) {
+        pendingDetail.current = null;
+        setLoading(false);
+      }
     }
   }, [numericProfileId, contentId, navigate, refreshSession]);
 
   useEffect(() => {
     loadDetail();
+    const refresh = () => {
+      if (!pendingDetail.current) loadDetail({ refresh: true });
+    };
+    window.addEventListener('focus', refresh);
+    return () => {
+      pendingDetail.current?.abort();
+      window.removeEventListener('focus', refresh);
+    };
   }, [loadDetail]);
 
   const handleToggleMyList = async () => {
@@ -130,7 +168,7 @@ export function ContentDetailPage() {
               </p>
             )}
             {error.status === 503 && (
-              <button type="button" className="cc-btn cc-btn-ghost cc-btn-compact" onClick={loadDetail}>
+              <button type="button" className="cc-btn cc-btn-ghost cc-btn-compact" onClick={() => loadDetail()}>
                 Reintentar
               </button>
             )}
@@ -151,12 +189,19 @@ export function ContentDetailPage() {
               </div>
 
               <div className="cc-detail-info">
-                <div className="cc-continue-meta">
+                <div className="cc-detail-meta">
                   <span className="cc-badge-type">{formatType(detail.content.type)}</span>
-                  <span className="cc-age-pill">{detail.content.ageRating}+</span>
+                  <span className="cc-age-pill">
+                    {detail.content.ageRating === 0 ? 'Todo público' : `${detail.content.ageRating}+`}
+                  </span>
                   <span className="cc-muted-text">{detail.content.releaseYear}</span>
-                  {detail.durationSeconds && (
+                  {detail.durationSeconds > 0 && (
                     <span className="cc-muted-text">{formatDuration(detail.durationSeconds)}</span>
+                  )}
+                  {detail.seasons?.length > 0 && (
+                    <span className="cc-muted-text">
+                      {detail.seasons.length === 1 ? '1 temporada' : `${detail.seasons.length} temporadas`}
+                    </span>
                   )}
                 </div>
 
@@ -205,11 +250,11 @@ export function ContentDetailPage() {
                   </div>
                   <div>
                     <dt>Audio</dt>
-                    <dd>{(detail.audioLanguages || []).join(', ') || '—'}</dd>
+                    <dd>{formatLanguages(detail.audioLanguages, 'Sin información')}</dd>
                   </div>
                   <div>
                     <dt>Subtítulos</dt>
-                    <dd>{(detail.subtitleLanguages || []).join(', ') || 'Sin subtítulos'}</dd>
+                    <dd>{formatLanguages(detail.subtitleLanguages, 'Sin subtítulos')}</dd>
                   </div>
                   {detail.director && (
                     <div>

@@ -15,7 +15,13 @@
 .report-section-heading { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-top: 2rem; }
 .report-section-heading h2 { margin: 0; font-size: 1.3rem; }
 .report-section-heading p { margin: .3rem 0 0; }
+.report-downloads { display: flex; flex-wrap: wrap; gap: .55rem; }
+.report-download-secondary { padding: .6rem .85rem; border: 1px solid var(--edge); border-radius: .45rem; }
 .report-filters { margin-block: 1.25rem 1.5rem; }
+.report-year-form { grid-template-columns: minmax(8rem, 13rem) max-content; margin-block-end: .65rem; }
+.report-period-help { grid-column: 1 / -1; margin: 0; color: var(--quiet); font-size: .88rem; }
+.report-custom-period > summary { width: fit-content; cursor: pointer; color: var(--accent); padding: .4rem 0; }
+.report-custom-period .report-filters { margin-block: .55rem 0; }
 .report-loading { grid-column: 1 / -1; color: var(--quiet); margin: 0; }
 .report-error { color: #ffd2cb !important; border-color: #a65f58; }
 .report-warning { color: #ffe1a6; border-color: #8d7248; }
@@ -46,17 +52,26 @@
 .report-kpi small { color: var(--quiet); font-size: .78rem; }
 .report-session-total { margin: -.65rem 0 1rem; color: var(--quiet); }
 .report-charts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .9rem; margin-top: 1rem; }
-.report-chart-card { min-width: 0; padding: 1rem; border: 1px solid var(--edge); border-radius: .75rem; background: var(--surface); }
+.report-chart-card { min-width: 0; padding: clamp(1rem, 2vw, 1.5rem); border: 1px solid var(--edge); border-radius: .9rem; background: var(--surface); }
 .report-chart-wide { grid-column: 1 / -1; }
 .report-chart-card h2 { margin: 0; font-size: 1.12rem; }
 .report-chart-caption { margin: .4rem 0 .9rem; color: var(--quiet); font-size: .88rem; }
-.report-bars { display: grid; gap: .8rem; list-style: none; margin: 0; padding: 0; }
+.report-bars { display: grid; gap: .95rem; list-style: none; margin: 0; padding: 0; }
 .report-bar-row { min-width: 0; }
 .report-bar-heading { display: flex; justify-content: space-between; align-items: baseline; gap: .75rem; margin-bottom: .3rem; }
 .report-bar-heading span { min-width: 0; overflow-wrap: anywhere; }
 .report-bar-heading strong { flex: 0 0 auto; font-variant-numeric: tabular-nums; font-size: .9rem; }
-.report-bar-track { height: .62rem; overflow: hidden; border-radius: .3rem; background: #303744; }
+.report-bar-track {
+  height: .82rem;
+  overflow: hidden;
+  border-radius: .22rem;
+  background: repeating-linear-gradient(to right, #454f5e 0 1px, transparent 1px 25%), #282f3b;
+}
 .report-bar-fill { display: block; height: 100%; min-width: 0; border-radius: inherit; background: #d7a058; }
+.report-chart-axis { display: flex; justify-content: space-between; gap: .75rem; margin-top: .55rem; color: var(--quiet); font-size: .78rem; font-variant-numeric: tabular-nums; }
+.report-chart-legend { display: flex; flex-wrap: wrap; gap: .5rem 1.1rem; list-style: none; margin: .8rem 0 1rem; padding: 0; color: var(--quiet); font-size: .84rem; }
+.report-chart-legend li { display: flex; align-items: center; gap: .4rem; }
+.report-chart-legend .report-bar-fill { width: .65rem; height: .65rem; border-radius: .2rem; }
 .report-bar-fill.revenue { background: #e4aa5a; }
 .report-bar-fill.subscriptions { background: #82b8e5; }
 .report-bar-fill.movie { background: #83c8cf; }
@@ -65,7 +80,7 @@
 .report-bar-fill.profiles { background: #9cc28e; }
 .report-bar-fill.other { background: #b3bdcc; }
 .report-plan-charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(20rem, 100%), 1fr)); gap: .8rem; }
-.report-plan-chart { min-width: 0; padding-top: .8rem; border-top: 1px solid var(--edge); }
+.report-plan-chart { min-width: 0; padding: .85rem; border: 1px solid var(--edge); border-radius: .6rem; }
 .report-plan-chart h3 { margin: 0 0 .65rem; font-size: .98rem; }
 .report-bars-compact { gap: .55rem; }
 .report-table { margin-top: 1.25rem; }
@@ -87,6 +102,7 @@
   .report-section-heading { align-items: flex-start; flex-direction: column; }
   .report-nav form { margin-left: 0; }
   .report-charts { grid-template-columns: minmax(0, 1fr); }
+  .report-year-form { grid-template-columns: minmax(0, 1fr); }
   .report-chart-wide { grid-column: auto; }
   .report-kpis { gap: .55rem; }
   .report-kpi { padding: .75rem; min-height: 6.6rem; }

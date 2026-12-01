@@ -14,26 +14,22 @@
       <p>El consumo se asigna al plan de la suscripción registrada al iniciar cada sesión. Los límites de fecha corresponden al día local de Bogotá; los segundos se conservan como unidad exacta.</p>
     </header>
 
-    <form class="catalog-filters report-filters" method="get" th:action="@{/admin/reportes/consumo-por-plan}" data-report-form>
-      <label for="desde">Desde
-        <input id="desde" name="desde" type="date" th:value="${desde}" required>
-      </label>
-      <label for="hasta">Hasta (incluida)
-        <input id="hasta" name="hasta" type="date" th:value="${hasta}" required>
-      </label>
-      <button class="catalog-primary" type="submit" data-report-submit>Generar informe</button>
-      <p class="report-loading" role="status" aria-live="polite" hidden data-report-loading>Consultando MongoDB y Oracle…</p>
-    </form>
+    <div th:replace="~{report/fragments :: periodPicker('/admin/reportes/consumo-por-plan', 'Consultando MongoDB y Oracle…')}"></div>
 
     <p class="catalog-panel report-error" role="alert" th:if="${error}" th:text="${error}"></p>
 
     <section th:if="${informe != null}" aria-labelledby="consumption-results-title">
       <div class="report-section-heading">
         <div>
-          <h2 id="consumption-results-title" th:text="|${desde} — ${hasta}|"></h2>
-      <p class="report-chart-caption">Rango de fechas inclusivo en America/Bogota</p>
+          <h2 id="consumption-results-title" th:text="${anio != null} ? |Año ${anio}| : |${desde} — ${hasta}|"></h2>
+          <p class="report-chart-caption">Fechas inclusivas en hora de Colombia</p>
         </div>
-        <a class="catalog-primary" th:href="@{/admin/reportes/consumo-por-plan.csv(desde=${desde},hasta=${hasta})}">Descargar CSV</a>
+        <div class="report-downloads" role="group" aria-label="Descargar informe">
+          <a class="catalog-primary" th:href="${anio != null} ? @{/admin/reportes/consumo-por-plan.pdf(anio=${anio})}
+                        : @{/admin/reportes/consumo-por-plan.pdf(desde=${desde},hasta=${hasta})}">Descargar PDF</a>
+          <a class="report-download-secondary" th:href="${anio != null} ? @{/admin/reportes/consumo-por-plan.csv(anio=${anio})}
+                        : @{/admin/reportes/consumo-por-plan.csv(desde=${desde},hasta=${hasta})}">Descargar CSV</a>
+        </div>
       </div>
 
       <p class="catalog-panel report-warning" role="status" th:if="${informe.suscripcionesSinPlan > 0}">
@@ -71,19 +67,22 @@
       <div class="report-charts" th:unless="${#lists.isEmpty(informe.filas)}">
         <section class="report-chart-card report-chart-wide" aria-labelledby="consumption-plan-chart-title">
           <h2 id="consumption-plan-chart-title">Minutos visualizados por plan y tipo</h2>
-          <p class="report-chart-caption">Cada grupo compara películas, series y documentales en la misma escala.</p>
+          <p class="report-chart-caption">Todos los planes usan la misma escala en minutos.</p>
+          <ul class="report-chart-legend" aria-label="Tipos de contenido">
+            <li th:each="tipo : ${informe.distribucionPorTipo}">
+              <span class="report-bar-fill" th:classappend="${tipo.cssClass}" aria-hidden="true"></span>
+              <span th:text="${tipo.etiqueta}"></span>
+            </li>
+          </ul>
           <div class="report-plan-charts">
             <article class="report-plan-chart" th:each="plan : ${informe.minutosPorPlanYTipo}">
               <h3 th:text="${plan.nombrePlan}"></h3>
               <ol class="report-bars report-bars-compact">
-                <li class="report-bar-row" th:each="barra : ${plan.tipos}">
-                  <div class="report-bar-heading"><span th:text="${barra.etiqueta}"></span><strong th:text="|${barra.minutosFormateados} min|"></strong></div>
-                  <div class="report-bar-track" role="meter" aria-valuemin="0" aria-valuemax="100"
-                       th:aria-valuenow="${barra.porcentaje}" th:aria-label="|${plan.nombrePlan}, ${barra.etiqueta}: ${barra.minutosFormateados} minutos|">
-                    <span class="report-bar-fill" th:classappend="| ${barra.cssClass}|" th:style="|width: ${barra.porcentaje}%;|"></span>
-                  </div>
-                </li>
+                <th:block th:each="barra : ${plan.tipos}">
+                  <li th:replace="~{report/fragments :: bar(${barra.etiqueta}, |${barra.minutosFormateados} min|, ${barra.porcentaje}, ${barra.cssClass})}"></li>
+                </th:block>
               </ol>
+              <div th:replace="~{report/fragments :: axis(${informe.maxMinutosPorPlanYTipoLabel}, ${informe.maxMinutosPorPlanYTipo.signum() > 0})}"></div>
             </article>
           </div>
         </section>
@@ -92,28 +91,22 @@
           <h2 id="consumption-type-chart-title">Distribución del consumo</h2>
           <p class="report-chart-caption">Minutos acumulados por tipo de contenido.</p>
           <ol class="report-bars">
-            <li class="report-bar-row" th:each="barra : ${informe.distribucionPorTipo}">
-              <div class="report-bar-heading"><span th:text="${barra.etiqueta}"></span><strong th:text="|${barra.minutosFormateados} min|"></strong></div>
-              <div class="report-bar-track" role="meter" aria-valuemin="0" aria-valuemax="100"
-                   th:aria-valuenow="${barra.porcentaje}" th:aria-label="|${barra.etiqueta}: ${barra.minutosFormateados} minutos|">
-                <span class="report-bar-fill" th:classappend="| ${barra.cssClass}|" th:style="|width: ${barra.porcentaje}%;|"></span>
-              </div>
-            </li>
+            <th:block th:each="barra : ${informe.distribucionPorTipo}">
+              <li th:replace="~{report/fragments :: bar(${barra.etiqueta}, |${barra.minutosFormateados} min|, ${barra.porcentaje}, ${barra.cssClass})}"></li>
+            </th:block>
           </ol>
+          <div th:replace="~{report/fragments :: axis(${informe.maxMinutosPorTipoLabel}, ${informe.maxMinutosPorTipo.signum() > 0})}"></div>
         </section>
 
         <section class="report-chart-card" aria-labelledby="consumption-profiles-chart-title">
           <h2 id="consumption-profiles-chart-title">Perfiles distintos por plan</h2>
           <p class="report-chart-caption">Cada perfil se cuenta una sola vez por plan, aunque haya iniciado varias sesiones o tipos de contenido.</p>
           <ol class="report-bars">
-            <li class="report-bar-row" th:each="barra : ${informe.perfilesPorPlan}">
-              <div class="report-bar-heading"><span th:text="${barra.nombrePlan}"></span><strong th:text="${barra.perfilesUnicos}"></strong></div>
-              <div class="report-bar-track" role="meter" aria-valuemin="0" aria-valuemax="100"
-                   th:aria-valuenow="${barra.porcentaje}" th:aria-label="|${barra.nombrePlan}: ${barra.perfilesUnicos} perfiles distintos|">
-                <span class="report-bar-fill profiles" th:style="|width: ${barra.porcentaje}%;|"></span>
-              </div>
-            </li>
+            <th:block th:each="barra : ${informe.perfilesPorPlan}">
+              <li th:replace="~{report/fragments :: bar(${barra.nombrePlan}, ${barra.perfilesUnicos}, ${barra.porcentaje}, 'profiles')}"></li>
+            </th:block>
           </ol>
+          <div th:replace="~{report/fragments :: axis(${informe.maxPerfilesPorPlan}, ${informe.maxPerfilesPorPlan > 0})}"></div>
         </section>
       </div>
 

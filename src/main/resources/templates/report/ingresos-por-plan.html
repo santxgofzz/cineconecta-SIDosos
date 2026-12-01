@@ -14,25 +14,22 @@
       <p>Los ingresos se atribuyen a la fecha del pago registrado. Las adquisiciones se atribuyen a la fecha de inicio de la suscripción y requieren su pago asociado.</p>
     </header>
 
-    <form class="catalog-filters report-filters" method="get" th:action="@{/admin/reportes/ingresos-por-plan}" data-report-form>
-      <label for="desde">Desde
-        <input id="desde" name="desde" type="date" th:value="${desde}" required>
-      </label>
-      <label for="hasta">Hasta (incluida)
-        <input id="hasta" name="hasta" type="date" th:value="${hasta}" required>
-      </label>
-      <button class="catalog-primary" type="submit" data-report-submit>Generar informe</button>
-      <p class="report-loading" role="status" aria-live="polite" hidden data-report-loading>Consultando Oracle…</p>
-    </form>
+    <div th:replace="~{report/fragments :: periodPicker('/admin/reportes/ingresos-por-plan', 'Consultando Oracle…')}"></div>
 
     <p class="catalog-panel report-error" role="alert" th:if="${error}" th:text="${error}"></p>
 
     <section th:if="${informe != null}" aria-labelledby="revenue-results-title">
       <div class="report-section-heading">
         <div>
-          <h2 id="revenue-results-title" th:text="|${desde} — ${hasta}|"></h2>
+          <h2 id="revenue-results-title" th:text="${anio != null} ? |Año ${anio}| : |${desde} — ${hasta}|"></h2>
+          <p class="report-chart-caption" th:if="${anio != null}">Del 1 de enero al 31 de diciembre</p>
         </div>
-        <a class="catalog-primary" th:href="@{/admin/reportes/ingresos-por-plan.csv(desde=${desde},hasta=${hasta})}">Descargar CSV</a>
+        <div class="report-downloads" role="group" aria-label="Descargar informe">
+          <a class="catalog-primary" th:href="${anio != null} ? @{/admin/reportes/ingresos-por-plan.pdf(anio=${anio})}
+                        : @{/admin/reportes/ingresos-por-plan.pdf(desde=${desde},hasta=${hasta})}">Descargar PDF</a>
+          <a class="report-download-secondary" th:href="${anio != null} ? @{/admin/reportes/ingresos-por-plan.csv(anio=${anio})}
+                        : @{/admin/reportes/ingresos-por-plan.csv(desde=${desde},hasta=${hasta})}">Descargar CSV</a>
+        </div>
       </div>
 
       <section class="report-kpis" aria-label="Indicadores del informe">
@@ -66,30 +63,24 @@
       <div class="report-charts" th:unless="${#lists.isEmpty(informe.filas)}">
         <section class="report-chart-card" aria-labelledby="revenue-chart-title">
           <h2 id="revenue-chart-title">Ingresos por plan</h2>
-          <p class="report-chart-caption">Valores en pesos colombianos (COP). La barra más larga representa el mayor ingreso del período.</p>
+          <p class="report-chart-caption">Pagos registrados en pesos colombianos (COP).</p>
           <ol class="report-bars">
-            <li class="report-bar-row" th:each="barra : ${informe.barras}">
-              <div class="report-bar-heading"><span th:text="${barra.nombrePlan}"></span><strong th:text="${barra.ingresosCop}"></strong></div>
-              <div class="report-bar-track" role="meter" aria-valuemin="0" aria-valuemax="100"
-                   th:aria-valuenow="${barra.ingresosPorcentaje}" th:aria-label="|${barra.nombrePlan}: ${barra.ingresosCop}|">
-                <span class="report-bar-fill revenue" th:style="|width: ${barra.ingresosPorcentaje}%;|"></span>
-              </div>
-            </li>
+            <th:block th:each="barra : ${informe.barras}">
+              <li th:replace="~{report/fragments :: bar(${barra.nombrePlan}, ${barra.ingresosCop}, ${barra.ingresosPorcentaje}, 'revenue')}"></li>
+            </th:block>
           </ol>
+          <div th:replace="~{report/fragments :: axis(${informe.ingresosMaximosCop}, ${informe.planMayorIngresos != null})}"></div>
         </section>
 
         <section class="report-chart-card" aria-labelledby="subscriptions-chart-title">
           <h2 id="subscriptions-chart-title">Suscripciones adquiridas por plan</h2>
           <p class="report-chart-caption">Se cuentan inicios de suscripción con un pago asociado.</p>
           <ol class="report-bars">
-            <li class="report-bar-row" th:each="barra : ${informe.barras}">
-              <div class="report-bar-heading"><span th:text="${barra.nombrePlan}"></span><strong th:text="${barra.cantidadSuscripciones}"></strong></div>
-              <div class="report-bar-track" role="meter" aria-valuemin="0" aria-valuemax="100"
-                   th:aria-valuenow="${barra.suscripcionesPorcentaje}" th:aria-label="|${barra.nombrePlan}: ${barra.cantidadSuscripciones} suscripciones|">
-                <span class="report-bar-fill subscriptions" th:style="|width: ${barra.suscripcionesPorcentaje}%;|"></span>
-              </div>
-            </li>
+            <th:block th:each="barra : ${informe.barras}">
+              <li th:replace="~{report/fragments :: bar(${barra.nombrePlan}, ${barra.cantidadSuscripciones}, ${barra.suscripcionesPorcentaje}, 'subscriptions')}"></li>
+            </th:block>
           </ol>
+          <div th:replace="~{report/fragments :: axis(${informe.suscripcionesMaximas}, ${informe.suscripcionesMaximas > 0})}"></div>
         </section>
       </div>
 

@@ -1,0 +1,933 @@
+[
+  {
+    "_id": "MV-tt0114709",
+    "type": "movie",
+    "title": "Toy Story",
+    "synopsis": "Toy Story (1995), dirección de John Lasseter.",
+    "releaseYear": 1995,
+    "genres": [
+      "Animation",
+      "Adventure",
+      "Comedy"
+    ],
+    "countries": [
+      "USA"
+    ],
+    "audioLanguages": [
+      "en"
+    ],
+    "subtitleLanguages": [
+      "es"
+    ],
+    "ageRating": 0,
+    "coverUrl": "http://ia.media-imdb.com/images/M/MV5BMTgwMjI4MzU5N15BMl5BanBnXkFtZTcwMTMyNTk3OA@@._V1_SX300.jpg",
+    "status": "published",
+    "durationSeconds": 4860,
+    "director": "John Lasseter",
+    "cast": [
+      {
+        "actorName": "Tom Hanks"
+      },
+      {
+        "actorName": "Tim Allen"
+      },
+      {
+        "actorName": "Don Rickles"
+      },
+      {
+        "actorName": "Jim Varney"
+      }
+    ]
+  },
+  {
+    "_id": "MV-tt0063442",
+    "type": "movie",
+    "title": "Planet of the Apes",
+    "synopsis": "Planet of the Apes (1968), dirección de Franklin J. Schaffner.",
+    "releaseYear": 1968,
+    "genres": [
+      "Adventure",
+      "Sci-Fi"
+    ],
+    "countries": [
+      "USA"
+    ],
+    "audioLanguages": [
+      "en"
+    ],
+    "subtitleLanguages": [
+      "es"
+    ],
+    "ageRating": 0,
+    "coverUrl": "http://ia.media-imdb.com/images/M/MV5BMTg0NjUwMzg5NF5BMl5BanBnXkFtZTgwNDQ0NjcwMTE@._V1_SX300.jpg",
+    "status": "published",
+    "durationSeconds": 6720,
+    "director": "Franklin J. Schaffner",
+    "cast": [
+      {
+        "actorName": "Charlton Heston"
+      },
+      {
+        "actorName": "Roddy McDowall"
+      },
+      {
+        "actorName": "Kim Hunter"
+      },
+      {
+        "actorName": "Maurice Evans"
+      }
+    ]
+  },
+  {
+    "_id": "MV-tt0166896",
+    "type": "movie",
+    "title": "The Straight Story",
+    "synopsis": "The Straight Story (1999), dirección de David Lynch.",
+    "releaseYear": 1999,
+    "genres": [
+      "Biography",
+      "Drama"
+    ],
+    "countries": [
+      "France",
+      "UK",
+      "USA"
+    ],
+    "audioLanguages": [
+      "en"
+    ],
+    "subtitleLanguages": [
+      "es"
+    ],
+    "ageRating": 0,
+    "coverUrl": "http://ia.media-imdb.com/images/M/MV5BMTMzNDYyNjQ5NV5BMl5BanBnXkFtZTYwNTk4NjA5._V1_SX300.jpg",
+    "status": "published",
+    "durationSeconds": 6720,
+    "director": "David Lynch",
+    "cast": [
+      {
+        "actorName": "Sissy Spacek"
+      },
+      {
+        "actorName": "Jane Galloway Heitz"
+      },
+      {
+        "actorName": "Joseph A. Carpenter"
+      },
+      {
+        "actorName": "Donald Wiegert"
+      }
+    ]
+  },
+  {
+    "_id": "MV-tt0097757",
+    "type": "movie",
+    "title": "The Little Mermaid",
+    "synopsis": "The Little Mermaid (1989), dirección de Ron Clements, John Musker.",
+    "releaseYear": 1989,
+    "genres": [
+      "Animation",
+      "Family",
+      "Fantasy"
+    ],
+    "countries": [
+      "USA"
+    ],
+    "audioLanguages": [
+      "en"
+    ],
+    "subtitleLanguages": [
+      "es"
+    ],
+    "ageRating": 0,
+    "coverUrl": "http://ia.media-imdb.com/images/M/MV5BNTAxMzY0MjI1Nl5BMl5BanBnXkFtZTgwMTU2NTYxMTE@._V1_SX300.jpg",
+    "status": "published",
+    "durationSeconds": 4980,
+    "director": "Ron Clements, John Musker",
+    "cast": [
+      {
+        "actorName": "Rene Auberjonois"
+      },
+      {
+        "actorName": "Christopher Daniel Barnes"
+      },
+      {
+        "actorName": "Jodi Benson"
+      },
+      {
+        "actorName": "Pat Carroll"
+      }
+    ]
+  },
+  {
+    "_id": "MV-tt0080684",
+    "type": "movie",
+    "title": "Star Wars: Episode V - The Empire Strikes Back",
+    "synopsis": "Star Wars: Episode V - The Empire Strikes Back (1980), dirección de Irvin Kershner.",
+    "releaseYear": 1980,
+    "genres": [
+      "Action",
+      "Adventure",
+      "Fantasy"
+    ],
+    "countries": [
+      "USA"
+    ],
+    "audioLanguages": [
+      "en"
+    ],
+    "subtitleLanguages": [
+      "es"
+    ],
+    "ageRating": 7,
+    "coverUrl": "http://ia.media-imdb.com/images/M/MV5BMjE2MzQwMTgxN15BMl5BanBnXkFtZTcwMDQzNjk2OQ@@._V1_SX300.jpg",
+    "status": "published",
+    "durationSeconds": 7440,
+    "director": "Irvin Kershner",
+    "cast": [
+      {
+        "actorName": "Mark Hamill"
+      },
+      {
+        "actorName": "Harrison Ford"
+      },
+      {
+        "actorName": "Carrie Fisher"
+      },
+      {
+        "actorName": "Billy Dee Williams"
+      }
+    ]
+  },
+  {
+    "_id": "MV-tt0086190",
+    "type": "movie",
+    "title": "Star Wars: Episode VI - Return of the Jedi",
+    "synopsis": "Star Wars: Episode VI - Return of the Jedi (1983), dirección de Richard Marquand.",
+    "releaseYear": 1983,
+    "genres": [
+      "Action",
+      "Adventure",
+      "Fantasy"
+    ],
+    "countries": [
+      "USA"
+    ],
+    "audioLanguages": [
+      "en"
+    ],
+    "subtitleLanguages": [
+      "es"
+    ],
+    "ageRating": 7,
+    "coverUrl": "http://ia.media-imdb.com/images/M/MV5BMTQ0MzI1NjYwOF5BMl5BanBnXkFtZTgwODU3NDU2MTE@._V1._CR93,97,1209,1861_SX89_AL_.jpg_V1_SX300.jpg",
+    "status": "published",
+    "durationSeconds": 7860,
+    "director": "Richard Marquand",
+    "cast": [
+      {
+        "actorName": "Mark Hamill"
+      },
+      {
+        "actorName": "Harrison Ford"
+      },
+      {
+        "actorName": "Carrie Fisher"
+      },
+      {
+        "actorName": "Billy Dee Williams"
+      }
+    ]
+  },
+  {
+    "_id": "MV-tt0080321",
+    "type": "documentary",
+    "title": "AC/DC: Let There Be Rock",
+    "synopsis": "AC/DC: Let There Be Rock (1980), dirección de Eric Dionysius, Eric Mistler.",
+    "releaseYear": 1980,
+    "genres": [
+      "Documentary",
+      "Music"
+    ],
+    "countries": [
+      "USA",
+      "France"
+    ],
+    "audioLanguages": [
+      "en"
+    ],
+    "subtitleLanguages": [
+      "es"
+    ],
+    "ageRating": 7,
+    "coverUrl": "http://ia.media-imdb.com/images/M/MV5BMTM2OTgxMjY4OV5BMl5BanBnXkFtZTcwODk3MDYyMQ@@._V1_SX300.jpg",
+    "status": "published",
+    "durationSeconds": 5700,
+    "director": "Eric Dionysius, Eric Mistler",
+    "topics": [
+      "Documentary",
+      "Music"
+    ]
+  },
+  {
+    "_id": "MV-tt0120382",
+    "type": "movie",
+    "title": "The Truman Show",
+    "synopsis": "The Truman Show (1998), dirección de Peter Weir.",
+    "releaseYear": 1998,
+    "genres": [
+      "Drama"
+    ],
+    "countries": [
+      "USA"
+    ],
+    "audioLanguages": [
+      "en"
+    ],
+    "subtitleLanguages": [
+      "es"
+    ],
+    "ageRating": 7,
+    "coverUrl": "http://ia.media-imdb.com/images/M/MV5BMTg4NTU3NTAyMF5BMl5BanBnXkFtZTgwNjYwNzc3NjE@._V1_SX300.jpg",
+    "status": "published",
+    "durationSeconds": 6180,
+    "director": "Peter Weir",
+    "cast": [
+      {
+        "actorName": "Jim Carrey"
+      },
+      {
+        "actorName": "Laura Linney"
+      },
+      {
+        "actorName": "Noah Emmerich"
+      },
+      {
+        "actorName": "Natascha McElhone"
+      }
+    ]
+  },
+  {
+    "_id": "MV-tt0107048",
+    "type": "movie",
+    "title": "Groundhog Day",
+    "synopsis": "Groundhog Day (1993), dirección de Harold Ramis.",
+    "releaseYear": 1993,
+    "genres": [
+      "Comedy",
+      "Fantasy",
+      "Romance"
+    ],
+    "countries": [
+      "USA"
+    ],
+    "audioLanguages": [
+      "en"
+    ],
+    "subtitleLanguages": [
+      "es"
+    ],
+    "ageRating": 7,
+    "coverUrl": "http://ia.media-imdb.com/images/M/MV5BMTU0MzQyNTExMV5BMl5BanBnXkFtZTgwMjA0Njk1MDE@._V1_SX300.jpg",
+    "status": "published",
+    "durationSeconds": 6060,
+    "director": "Harold Ramis",
+    "cast": [
+      {
+        "actorName": "Bill Murray"
+      },
+      {
+        "actorName": "Andie MacDowell"
+      },
+      {
+        "actorName": "Chris Elliott"
+      },
+      {
+        "actorName": "Stephen Tobolowsky"
+      }
+    ]
+  },
+  {
+    "_id": "MV-tt0085334",
+    "type": "movie",
+    "title": "A Christmas Story",
+    "synopsis": "A Christmas Story (1983), dirección de Bob Clark.",
+    "releaseYear": 1983,
+    "genres": [
+      "Comedy",
+      "Family"
+    ],
+    "countries": [
+      "USA",
+      "Canada"
+    ],
+    "audioLanguages": [
+      "en"
+    ],
+    "subtitleLanguages": [
+      "es"
+    ],
+    "ageRating": 7,
+    "coverUrl": "http://ia.media-imdb.com/images/M/MV5BMTI1NzY1NjkyMV5BMl5BanBnXkFtZTcwMjYxNjE0MQ@@._V1_SX300.jpg",
+    "status": "published",
+    "durationSeconds": 5640,
+    "director": "Bob Clark",
+    "cast": [
+      {
+        "actorName": "Melinda Dillon"
+      },
+      {
+        "actorName": "Darren McGavin"
+      },
+      {
+        "actorName": "Peter Billingsley"
+      },
+      {
+        "actorName": "Scott Schwartz"
+      }
+    ]
+  },
+  {
+    "_id": "MV-tt0064116",
+    "type": "movie",
+    "title": "Once Upon a Time in the West",
+    "synopsis": "Once Upon a Time in the West (1968), dirección de Sergio Leone.",
+    "releaseYear": 1968,
+    "genres": [
+      "Western"
+    ],
+    "countries": [
+      "Italy",
+      "USA",
+      "Spain"
+    ],
+    "audioLanguages": [
+      "en"
+    ],
+    "subtitleLanguages": [
+      "es"
+    ],
+    "ageRating": 12,
+    "coverUrl": "http://ia.media-imdb.com/images/M/MV5BMTEyODQzNDkzNjVeQTJeQWpwZ15BbWU4MDgyODk1NDEx._V1_SX300.jpg",
+    "status": "published",
+    "durationSeconds": 10500,
+    "director": "Sergio Leone",
+    "cast": [
+      {
+        "actorName": "Claudia Cardinale"
+      },
+      {
+        "actorName": "Henry Fonda"
+      },
+      {
+        "actorName": "Jason Robards"
+      },
+      {
+        "actorName": "Charles Bronson"
+      }
+    ]
+  },
+  {
+    "_id": "MV-tt0091042",
+    "type": "movie",
+    "title": "Ferris Bueller's Day Off",
+    "synopsis": "Ferris Bueller's Day Off (1986), dirección de John Hughes.",
+    "releaseYear": 1986,
+    "genres": [
+      "Comedy"
+    ],
+    "countries": [
+      "USA"
+    ],
+    "audioLanguages": [
+      "en"
+    ],
+    "subtitleLanguages": [
+      "es"
+    ],
+    "ageRating": 12,
+    "coverUrl": "http://ia.media-imdb.com/images/M/MV5BMTg2MTUxODY4NV5BMl5BanBnXkFtZTcwNzQ5NzU2OQ@@._V1_SX300.jpg",
+    "status": "published",
+    "durationSeconds": 6180,
+    "director": "John Hughes",
+    "cast": [
+      {
+        "actorName": "Matthew Broderick"
+      },
+      {
+        "actorName": "Alan Ruck"
+      },
+      {
+        "actorName": "Mia Sara"
+      },
+      {
+        "actorName": "Jeffrey Jones"
+      }
+    ]
+  },
+  {
+    "_id": "MV-tt0119822",
+    "type": "movie",
+    "title": "As Good as It Gets",
+    "synopsis": "As Good as It Gets (1997), dirección de James L. Brooks.",
+    "releaseYear": 1997,
+    "genres": [
+      "Comedy",
+      "Drama",
+      "Romance"
+    ],
+    "countries": [
+      "USA"
+    ],
+    "audioLanguages": [
+      "en"
+    ],
+    "subtitleLanguages": [
+      "es"
+    ],
+    "ageRating": 12,
+    "coverUrl": "http://ia.media-imdb.com/images/M/MV5BMTc0Nzc5MDEzN15BMl5BanBnXkFtZTcwMjc2NTEyMQ@@._V1_SX300.jpg",
+    "status": "published",
+    "durationSeconds": 8340,
+    "director": "James L. Brooks",
+    "cast": [
+      {
+        "actorName": "Jack Nicholson"
+      },
+      {
+        "actorName": "Helen Hunt"
+      },
+      {
+        "actorName": "Greg Kinnear"
+      },
+      {
+        "actorName": "Cuba Gooding Jr."
+      }
+    ]
+  },
+  {
+    "_id": "MV-tt2103281",
+    "type": "movie",
+    "title": "Dawn of the Planet of the Apes",
+    "synopsis": "Dawn of the Planet of the Apes (2014), dirección de Matt Reeves.",
+    "releaseYear": 2014,
+    "genres": [
+      "Action",
+      "Drama",
+      "Sci-Fi"
+    ],
+    "countries": [
+      "USA"
+    ],
+    "audioLanguages": [
+      "en"
+    ],
+    "subtitleLanguages": [
+      "es"
+    ],
+    "ageRating": 12,
+    "coverUrl": "http://ia.media-imdb.com/images/M/MV5BMTgwODk3NDc1N15BMl5BanBnXkFtZTgwNTc1NjQwMjE@._V1_SX300.jpg",
+    "status": "published",
+    "durationSeconds": 7800,
+    "director": "Matt Reeves",
+    "cast": [
+      {
+        "actorName": "Andy Serkis"
+      },
+      {
+        "actorName": "Jason Clarke"
+      },
+      {
+        "actorName": "Gary Oldman"
+      },
+      {
+        "actorName": "Keri Russell"
+      }
+    ]
+  },
+  {
+    "_id": "MV-tt0277027",
+    "type": "movie",
+    "title": "I Am Sam",
+    "synopsis": "I Am Sam (2001), dirección de Jessie Nelson.",
+    "releaseYear": 2001,
+    "genres": [
+      "Drama"
+    ],
+    "countries": [
+      "USA"
+    ],
+    "audioLanguages": [
+      "en"
+    ],
+    "subtitleLanguages": [
+      "es"
+    ],
+    "ageRating": 12,
+    "coverUrl": "http://ia.media-imdb.com/images/M/MV5BMTg4Nzg0MDg4N15BMl5BanBnXkFtZTYwNTAxMzU5._V1_SX300.jpg",
+    "status": "published",
+    "durationSeconds": 7920,
+    "director": "Jessie Nelson",
+    "cast": [
+      {
+        "actorName": "Sean Penn"
+      },
+      {
+        "actorName": "Michelle Pfeiffer"
+      },
+      {
+        "actorName": "Dakota Fanning"
+      },
+      {
+        "actorName": "Dianne Wiest"
+      }
+    ]
+  },
+  {
+    "_id": "MV-tt0095705",
+    "type": "movie",
+    "title": "The Naked Gun: From the Files of Police Squad!",
+    "synopsis": "The Naked Gun: From the Files of Police Squad! (1988), dirección de David Zucker.",
+    "releaseYear": 1988,
+    "genres": [
+      "Comedy",
+      "Crime"
+    ],
+    "countries": [
+      "USA"
+    ],
+    "audioLanguages": [
+      "en"
+    ],
+    "subtitleLanguages": [
+      "es"
+    ],
+    "ageRating": 12,
+    "coverUrl": "http://ia.media-imdb.com/images/M/MV5BMTQwMDczODE4M15BMl5BanBnXkFtZTcwNTM1NDIyMQ@@._V1_SX300.jpg",
+    "status": "published",
+    "durationSeconds": 5100,
+    "director": "David Zucker",
+    "cast": [
+      {
+        "actorName": "Leslie Nielsen"
+      },
+      {
+        "actorName": "Priscilla Presley"
+      },
+      {
+        "actorName": "Ricardo Montalban"
+      },
+      {
+        "actorName": "George Kennedy"
+      }
+    ]
+  },
+  {
+    "_id": "MV-tt0117731",
+    "type": "movie",
+    "title": "Star Trek: First Contact",
+    "synopsis": "Star Trek: First Contact (1996), dirección de Jonathan Frakes.",
+    "releaseYear": 1996,
+    "genres": [
+      "Action",
+      "Adventure",
+      "Sci-Fi"
+    ],
+    "countries": [
+      "USA"
+    ],
+    "audioLanguages": [
+      "en"
+    ],
+    "subtitleLanguages": [
+      "es"
+    ],
+    "ageRating": 12,
+    "coverUrl": "http://ia.media-imdb.com/images/M/MV5BMTg4OTYwODY4MF5BMl5BanBnXkFtZTgwNTg2NjIyMDE@._V1_SX300.jpg",
+    "status": "published",
+    "durationSeconds": 6660,
+    "director": "Jonathan Frakes",
+    "cast": [
+      {
+        "actorName": "Patrick Stewart"
+      },
+      {
+        "actorName": "Jonathan Frakes"
+      },
+      {
+        "actorName": "Brent Spiner"
+      },
+      {
+        "actorName": "LeVar Burton"
+      }
+    ]
+  },
+  {
+    "_id": "MV-tt1696202",
+    "type": "movie",
+    "title": "DC Showcase Original Shorts Collection",
+    "synopsis": "DC Showcase Original Shorts Collection (2010), dirección de Joaquim Dos Santos.",
+    "releaseYear": 2010,
+    "genres": [
+      "Animation",
+      "Action",
+      "Adventure"
+    ],
+    "countries": [
+      "USA"
+    ],
+    "audioLanguages": [
+      "en"
+    ],
+    "subtitleLanguages": [
+      "es"
+    ],
+    "ageRating": 12,
+    "coverUrl": "http://ia.media-imdb.com/images/M/MV5BNDcyNzE2NTk0MF5BMl5BanBnXkFtZTgwMzQ5NDA2MDE@._V1_SX300.jpg",
+    "status": "published",
+    "durationSeconds": 3780,
+    "director": "Joaquim Dos Santos",
+    "cast": [
+      {
+        "actorName": "Jeff Bennett"
+      },
+      {
+        "actorName": "Steve Blum"
+      },
+      {
+        "actorName": "Zach Callison"
+      },
+      {
+        "actorName": "Gary Cole"
+      }
+    ]
+  },
+  {
+    "_id": "MV-tt0071562",
+    "type": "movie",
+    "title": "The Godfather: Part II",
+    "synopsis": "The Godfather: Part II (1974), dirección de Francis Ford Coppola.",
+    "releaseYear": 1974,
+    "genres": [
+      "Crime",
+      "Drama"
+    ],
+    "countries": [
+      "USA"
+    ],
+    "audioLanguages": [
+      "en"
+    ],
+    "subtitleLanguages": [
+      "es"
+    ],
+    "ageRating": 18,
+    "coverUrl": "http://ia.media-imdb.com/images/M/MV5BNDc2NTM3MzU1Nl5BMl5BanBnXkFtZTcwMTA5Mzg3OA@@._V1_SX300.jpg",
+    "status": "published",
+    "durationSeconds": 12120,
+    "director": "Francis Ford Coppola",
+    "cast": [
+      {
+        "actorName": "Al Pacino"
+      },
+      {
+        "actorName": "Robert Duvall"
+      },
+      {
+        "actorName": "Diane Keaton"
+      },
+      {
+        "actorName": "Robert De Niro"
+      }
+    ]
+  },
+  {
+    "_id": "MV-tt0927619",
+    "type": "documentary",
+    "title": "Louis C.K.: Shameless",
+    "synopsis": "Louis C.K.: Shameless (2007), dirección de Steven J. Santos.",
+    "releaseYear": 2007,
+    "genres": [
+      "Documentary",
+      "Comedy"
+    ],
+    "countries": [
+      "USA"
+    ],
+    "audioLanguages": [
+      "en"
+    ],
+    "subtitleLanguages": [
+      "es"
+    ],
+    "ageRating": 18,
+    "coverUrl": "http://ia.media-imdb.com/images/M/MV5BMjE4NjE1ODI5Ml5BMl5BanBnXkFtZTcwMTgxNjc0MQ@@._V1_SX300.jpg",
+    "status": "published",
+    "durationSeconds": 3420,
+    "director": "Steven J. Santos",
+    "topics": [
+      "Documentary",
+      "Comedy"
+    ]
+  },
+  {
+    "_id": "MV-tt0103064",
+    "type": "movie",
+    "title": "Terminator 2: Judgment Day",
+    "synopsis": "Terminator 2: Judgment Day (1991), dirección de James Cameron.",
+    "releaseYear": 1991,
+    "genres": [
+      "Action",
+      "Sci-Fi"
+    ],
+    "countries": [
+      "USA",
+      "France"
+    ],
+    "audioLanguages": [
+      "en"
+    ],
+    "subtitleLanguages": [
+      "es"
+    ],
+    "ageRating": 18,
+    "coverUrl": "http://ia.media-imdb.com/images/M/MV5BMTI4MDAwMDY3N15BMl5BanBnXkFtZTcwODIwMzMzMQ@@._V1._CR46,1,342,473_SY132_CR3,0,89,132_AL_.jpg_V1_SX300.jpg",
+    "status": "published",
+    "durationSeconds": 8220,
+    "director": "James Cameron",
+    "cast": [
+      {
+        "actorName": "Arnold Schwarzenegger"
+      },
+      {
+        "actorName": "Linda Hamilton"
+      },
+      {
+        "actorName": "Edward Furlong"
+      },
+      {
+        "actorName": "Robert Patrick"
+      }
+    ]
+  },
+  {
+    "_id": "MV-tt0078748",
+    "type": "movie",
+    "title": "Alien",
+    "synopsis": "Alien (1979), dirección de Ridley Scott.",
+    "releaseYear": 1979,
+    "genres": [
+      "Horror",
+      "Sci-Fi"
+    ],
+    "countries": [
+      "USA",
+      "UK"
+    ],
+    "audioLanguages": [
+      "en"
+    ],
+    "subtitleLanguages": [
+      "es"
+    ],
+    "ageRating": 18,
+    "coverUrl": "http://ia.media-imdb.com/images/M/MV5BMTU1ODQ4NjQyOV5BMl5BanBnXkFtZTgwOTQ3NDU2MTE@._V1_SX300.jpg",
+    "status": "published",
+    "durationSeconds": 7020,
+    "director": "Ridley Scott",
+    "cast": [
+      {
+        "actorName": "Tom Skerritt"
+      },
+      {
+        "actorName": "Sigourney Weaver"
+      },
+      {
+        "actorName": "Veronica Cartwright"
+      },
+      {
+        "actorName": "Harry Dean Stanton"
+      }
+    ]
+  },
+  {
+    "_id": "MV-tt0087843",
+    "type": "movie",
+    "title": "Once Upon a Time in America",
+    "synopsis": "Once Upon a Time in America (1984), dirección de Sergio Leone.",
+    "releaseYear": 1984,
+    "genres": [
+      "Crime",
+      "Drama"
+    ],
+    "countries": [
+      "Italy",
+      "USA"
+    ],
+    "audioLanguages": [
+      "en"
+    ],
+    "subtitleLanguages": [
+      "es"
+    ],
+    "ageRating": 18,
+    "coverUrl": "http://ia.media-imdb.com/images/M/MV5BNDMwMDcyODkzOV5BMl5BanBnXkFtZTcwNTQ1Njg3OA@@._V1_SX300.jpg",
+    "status": "published",
+    "durationSeconds": 13740,
+    "director": "Sergio Leone",
+    "cast": [
+      {
+        "actorName": "Robert De Niro"
+      },
+      {
+        "actorName": "James Woods"
+      },
+      {
+        "actorName": "Elizabeth McGovern"
+      },
+      {
+        "actorName": "Joe Pesci"
+      }
+    ]
+  },
+  {
+    "_id": "MV-tt0119488",
+    "type": "movie",
+    "title": "L.A. Confidential",
+    "synopsis": "L.A. Confidential (1997), dirección de Curtis Hanson.",
+    "releaseYear": 1997,
+    "genres": [
+      "Crime",
+      "Drama",
+      "Mystery"
+    ],
+    "countries": [
+      "USA"
+    ],
+    "audioLanguages": [
+      "en"
+    ],
+    "subtitleLanguages": [
+      "es"
+    ],
+    "ageRating": 18,
+    "coverUrl": "http://ia.media-imdb.com/images/M/MV5BMjMzOTc2MDI3N15BMl5BanBnXkFtZTgwNTE4Njc3NjE@._V1_SX300.jpg",
+    "status": "published",
+    "durationSeconds": 8280,
+    "director": "Curtis Hanson",
+    "cast": [
+      {
+        "actorName": "Kevin Spacey"
+      },
+      {
+        "actorName": "Russell Crowe"
+      },
+      {
+        "actorName": "Guy Pearce"
+      },
+      {
+        "actorName": "James Cromwell"
+      }
+    ]
+  }
+]

@@ -56,6 +56,20 @@ public class CatalogService {
 
     public record CastMember(String name, String character) {}
 
+    public List<Item> preview(List<String> ids) {
+        if (ids.isEmpty() || ids.size() > 60 || ids.stream().anyMatch(id -> id.isBlank() || id.length() > 128)) {
+            throw CatalogFilters.invalid("Solicita entre 1 y 60 identificadores de contenido válidos.");
+        }
+        Query query = visible(ContentAgeRatings.VALUES.stream().mapToInt(Integer::intValue).max().orElseThrow(), null)
+                .addCriteria(Criteria.where("_id").in(ids));
+        query.fields().include("title", "type", "releaseYear", "ageRating", "coverUrl", "genres");
+        try {
+            return mongo.find(query, ContentDocument.class).stream().map(Item::from).toList();
+        } catch (DataAccessException ex) {
+            throw unavailable(ex);
+        }
+    }
+
     public Results search(long accountId, long profileId, CatalogFilters filters) {
         int maxAge = authorize(accountId, profileId);
         Query query = filtered(maxAge, filters);

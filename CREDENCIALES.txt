@@ -1,0 +1,13 @@
+SPRING_PROFILES_ACTIVE=shared
+SERVER_PORT=8080
+ORACLE_JDBC_URL=jdbc:oracle:thin:@//200.3.193.24:1522/ESTUD
+ORACLE_USERNAME=P09779_3_2
+ORACLE_PASSWORD=vBI6kDWo
+MONGO_URI=mongodb+srv://cineconecta_app:TFCpUei4zD8OGYCS@cineconecta.snekn9c.mongodb.net/cineconecta?retryWrites=true&w=majority&appName=CineConecta
+CORS_ALLOWED_ORIGINS=http://localhost:5173,http://127.0.0.1:5173
+3️⃣ Arrancar Backend (PowerShell en la raíz del proyecto):
+Get-Content .env | ForEach-Object { if ($_ -match '^\s*([^#][^=]+)=(.*)$') { [Environment]::SetEnvironmentVariable($matches[1].Trim(), $matches[2].Trim(), 'Process') } }
+mvn spring-boot:run
+
+
+---"lo subimos por si el monitor lo quiere ejecutar"

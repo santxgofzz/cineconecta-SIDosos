@@ -1,10 +1,10 @@
 # Catálogo de objetos relacionales
 
 Este catálogo separa la definición del código versionado del estado observado en
-Oracle. La definición actual corresponde a `origin/develop` integrado en
-`fix/reports-benchmarks-documentation` (`852f4f0`). El inventario de diccionario
-post-develop se ejecutó en modo de solo lectura el 2026-11-29; sus diferencias
-con el DDL quedan documentadas y no se presume que los scripts estén desplegados.
+Oracle. La definición corresponde a los scripts de la rama
+`fix/final-monitor-feedback`; la verificación real del 2026-11-30 confirmó su
+alineación con Oracle compartido. Los inventarios del 2026-11-29 se conservan
+como evidencia histórica del estado anterior.
 
 ## Tablas
 
@@ -47,7 +47,8 @@ El índice físico que respalda una PK/UNIQUE puede ser gestionado por Oracle.
 Los nombres y estados físicos deben confirmarse con `USER_INDEXES`; el DDL por sí
 solo no prueba el despliegue. Los scripts generales y de facturación declaran
 checks equivalentes bajo nombres diferentes para precio, capacidad, ventana y
-monto. Esa redundancia de definición debe consolidarse con Santiago.
+monto. El inventario actual confirma su coexistencia; no se requiere retirar
+esas reglas funcionales para el cierre.
 
 ## Objetos ausentes o no definidos como objetos persistentes
 
@@ -65,16 +66,15 @@ monto. Esa redundancia de definición debe consolidarse con Santiago.
 ## Evidencia de existencia
 
 El test `RelationalObjectCatalogOracleIntegrationTest` lee `USER_*`/`ALL_*` sin
-modificar el esquema. Se repitió después de integrar `develop`, con el perfil
-`shared`, contra Oracle `ESTUD/ESTUD`: 15 tablas en el esquema consultado (siete
-CineConecta y ocho académicas). Se confirmó que el DDL integrado aún no está
-desplegado por completo: las columnas redundantes de `PROFILES` permanecen,
-faltan checks funcionales e índices funcionales, no se encontraron las reglas
-UNIQUE de pagos ni secuencias propias. Las cuatro secuencias conocidas son
-visibles en otro owner; no se observaron sinónimos. Santiago debe coordinar la
-alineación; este catálogo no ejecutó DDL.
+modificar el esquema. La ejecución del 30 de noviembre con perfil `shared`
+confirmó las siete tablas CineConecta (28 columnas), cinco columnas en
+`PROFILES`, FKs directas a los dominios, checks, índices funcionales, reglas
+UNIQUE de pagos y las cuatro secuencias propias. La
+[evidencia de cierre](../evidencias/cierre-monitor-20261130.md) y la
+[verificación posterior](../evidencias/atlas-despliegue-20261130.md) recogen el
+resultado vigente. No se ejecutó DDL durante esas verificaciones.
 
 La evidencia previa al merge se conserva en
 [`catalogo-esquema-20261129.md`](../evidencias/oracle/catalogo-esquema-20261129.md).
-El resultado verificado después de `develop` está en
+El inventario histórico después de aquel `develop` está en
 [`catalogo-post-develop-20261129.md`](../evidencias/oracle/catalogo-post-develop-20261129.md).
