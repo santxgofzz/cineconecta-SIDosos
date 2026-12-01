@@ -3,6 +3,8 @@ package co.edu.icesi.cineconecta.report;
 import co.edu.icesi.cineconecta.config.AdminSecurityConfig;
 import co.edu.icesi.cineconecta.config.SecurityConfig;
 import co.edu.icesi.cineconecta.persistence.mongo.repository.AdminUserRepository;
+import org.apache.pdfbox.Loader;
+import org.apache.pdfbox.text.PDFTextStripper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -18,6 +20,7 @@ import java.util.List;
 
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.times;
@@ -32,7 +35,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @WebMvcTest(controllers = {PlanRevenueReportController.class, ConsumptionReportController.class,
         AdminReportCenterController.class},
         excludeAutoConfiguration = org.springframework.boot.autoconfigure.security.servlet.UserDetailsServiceAutoConfiguration.class)
-@Import({AdminSecurityConfig.class, SecurityConfig.class})
+@Import({AdminSecurityConfig.class, SecurityConfig.class, ReportPdfExport.class})
 class AdministrativeReportsControllerTest {
     @Autowired MockMvc mvc;
     @MockitoBean AdminUserRepository adminUsers;
@@ -61,7 +64,8 @@ class AdministrativeReportsControllerTest {
     void reportsAndCsvRequireAdministratorRole() throws Exception {
         for (String path : List.of("/admin/reportes", "/admin/reportes/ingresos-por-plan",
                 "/admin/reportes/consumo-por-plan", "/admin/reportes/ingresos-por-plan.csv",
-                "/admin/reportes/consumo-por-plan.csv")) {
+                "/admin/reportes/consumo-por-plan.csv", "/admin/reportes/ingresos-por-plan.pdf",
+                "/admin/reportes/consumo-por-plan.pdf")) {
             mvc.perform(get(path).param("desde", "2026-11-01").param("hasta", "2026-11-30"))
                     .andExpect(status().is3xxRedirection());
             mvc.perform(get(path).with(user("titular").roles("CUSTOMER"))
@@ -132,6 +136,34 @@ class AdministrativeReportsControllerTest {
     }
 
     @Test
+    void pdfExportsContainActualReportDataAndTheSelectedPeriod() throws Exception {
+        var annual = mvc.perform(get("/admin/reportes/ingresos-por-plan.pdf").with(user("admin").roles("ADMIN"))
+                        .param("anio", "2026"))
+                .andExpect(status().isOk())
+                .andExpect(content().contentType("application/pdf"))
+                .andExpect(header().string("Cache-Control", "no-store"))
+                .andExpect(header().string("Content-Disposition", containsString("ingresos-por-plan-2026.pdf")))
+                .andReturn().getResponse().getContentAsByteArray();
+        try (var pdf = Loader.loadPDF(annual)) {
+            assertThat(new PDFTextStripper().getText(pdf)).contains("Año 2026", "Familiar", "99.800",
+                    "Ingresos por plan (COP)", "Total");
+        }
+        verify(revenue).generate(LocalDate.of(2026, 1, 1), LocalDate.of(2026, 12, 31));
+
+        var custom = mvc.perform(get("/admin/reportes/consumo-por-plan.pdf").with(user("admin").roles("ADMIN"))
+                        .param("desde", "2026-11-01").param("hasta", "2026-11-30"))
+                .andExpect(status().isOk())
+                .andExpect(content().contentType("application/pdf"))
+                .andExpect(header().string("Content-Disposition", containsString("consumo-por-plan-2026-11-01-2026-11-30.pdf")))
+                .andReturn().getResponse().getContentAsByteArray();
+        try (var pdf = Loader.loadPDF(custom)) {
+            assertThat(new PDFTextStripper().getText(pdf)).contains("2026-11-01 a 2026-11-30", "Familiar",
+                    "Película", "Minutos visualizados por plan y tipo", "Total");
+        }
+        verify(consumption).generate(LocalDate.of(2026, 11, 1), LocalDate.of(2026, 11, 30));
+    }
+
+    @Test
     void invalidOrMixedYearsDoNotConsultTheDatabases() throws Exception {
         mvc.perform(get("/admin/reportes/ingresos-por-plan").with(user("admin").roles("ADMIN"))
                         .param("anio", "2026").param("desde", "2026-11-01"))
@@ -139,6 +171,8 @@ class AdministrativeReportsControllerTest {
                 .andExpect(content().string(containsString("Selecciona un año o un rango de fechas")));
         mvc.perform(get("/admin/reportes/consumo-por-plan.csv").with(user("admin").roles("ADMIN"))
                         .param("anio", "9999"))
+                .andExpect(status().isBadRequest());
+        mvc.perform(get("/admin/reportes/ingresos-por-plan.pdf").with(user("admin").roles("ADMIN")))
                 .andExpect(status().isBadRequest());
         verifyNoInteractions(revenue, consumption);
     }

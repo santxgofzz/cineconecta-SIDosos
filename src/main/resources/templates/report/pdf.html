@@ -1,0 +1,129 @@
+<html xmlns="http://www.w3.org/1999/xhtml" xmlns:th="http://www.thymeleaf.org" lang="es">
+<head>
+  <title th:text="${title}">Informe de CineConecta</title>
+  <style>
+    @page {
+      size: A4; margin: 18mm 16mm 19mm;
+      @bottom-left { content: "CineConecta · Informes"; color: #475569; font: 8pt sans-serif; }
+      @bottom-right { content: "Página " counter(page) " de " counter(pages); color: #475569; font: 8pt sans-serif; }
+    }
+    body { margin: 0; color: #172034; font: 10pt sans-serif; line-height: 1.45; }
+    .brand { margin: 0; color: #23606b; font-size: 10pt; font-weight: bold; }
+    h1 { font-size: 23pt; margin: 6pt 0 3pt; line-height: 1.1; }
+    h2 { font-size: 14pt; margin: 18pt 0 6pt; }
+    h3 { font-size: 11pt; margin: 0 0 8pt; }
+    h2, h3 { page-break-after: avoid; }
+    .period, .note { color: #475569; margin: 5pt 0 11pt; }
+    .warning { border-left: 3pt solid #aa620b; padding-left: 8pt; }
+    .summary, .data { width: 100%; table-layout: fixed; border-collapse: collapse; }
+    .summary { margin: 14pt 0 4pt; page-break-inside: avoid; background: #edf4f5; }
+    .summary td { width: 25%; padding: 9pt; border: 1pt solid #c9dce0; vertical-align: top; }
+    .summary strong { display: block; font-size: 11pt; margin-top: 3pt; }
+    .chart { border: 1pt solid #c9dce0; padding: 10pt; margin: 0 0 8pt; page-break-inside: avoid; }
+    .report-bars { margin: 0; padding: 0; list-style: none; }
+    .report-bar-row { margin-bottom: 5pt; }
+    .report-bar-heading strong { float: right; }
+    .report-bar-track { height: 5pt; background: #e3e8ed; margin: 2pt 0 6pt; }
+    .report-bar-fill { display: block; height: 5pt; background: #24747d; }
+    .report-bar-fill.revenue, .report-bar-fill.documentary { background: #ab6b17; }
+    .report-bar-fill.subscriptions, .report-bar-fill.series { background: #5d58a0; }
+    .report-bar-fill.profiles { background: #39783e; }
+    .report-chart-axis { color: #475569; font-size: 8pt; }
+    .report-chart-axis span + span { float: right; }
+    .data { -fs-table-paginate: paginate; }
+    .data th, .data td { padding: 5pt; border-bottom: 1pt solid #dce3ea; text-align: left; word-wrap: break-word; }
+    .data thead { background: #172a3b; color: #ffffff; }
+    .data tbody tr { page-break-inside: avoid; }
+    .data .total { background: #edf4f5; font-weight: bold; }
+  </style>
+</head>
+<body>
+  <p class="brand">CineConecta · Informes administrativos</p>
+  <h1 th:text="${title}"></h1>
+  <p class="period" th:text="${year != null} ? |Año ${year} · ${from} a ${to}| : |${from} a ${to}|"></p>
+
+  <div th:if="${revenue != null}" th:with="informe=${revenue}">
+    <table class="summary"><tbody><tr>
+      <td>Ingresos totales<strong th:text="${informe.ingresosTotalesCop}"></strong></td>
+      <td>Suscripciones adquiridas<strong th:text="${informe.suscripcionesTotales}"></strong></td>
+      <td>Mayores ingresos<strong th:text="${informe.planMayorIngresosNombre}"></strong></td>
+      <td>Más contrataciones<strong th:text="${informe.planMasContratacionesNombre}"></strong></td>
+    </tr></tbody></table>
+    <p class="note" th:if="${informe.periodoSinActividad}">No se registraron pagos ni suscripciones adquiridas en el período.</p>
+    <div th:unless="${#lists.isEmpty(informe.filas)}">
+      <h2>Comparación por plan</h2>
+      <div class="chart">
+        <h3>Ingresos por plan (COP)</h3>
+        <ol class="report-bars"><th:block th:each="bar : ${informe.barras}">
+          <li th:replace="~{report/fragments :: bar(${bar.nombrePlan}, ${bar.ingresosCop}, ${bar.ingresosPorcentaje}, 'revenue')}"></li>
+        </th:block></ol>
+        <div th:replace="~{report/fragments :: axis(${informe.ingresosMaximosCop}, ${informe.planMayorIngresos != null})}"></div>
+      </div>
+      <div class="chart">
+        <h3>Suscripciones adquiridas por plan</h3>
+        <ol class="report-bars"><th:block th:each="bar : ${informe.barras}">
+          <li th:replace="~{report/fragments :: bar(${bar.nombrePlan}, ${bar.cantidadSuscripciones}, ${bar.suscripcionesPorcentaje}, 'subscriptions')}"></li>
+        </th:block></ol>
+        <div th:replace="~{report/fragments :: axis(${informe.suscripcionesMaximas}, ${informe.suscripcionesMaximas > 0})}"></div>
+      </div>
+      <h2>Detalle de ingresos y suscripciones</h2>
+      <table class="data">
+        <thead><tr><th>Plan</th><th>Ingresos (COP)</th><th>Suscripciones adquiridas</th></tr></thead>
+        <tbody>
+          <tr th:each="row : ${informe.filas}"><td th:text="${row.nombrePlan}"></td><td th:text="${row.ingresosCop}"></td><td th:text="${row.cantidadSuscripciones}"></td></tr>
+          <tr class="total"><th>Total</th><td th:text="${informe.ingresosTotalesCop}"></td><td th:text="${informe.suscripcionesTotales}"></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div th:if="${consumption != null}" th:with="informe=${consumption}">
+    <table class="summary"><tbody><tr>
+      <td>Minutos visualizados<strong th:text="${informe.minutosTotalesFormateados}"></strong></td>
+      <td>Perfiles únicos<strong th:text="${informe.perfilesUnicos}"></strong></td>
+      <td>Tipo más consumido<strong th:text="${informe.tipoMasConsumidoLabel}"></strong></td>
+      <td>Plan con más consumo<strong th:text="${informe.planConMayorConsumoLabel}"></strong></td>
+    </tr></tbody></table>
+    <p class="note" th:text="|Sesiones iniciadas: ${informe.sesionesTotales}|"></p>
+    <p class="note warning" th:if="${informe.suscripcionesSinPlan > 0}"
+       th:text="|${informe.suscripcionesSinPlan} suscripciones sin plan histórico en Oracle.|"></p>
+    <p class="note" th:if="${#lists.isEmpty(informe.filas)}">No se encontraron sesiones en el período.</p>
+    <div th:unless="${#lists.isEmpty(informe.filas)}">
+      <h2 th:unless="${#lists.isEmpty(informe.minutosPorPlanYTipo)}">Minutos visualizados por plan y tipo</h2>
+      <div class="chart" th:each="plan : ${informe.minutosPorPlanYTipo}">
+        <h3 th:text="${plan.nombrePlan}"></h3>
+        <ol class="report-bars"><th:block th:each="bar : ${plan.tipos}">
+          <li th:replace="~{report/fragments :: bar(${bar.etiqueta}, |${bar.minutosFormateados} min|, ${bar.porcentaje}, ${bar.cssClass})}"></li>
+        </th:block></ol>
+        <div th:replace="~{report/fragments :: axis(${informe.maxMinutosPorPlanYTipoLabel}, ${informe.maxMinutosPorPlanYTipo.signum() > 0})}"></div>
+      </div>
+      <div class="chart">
+        <h3>Distribución del consumo</h3>
+        <ol class="report-bars"><th:block th:each="bar : ${informe.distribucionPorTipo}">
+          <li th:replace="~{report/fragments :: bar(${bar.etiqueta}, |${bar.minutosFormateados} min|, ${bar.porcentaje}, ${bar.cssClass})}"></li>
+        </th:block></ol>
+        <div th:replace="~{report/fragments :: axis(${informe.maxMinutosPorTipoLabel}, ${informe.maxMinutosPorTipo.signum() > 0})}"></div>
+      </div>
+      <div class="chart">
+        <h3>Perfiles distintos por plan</h3>
+        <ol class="report-bars"><th:block th:each="bar : ${informe.perfilesPorPlan}">
+          <li th:replace="~{report/fragments :: bar(${bar.nombrePlan}, ${bar.perfilesUnicos}, ${bar.porcentaje}, 'profiles')}"></li>
+        </th:block></ol>
+        <div th:replace="~{report/fragments :: axis(${informe.maxPerfilesPorPlan}, ${informe.maxPerfilesPorPlan > 0})}"></div>
+      </div>
+      <h2>Detalle del consumo</h2>
+      <table class="data">
+        <thead><tr><th>Plan histórico</th><th>Tipo</th><th>Sesiones</th><th>Minutos</th><th>Tiempo</th><th>Perfiles</th></tr></thead>
+        <tbody>
+          <tr th:each="row : ${informe.filas}">
+            <td th:text="${row.nombrePlan}"></td><td th:text="${row.tipoContenido}"></td><td th:text="${row.sesiones}"></td>
+            <td th:text="${row.minutosFormateados}"></td><td th:text="${row.tiempoConsumido}"></td><td th:text="${row.perfilesUnicos}"></td>
+          </tr>
+          <tr class="total"><th colspan="2">Total</th><td th:text="${informe.sesionesTotales}"></td>
+            <td th:text="${informe.minutosTotalesFormateados}"></td><td th:text="${informe.tiempoTotal}"></td><td th:text="${informe.perfilesUnicos}"></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</body>
+</html>

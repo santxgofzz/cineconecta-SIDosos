@@ -1,12 +1,12 @@
 package co.edu.icesi.cineconecta.report;
 
+import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 
 import org.springframework.format.annotation.DateTimeFormat;
-import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
@@ -18,16 +18,18 @@ import org.springframework.dao.DataAccessException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import static org.springframework.http.HttpStatus.BAD_REQUEST;
+import static org.springframework.http.HttpStatus.INTERNAL_SERVER_ERROR;
 import static org.springframework.http.HttpStatus.SERVICE_UNAVAILABLE;
 
 @Controller
 public class PlanRevenueReportController {
     private static final Logger LOGGER = LoggerFactory.getLogger(PlanRevenueReportController.class);
     private final PlanRevenueReportService service;
+    private final ReportPdfExport pdf;
 
-    public PlanRevenueReportController(PlanRevenueReportService service) {
+    public PlanRevenueReportController(PlanRevenueReportService service, ReportPdfExport pdf) {
         this.service = service;
+        this.pdf = pdf;
     }
 
     /** Mantiene el enlace previo sin exponer el contenido del informe. */
@@ -73,15 +75,7 @@ public class PlanRevenueReportController {
             @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate desde,
             @RequestParam(name = "hasta", required = false)
             @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate hasta) {
-        final ReportPeriod period;
-        try {
-            period = ReportPeriod.resolve(anio, desde, hasta);
-        } catch (IllegalArgumentException ex) {
-            throw new ResponseStatusException(BAD_REQUEST, ex.getMessage());
-        }
-        if (period == null) {
-            throw new ResponseStatusException(BAD_REQUEST, "Selecciona un año o un rango de fechas.");
-        }
+        ReportPeriod period = ReportDownload.period(anio, desde, hasta);
 
         final PlanRevenueReport informe;
         try {
@@ -101,11 +95,28 @@ public class PlanRevenueReportController {
 
         byte[] body = ReportCsvExport.document(rows).getBytes(StandardCharsets.UTF_8);
         String fileName = "ingresos-por-plan-" + period.fileSuffix() + ".csv";
-        return ResponseEntity.ok()
-                .contentType(MediaType.parseMediaType("text/csv;charset=UTF-8"))
-                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + fileName + "\"")
-                .header(HttpHeaders.CACHE_CONTROL, "no-store")
-                .body(body);
+        return ReportDownload.attachment(body, MediaType.parseMediaType("text/csv;charset=UTF-8"), fileName);
+    }
+
+    @GetMapping("/admin/reportes/ingresos-por-plan.pdf")
+    public ResponseEntity<byte[]> descargarPdf(
+            @RequestParam(name = "anio", required = false) Integer anio,
+            @RequestParam(name = "desde", required = false)
+            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate desde,
+            @RequestParam(name = "hasta", required = false)
+            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate hasta) {
+        ReportPeriod period = ReportDownload.period(anio, desde, hasta);
+        try {
+            PlanRevenueReport report = service.generate(period.desde(), period.hasta());
+            return ReportDownload.attachment(pdf.revenue(period, report), MediaType.APPLICATION_PDF,
+                    "ingresos-por-plan-" + period.fileSuffix() + ".pdf");
+        } catch (DataAccessException ex) {
+            LOGGER.warn("No se pudo consultar Oracle para exportar el informe en PDF.", ex);
+            throw new ResponseStatusException(SERVICE_UNAVAILABLE, "No fue posible consultar Oracle.");
+        } catch (IOException ex) {
+            LOGGER.error("No se pudo generar el informe en PDF.", ex);
+            throw new ResponseStatusException(INTERNAL_SERVER_ERROR, "No fue posible generar el PDF.");
+        }
     }
 
 }

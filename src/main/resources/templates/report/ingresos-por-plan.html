@@ -24,8 +24,12 @@
           <h2 id="revenue-results-title" th:text="${anio != null} ? |Año ${anio}| : |${desde} — ${hasta}|"></h2>
           <p class="report-chart-caption" th:if="${anio != null}">Del 1 de enero al 31 de diciembre</p>
         </div>
-        <a class="catalog-primary" th:href="${anio != null} ? @{/admin/reportes/ingresos-por-plan.csv(anio=${anio})}
-                      : @{/admin/reportes/ingresos-por-plan.csv(desde=${desde},hasta=${hasta})}">Descargar CSV</a>
+        <div class="report-downloads" role="group" aria-label="Descargar informe">
+          <a class="catalog-primary" th:href="${anio != null} ? @{/admin/reportes/ingresos-por-plan.pdf(anio=${anio})}
+                        : @{/admin/reportes/ingresos-por-plan.pdf(desde=${desde},hasta=${hasta})}">Descargar PDF</a>
+          <a class="report-download-secondary" th:href="${anio != null} ? @{/admin/reportes/ingresos-por-plan.csv(anio=${anio})}
+                        : @{/admin/reportes/ingresos-por-plan.csv(desde=${desde},hasta=${hasta})}">Descargar CSV</a>
+        </div>
       </div>
 
       <section class="report-kpis" aria-label="Indicadores del informe">

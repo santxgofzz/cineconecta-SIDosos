@@ -24,8 +24,12 @@
           <h2 id="consumption-results-title" th:text="${anio != null} ? |Año ${anio}| : |${desde} — ${hasta}|"></h2>
           <p class="report-chart-caption">Fechas inclusivas en hora de Colombia</p>
         </div>
-        <a class="catalog-primary" th:href="${anio != null} ? @{/admin/reportes/consumo-por-plan.csv(anio=${anio})}
-                      : @{/admin/reportes/consumo-por-plan.csv(desde=${desde},hasta=${hasta})}">Descargar CSV</a>
+        <div class="report-downloads" role="group" aria-label="Descargar informe">
+          <a class="catalog-primary" th:href="${anio != null} ? @{/admin/reportes/consumo-por-plan.pdf(anio=${anio})}
+                        : @{/admin/reportes/consumo-por-plan.pdf(desde=${desde},hasta=${hasta})}">Descargar PDF</a>
+          <a class="report-download-secondary" th:href="${anio != null} ? @{/admin/reportes/consumo-por-plan.csv(anio=${anio})}
+                        : @{/admin/reportes/consumo-por-plan.csv(desde=${desde},hasta=${hasta})}">Descargar CSV</a>
+        </div>
       </div>
 
       <p class="catalog-panel report-warning" role="status" th:if="${informe.suscripcionesSinPlan > 0}">

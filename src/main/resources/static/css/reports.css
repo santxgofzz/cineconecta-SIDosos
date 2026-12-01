@@ -15,6 +15,8 @@
 .report-section-heading { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-top: 2rem; }
 .report-section-heading h2 { margin: 0; font-size: 1.3rem; }
 .report-section-heading p { margin: .3rem 0 0; }
+.report-downloads { display: flex; flex-wrap: wrap; gap: .55rem; }
+.report-download-secondary { padding: .6rem .85rem; border: 1px solid var(--edge); border-radius: .45rem; }
 .report-filters { margin-block: 1.25rem 1.5rem; }
 .report-year-form { grid-template-columns: minmax(8rem, 13rem) max-content; margin-block-end: .65rem; }
 .report-period-help { grid-column: 1 / -1; margin: 0; color: var(--quiet); font-size: .88rem; }
